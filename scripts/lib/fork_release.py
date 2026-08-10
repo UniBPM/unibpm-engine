@@ -41,6 +41,7 @@ RUNTIME_ARTIFACTS = [
     ("org.camunda.bpm.springboot", "camunda-bpm-spring-boot-starter-webapp", "jar", ""),
     ("org.camunda.bpm.springboot", "camunda-bpm-spring-boot-starter-webapp-core", "jar", ""),
     ("org.camunda.bpm.webapp", "camunda-webapp-jakarta", "jar", "classes"),
+    ("org.camunda.bpm.webapp", "camunda-webapp-webjar", "jar", ""),
     ("org.camunda.spin", "camunda-spin-dataformat-json-jackson", "jar", ""),
     ("org.camunda.spin", "camunda-spin-core", "jar", ""),
     ("org.camunda.bpm", "camunda-engine-plugin-spin", "jar", ""),
@@ -413,19 +414,136 @@ def read_allowlist() -> list[dict[str, str]]:
     return rows
 
 
+PROPERTY = re.compile(r"\$\{([^}]+)}")
+
+
+def resolve_properties(value: str, properties: dict[str, str]) -> str:
+    """Resolve the simple Maven property expressions used by release POMs."""
+    resolved = value
+    for _ in range(20):
+        updated = PROPERTY.sub(lambda match: properties.get(match.group(1), match.group(0)), resolved)
+        if updated == resolved:
+            return updated
+        resolved = updated
+    fail(f"cyclic Maven property expression: {value}")
+    raise AssertionError("unreachable")
+
+
+def local_parent_path(path: str, root: ET.Element, roots: dict[str, ET.Element]) -> str | None:
+    parent = root.find("m:parent", NS)
+    if parent is None:
+        return None
+    relative_path = child_text(parent, "relativePath", "../pom.xml")
+    if not relative_path:
+        return None
+    candidate = (ROOT / Path(path).parent / relative_path).resolve()
+    if candidate.is_dir():
+        candidate /= "pom.xml"
+    try:
+        parent_path = candidate.relative_to(ROOT).as_posix()
+    except ValueError:
+        return None
+    return parent_path if parent_path in roots else None
+
+
+def effective_model_helpers(roots: dict[str, ET.Element]):
+    """Return effective property and dependency-management resolvers for local POMs."""
+    coordinate_paths = {
+        (pom_identity(root)[0], pom_identity(root)[1]): path
+        for path, root in roots.items()
+    }
+    properties_cache: dict[str, dict[str, str]] = {}
+    management_cache: dict[str, dict[tuple[str, str, str, str], tuple[str, str, str]]] = {}
+    management_stack: set[str] = set()
+
+    def effective_properties(path: str) -> dict[str, str]:
+        if path in properties_cache:
+            return properties_cache[path]
+        root = roots[path]
+        values: dict[str, str] = {}
+        parent_path = local_parent_path(path, root, roots)
+        if parent_path:
+            values.update(effective_properties(parent_path))
+        parent = root.find("m:parent", NS)
+        if parent is not None:
+            values["project.parent.groupId"] = resolve_properties(child_text(parent, "groupId"), values)
+            values["project.parent.artifactId"] = resolve_properties(child_text(parent, "artifactId"), values)
+            values["project.parent.version"] = resolve_properties(child_text(parent, "version"), values)
+        for element in root.findall("m:properties/*", NS):
+            values[local_name(element.tag)] = (element.text or "").strip()
+        group, artifact, version, _ = pom_identity(root)
+        values.update({
+            "project.groupId": resolve_properties(group, values),
+            "project.artifactId": resolve_properties(artifact, values),
+            "project.version": resolve_properties(version, values),
+            "pom.groupId": resolve_properties(group, values),
+            "pom.artifactId": resolve_properties(artifact, values),
+            "pom.version": resolve_properties(version, values),
+            "version": resolve_properties(version, values),
+        })
+        for _ in range(20):
+            updated = {name: resolve_properties(value, values) for name, value in values.items()}
+            if updated == values:
+                break
+            values = updated
+        properties_cache[path] = values
+        return values
+
+    def effective_management(path: str) -> dict[tuple[str, str, str, str], tuple[str, str, str]]:
+        if path in management_cache:
+            return management_cache[path]
+        if path in management_stack:
+            fail(f"cyclic local dependencyManagement import/parent chain at {path}")
+        management_stack.add(path)
+        root = roots[path]
+        properties = effective_properties(path)
+        managed: dict[tuple[str, str, str, str], tuple[str, str, str]] = {}
+        parent_path = local_parent_path(path, root, roots)
+        if parent_path:
+            managed.update(effective_management(parent_path))
+        local_entries: list[tuple[tuple[str, str, str, str], tuple[str, str, str], str, str]] = []
+        for dependency in root.findall("m:dependencyManagement/m:dependencies/m:dependency", NS):
+            group = resolve_properties(child_text(dependency, "groupId"), properties)
+            artifact = resolve_properties(child_text(dependency, "artifactId"), properties)
+            dep_type = resolve_properties(child_text(dependency, "type", "jar"), properties)
+            classifier = resolve_properties(child_text(dependency, "classifier"), properties)
+            version = resolve_properties(child_text(dependency, "version"), properties)
+            scope = resolve_properties(child_text(dependency, "scope"), properties)
+            optional = resolve_properties(child_text(dependency, "optional"), properties)
+            if dep_type == "pom" and scope == "import":
+                imported_path = coordinate_paths.get((group, artifact))
+                if imported_path:
+                    managed.update(effective_management(imported_path))
+                continue
+            local_entries.append(((group, artifact, dep_type, classifier), (version, scope, optional), group, artifact))
+        for key, value, _, _ in local_entries:
+            managed[key] = value
+        management_stack.remove(path)
+        management_cache[path] = managed
+        return managed
+
+    return effective_properties, effective_management
+
+
 def validate_allowlist(rows: list[dict[str, str]]) -> None:
     errors: list[str] = []
+    current_roots = pom_roots()
     baseline_internal = internal_coordinates(pom_roots(BASE_REF))
-    allowed_coordinates = {(row["group_id"], row["artifact_id"]) for row in rows}
+    effective_properties, effective_management = effective_model_helpers(current_roots)
+    allowed_exact = {
+        (row["group_id"], row["artifact_id"], row["packaging"], "" if row["classifier"] == "-" else row["classifier"])
+        for row in rows
+    }
     allowed_supporting = {(row["group_id"], row["artifact_id"]) for row in rows if row["kind"] == "supporting-pom"}
     actual_runtime = [(r["group_id"], r["artifact_id"], r["packaging"], "" if r["classifier"] == "-" else r["classifier"]) for r in rows if r["kind"] == "runtime"]
     actual_support = [(r["group_id"], r["artifact_id"], r["packaging"], "" if r["classifier"] == "-" else r["classifier"]) for r in rows if r["kind"] == "supporting-pom"]
     if actual_runtime != RUNTIME_ARTIFACTS:
-        errors.append("runtime allowlist does not exactly match the approved ordered 23-coordinate list")
+        errors.append(f"runtime allowlist does not exactly match the approved ordered {len(RUNTIME_ARTIFACTS)}-coordinate list")
     if actual_support != SUPPORTING_ARTIFACTS:
         errors.append("supporting POM allowlist does not exactly match the approved ordered 13-coordinate list")
-    if len(rows) != 36:
-        errors.append(f"allowlist has {len(rows)} entries, expected 36")
+    expected_total = len(RUNTIME_ARTIFACTS) + len(SUPPORTING_ARTIFACTS)
+    if len(rows) != expected_total:
+        errors.append(f"allowlist has {len(rows)} entries, expected {expected_total}")
     seen: set[tuple[str, str, str, str]] = set()
     for row in rows:
         key = (row["group_id"], row["artifact_id"], row["packaging"], row["classifier"])
@@ -436,7 +554,8 @@ def validate_allowlist(rows: list[dict[str, str]]) -> None:
         if not module_pom.is_file():
             errors.append(f"missing module POM for {row['module_path']}")
             continue
-        pom = parse_xml(module_pom.read_text(encoding="utf-8"), str(module_pom))
+        pom_path = "pom.xml" if row["module_path"] == "." else f"{row['module_path']}/pom.xml"
+        pom = current_roots[pom_path]
         group, artifact, version, packaging = pom_identity(pom)
         if (group, artifact, version) != (row["group_id"], row["artifact_id"], FORK_VERSION):
             errors.append(f"{row['module_path']}: POM identity {(group, artifact, version)} does not match allowlist")
@@ -446,7 +565,10 @@ def validate_allowlist(rows: list[dict[str, str]]) -> None:
         if row["version"] != FORK_VERSION:
             errors.append(f"{group}:{artifact}: allowlist version is not {FORK_VERSION}")
         searchable = f"{row['module_path']}/{row['group_id']}/{row['artifact_id']}"
-        if UNSUPPORTED_PATTERN.search(searchable) and not special:
+        approved_webapp = special or (group, artifact, row["packaging"], row["classifier"]) == (
+            "org.camunda.bpm.webapp", "camunda-webapp-webjar", "jar", "-"
+        )
+        if UNSUPPORTED_PATTERN.search(searchable) and not approved_webapp:
             errors.append(f"unsupported artifact entered publication allowlist: {group}:{artifact}")
         if not row["expected_output"] or not row["publication_reason"] or not row["consumer_dependency_path"]:
             errors.append(f"{group}:{artifact}: incomplete publication metadata")
@@ -457,21 +579,61 @@ def validate_allowlist(rows: list[dict[str, str]]) -> None:
             if parent_coordinate in baseline_internal and parent_version == FORK_VERSION and parent_coordinate not in allowed_supporting:
                 errors.append(f"{group}:{artifact}: published POM requires non-allowlisted parent {parent_coordinate[0]}:{parent_coordinate[1]}")
         for dependency in pom.findall("m:dependencyManagement/m:dependencies/m:dependency", NS):
-            coordinate = (child_text(dependency, "groupId"), child_text(dependency, "artifactId"))
-            is_import = child_text(dependency, "type", "jar") == "pom" and child_text(dependency, "scope") == "import"
-            if is_import and coordinate in baseline_internal and coordinate not in allowed_coordinates:
+            properties = effective_properties(pom_path)
+            coordinate = (
+                resolve_properties(child_text(dependency, "groupId"), properties),
+                resolve_properties(child_text(dependency, "artifactId"), properties),
+            )
+            dep_type = resolve_properties(child_text(dependency, "type", "jar"), properties)
+            scope = resolve_properties(child_text(dependency, "scope"), properties)
+            is_import = dep_type == "pom" and scope == "import"
+            if is_import and coordinate in baseline_internal and (*coordinate, "pom", "") not in allowed_exact:
                 errors.append(f"{group}:{artifact}: published POM imports non-allowlisted fork BOM {coordinate[0]}:{coordinate[1]}")
+        properties = effective_properties(pom_path)
+        management = effective_management(pom_path)
+        for dependency in pom.findall("m:dependencies/m:dependency", NS):
+            dep_group = resolve_properties(child_text(dependency, "groupId"), properties)
+            dep_artifact = resolve_properties(child_text(dependency, "artifactId"), properties)
+            coordinate = (dep_group, dep_artifact)
+            if coordinate not in baseline_internal:
+                continue
+            dep_type = resolve_properties(child_text(dependency, "type", "jar"), properties)
+            classifier = resolve_properties(child_text(dependency, "classifier"), properties)
+            managed = management.get((dep_group, dep_artifact, dep_type, classifier), ("", "", ""))
+            dep_version = resolve_properties(child_text(dependency, "version") or managed[0], properties)
+            scope = resolve_properties(child_text(dependency, "scope") or managed[1] or "compile", properties)
+            optional = resolve_properties(child_text(dependency, "optional") or managed[2] or "false", properties).lower()
+            if scope not in {"compile", "runtime"} or optional == "true":
+                continue
+            required = (dep_group, dep_artifact, dep_type, classifier)
+            if not dep_version or PROPERTY.search(dep_version):
+                errors.append(
+                    f"{group}:{artifact}: cannot resolve version for propagating fork dependency "
+                    f"{dep_group}:{dep_artifact}:{dep_type}:{classifier or '-'}"
+                )
+            elif dep_version != FORK_VERSION:
+                errors.append(
+                    f"{group}:{artifact}: propagating fork dependency {dep_group}:{dep_artifact} "
+                    f"uses {dep_version}, expected {FORK_VERSION}"
+                )
+            elif required not in allowed_exact:
+                errors.append(
+                    f"{group}:{artifact}: requires non-allowlisted fork dependency "
+                    f"{dep_group}:{dep_artifact}:{dep_type}:{classifier or '-'}:{dep_version}"
+                )
     if errors:
         fail(errors)
 
 
 def manifest_text(rows: list[dict[str, str]]) -> str:
+    runtime_count = len(RUNTIME_ARTIFACTS)
+    supporting_count = len(SUPPORTING_ARTIFACTS)
     lines = [
         "UniBPM Maven publication manifest",
         f"Version: {FORK_VERSION}",
-        "Runtime artifacts: 23",
-        "Supporting POM artifacts: 13",
-        "Total artifacts: 36",
+        f"Runtime artifacts: {runtime_count}",
+        f"Supporting POM artifacts: {supporting_count}",
+        f"Total artifacts: {runtime_count + supporting_count}",
         "Publication executed: NO",
         "",
     ]
@@ -494,9 +656,9 @@ def create_manifest() -> None:
         "schemaVersion": 1,
         "forkVersion": FORK_VERSION,
         "publicationExecuted": False,
-        "runtimeArtifactCount": 23,
-        "supportingPomArtifactCount": 13,
-        "totalArtifactCount": 36,
+        "runtimeArtifactCount": len(RUNTIME_ARTIFACTS),
+        "supportingPomArtifactCount": len(SUPPORTING_ARTIFACTS),
+        "totalArtifactCount": len(RUNTIME_ARTIFACTS) + len(SUPPORTING_ARTIFACTS),
         "artifacts": rows,
     }
     text_path = ROOT / "build/reports/publication-manifest.txt"
@@ -504,7 +666,7 @@ def create_manifest() -> None:
     text_path.parent.mkdir(parents=True, exist_ok=True)
     text_path.write_text(manifest_text(rows), encoding="utf-8")
     json_path.write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n", encoding="utf-8")
-    print("PASS: generated publication manifests for exactly 36 allowlisted artifacts")
+    print(f"PASS: generated publication manifests for exactly {len(rows)} allowlisted artifacts")
 
 
 def verify_manifest() -> None:
@@ -515,9 +677,9 @@ def verify_manifest() -> None:
         "schemaVersion": 1,
         "forkVersion": FORK_VERSION,
         "publicationExecuted": False,
-        "runtimeArtifactCount": 23,
-        "supportingPomArtifactCount": 13,
-        "totalArtifactCount": 36,
+        "runtimeArtifactCount": len(RUNTIME_ARTIFACTS),
+        "supportingPomArtifactCount": len(SUPPORTING_ARTIFACTS),
+        "totalArtifactCount": len(RUNTIME_ARTIFACTS) + len(SUPPORTING_ARTIFACTS),
         "artifacts": rows,
     }, indent=2, sort_keys=True) + "\n"
     text_path = ROOT / "build/reports/publication-manifest.txt"
@@ -526,7 +688,10 @@ def verify_manifest() -> None:
         fail("text publication manifest is absent or stale; run scripts/create-publication-manifest.sh")
     if not json_path.is_file() or json_path.read_text(encoding="utf-8") != expected_json:
         fail("JSON publication manifest is absent or stale; run scripts/create-publication-manifest.sh")
-    print("PASS: publication manifest contains exactly 23 runtime and 13 supporting POM artifacts")
+    print(
+        f"PASS: publication manifest contains exactly {len(RUNTIME_ARTIFACTS)} runtime "
+        f"and {len(SUPPORTING_ARTIFACTS)} supporting POM artifacts"
+    )
 
 
 def verify_supported_static() -> None:

@@ -169,4 +169,4 @@ Connect resolution evidence:
 - Connect is absent from both the supported BOM and publication allowlist.
 
 Publication note:
-- Reactor inclusion does not grant publication permission; only the exact 36-entry allowlist does.
+- Reactor inclusion does not grant publication permission; only the exact 37-entry allowlist does.

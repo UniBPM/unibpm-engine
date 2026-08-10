@@ -1,8 +1,8 @@
 UniBPM Maven publication manifest
 Version: 7.24.0-unibpm.1
-Runtime artifacts: 23
+Runtime artifacts: 24
 Supporting POM artifacts: 13
-Total artifacts: 36
+Total artifacts: 37
 Publication executed: NO
 
 01. runtime org.camunda.bpm.springboot:camunda-bpm-spring-boot-starter-rest:jar:-:7.24.0-unibpm.1
@@ -105,82 +105,87 @@ Publication executed: NO
     output: webapps/assembly-jakarta/target/camunda-webapp-jakarta-classes.jar
     reason: Jakarta Cockpit Admin and combined Tasklist classes/resources
     consumer path: starter-webapp-core classifier dependency; main WAR excluded
-21. runtime org.camunda.spin:camunda-spin-dataformat-json-jackson:jar:-:7.24.0-unibpm.1
+21. runtime org.camunda.bpm.webapp:camunda-webapp-webjar:jar:-:7.24.0-unibpm.1
+    module: distro/webjar
+    output: distro/webjar/target/camunda-webapp-webjar-7.24.0-unibpm.1.jar
+    reason: Embedded Camunda Webapp static resources
+    consumer path: starter-webapp required compile dependency; Jakarta WAR is build-only
+22. runtime org.camunda.spin:camunda-spin-dataformat-json-jackson:jar:-:7.24.0-unibpm.1
     module: spin/dataformat-json-jackson
     output: spin/dataformat-json-jackson/target/camunda-spin-dataformat-json-jackson-7.24.0-unibpm.1.jar
     reason: JSON object-variable serialization
     consumer path: UniBPM application direct dependency
-22. runtime org.camunda.spin:camunda-spin-core:jar:-:7.24.0-unibpm.1
+23. runtime org.camunda.spin:camunda-spin-core:jar:-:7.24.0-unibpm.1
     module: spin/core
     output: spin/core/target/camunda-spin-core-7.24.0-unibpm.1.jar
     reason: Spin serialization core
     consumer path: Spin JSON transitive dependency
-23. runtime org.camunda.bpm:camunda-engine-plugin-spin:jar:-:7.24.0-unibpm.1
+24. runtime org.camunda.bpm:camunda-engine-plugin-spin:jar:-:7.24.0-unibpm.1
     module: engine-plugins/spin-plugin
     output: engine-plugins/spin-plugin/target/camunda-engine-plugin-spin-7.24.0-unibpm.1.jar
     reason: Registers Spin with the process engine
     consumer path: UniBPM application direct dependency
-24. supporting-pom org.camunda.bpm:camunda-root:pom:-:7.24.0-unibpm.1
+25. supporting-pom org.camunda.bpm:camunda-root:pom:-:7.24.0-unibpm.1
     module: .
     output: pom.xml
     reason: Root of approved parent chains
     consumer path: Parent of camunda-parent and camunda-bom-root
-25. supporting-pom org.camunda.bpm:camunda-parent:pom:-:7.24.0-unibpm.1
+26. supporting-pom org.camunda.bpm:camunda-parent:pom:-:7.24.0-unibpm.1
     module: parent
     output: parent/pom.xml
     reason: Shared build and dependency management
     consumer path: Parent of supported module roots
-26. supporting-pom org.camunda.bpm:camunda-database-settings:pom:-:7.24.0-unibpm.1
+27. supporting-pom org.camunda.bpm:camunda-database-settings:pom:-:7.24.0-unibpm.1
     module: database
     output: database/pom.xml
     reason: Database profile settings inherited by runtime modules
     consumer path: Parent of engine Spring REST Webapp and starter roots
-27. supporting-pom org.camunda.bpm.model:camunda-model-apis:pom:-:7.24.0-unibpm.1
+28. supporting-pom org.camunda.bpm.model:camunda-model-apis:pom:-:7.24.0-unibpm.1
     module: model-api
     output: model-api/pom.xml
     reason: Model API parent
     consumer path: Parent of BPMN XML CMMN and DMN model artifacts
-28. supporting-pom org.camunda.commons:camunda-commons-root:pom:-:7.24.0-unibpm.1
+29. supporting-pom org.camunda.commons:camunda-commons-root:pom:-:7.24.0-unibpm.1
     module: commons
     output: commons/pom.xml
     reason: Commons parent
     consumer path: Parent of logging utils and typed-values
-29. supporting-pom org.camunda.bpm.dmn:camunda-engine-dmn-root:pom:-:7.24.0-unibpm.1
+30. supporting-pom org.camunda.bpm.dmn:camunda-engine-dmn-root:pom:-:7.24.0-unibpm.1
     module: engine-dmn
     output: engine-dmn/pom.xml
     reason: DMN parent
     consumer path: Parent of DMN and FEEL runtime artifacts
-30. supporting-pom org.camunda.bpm:camunda-engine-plugins:pom:-:7.24.0-unibpm.1
+31. supporting-pom org.camunda.bpm:camunda-engine-plugins:pom:-:7.24.0-unibpm.1
     module: engine-plugins
     output: engine-plugins/pom.xml
     reason: Engine plugin parent
     consumer path: Parent of Spin engine plugin
-31. supporting-pom org.camunda.bpm:camunda-engine-rest-root:pom:-:7.24.0-unibpm.1
+32. supporting-pom org.camunda.bpm:camunda-engine-rest-root:pom:-:7.24.0-unibpm.1
     module: engine-rest
     output: engine-rest/pom.xml
     reason: REST parent
     consumer path: Parent of Jakarta REST runtime artifact
-32. supporting-pom org.camunda.spin:camunda-spin-root:pom:-:7.24.0-unibpm.1
+33. supporting-pom org.camunda.spin:camunda-spin-root:pom:-:7.24.0-unibpm.1
     module: spin
     output: spin/pom.xml
     reason: Spin parent
     consumer path: Parent of Spin core and JSON artifacts
-33. supporting-pom org.camunda.bpm.springboot.project:camunda-bpm-spring-boot-starter-root:pom:-:7.24.0-unibpm.1
+34. supporting-pom org.camunda.bpm.springboot.project:camunda-bpm-spring-boot-starter-root:pom:-:7.24.0-unibpm.1
     module: spring-boot-starter
     output: spring-boot-starter/pom.xml
     reason: Spring Boot starter parent
     consumer path: Parent of REST core and Webapp starters
-34. supporting-pom org.camunda.bpm.webapp:camunda-webapp-root:pom:-:7.24.0-unibpm.1
+35. supporting-pom org.camunda.bpm.webapp:camunda-webapp-root:pom:-:7.24.0-unibpm.1
     module: webapps
     output: webapps/pom.xml
     reason: Jakarta Webapp parent and classes attachment configuration
     consumer path: Parent of camunda-webapp-jakarta
-35. supporting-pom org.camunda.bpm:camunda-bom-root:pom:-:7.24.0-unibpm.1
+36. supporting-pom org.camunda.bpm:camunda-bom-root:pom:-:7.24.0-unibpm.1
     module: bom
     output: bom/pom.xml
     reason: BOM parent
     consumer path: Parent of UniBPM-supported BOM
-36. supporting-pom org.camunda.bpm:camunda-bom:pom:-:7.24.0-unibpm.1
+37. supporting-pom org.camunda.bpm:camunda-bom:pom:-:7.24.0-unibpm.1
     module: bom/camunda-bom
     output: bom/camunda-bom/pom.xml
     reason: Consumer-facing supported dependency management

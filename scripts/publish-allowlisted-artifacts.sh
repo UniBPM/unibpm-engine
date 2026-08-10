@@ -154,6 +154,7 @@ publication_order=(
   'org.camunda.spin:camunda-spin-dataformat-json-jackson:jar:-'
   'org.camunda.bpm:camunda-engine-plugin-spin:jar:-'
   'org.camunda.bpm.webapp:camunda-webapp-jakarta:jar:classes'
+  'org.camunda.bpm.webapp:camunda-webapp-webjar:jar:-'
   'org.camunda.bpm.springboot:camunda-bpm-spring-boot-starter:jar:-'
   'org.camunda.bpm.springboot:camunda-bpm-spring-boot-starter-rest:jar:-'
   'org.camunda.bpm.springboot:camunda-bpm-spring-boot-starter-webapp-core:jar:-'
@@ -161,8 +162,8 @@ publication_order=(
   'org.camunda.bpm:camunda-bom:pom:-'
 )
 
-if [[ "${#publication_order[@]}" -ne 36 ]]; then
-  echo "ERROR: publication order must contain exactly 36 entries" >&2
+if [[ "${#publication_order[@]}" -ne 37 ]]; then
+  echo "ERROR: publication order must contain exactly 37 entries" >&2
   exit 1
 fi
 
@@ -190,4 +191,4 @@ for row in "${rows[@]}"; do
   verify_remote "$row"
 done
 
-echo "Published and verified exactly 36 allowlisted Maven artifacts for $fork_version"
+echo "Published and verified exactly 37 allowlisted Maven artifacts for $fork_version"

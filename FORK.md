@@ -8,7 +8,7 @@ serialization formats and database schema used by the UniBPM runtime.
 
 The fork retains the complete imported source tree and Git history. Support and publication are narrower than source retention: only the artifacts in [`ci/maven-publication-allowlist.txt`](ci/maven-publication-allowlist.txt) may be published. App-server distributions and other excluded modules remain available as source donors but are neither supported nor publishable by this release.
 
-The UniBPM runtime is a custom Spring Boot application built in the consumer repository. It embeds the process engine, Spring Boot integration, Jakarta REST, Jakarta Webapps, Cockpit, Admin, combined Tasklist resources, and Spin JSON serialization. Camunda Run is not the production runtime.
+The UniBPM runtime is a custom Spring Boot application built in the consumer repository. It embeds the process engine, Spring Boot integration, Jakarta REST, Jakarta Webapps, Cockpit, Admin, combined Tasklist resources, and Spin JSON serialization. The supported publication surface includes both the Jakarta Webapp classes JAR and the Webjar required by the upstream Spring Boot Webapp starter. Camunda Run is not the production runtime.
 
 See:
 

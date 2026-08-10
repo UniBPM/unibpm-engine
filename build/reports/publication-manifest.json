@@ -241,6 +241,18 @@
       "version": "7.24.0-unibpm.1"
     },
     {
+      "artifact_id": "camunda-webapp-webjar",
+      "classifier": "-",
+      "consumer_dependency_path": "starter-webapp required compile dependency; Jakarta WAR is build-only",
+      "expected_output": "distro/webjar/target/camunda-webapp-webjar-7.24.0-unibpm.1.jar",
+      "group_id": "org.camunda.bpm.webapp",
+      "kind": "runtime",
+      "module_path": "distro/webjar",
+      "packaging": "jar",
+      "publication_reason": "Embedded Camunda Webapp static resources",
+      "version": "7.24.0-unibpm.1"
+    },
+    {
       "artifact_id": "camunda-spin-dataformat-json-jackson",
       "classifier": "-",
       "consumer_dependency_path": "UniBPM application direct dependency",
@@ -435,8 +447,8 @@
   ],
   "forkVersion": "7.24.0-unibpm.1",
   "publicationExecuted": false,
-  "runtimeArtifactCount": 23,
+  "runtimeArtifactCount": 24,
   "schemaVersion": 1,
   "supportingPomArtifactCount": 13,
-  "totalArtifactCount": 36
+  "totalArtifactCount": 37
 }

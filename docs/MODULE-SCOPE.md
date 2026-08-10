@@ -2,7 +2,7 @@
 
 ## Supported runtime artifacts
 
-The authoritative ordered list is the 23 `runtime` entries in `ci/maven-publication-allowlist.txt`. It covers:
+The authoritative ordered list is the 24 `runtime` entries in `ci/maven-publication-allowlist.txt`. It covers:
 
 - Spring Boot core, REST, and Webapp starters;
 - Spring Framework 6 engine integration and the process engine;
@@ -10,7 +10,7 @@ The authoritative ordered list is the 23 `runtime` entries in `ci/maven-publicat
 - JUEL, DMN, JUEL FEEL, and Scala FEEL;
 - Commons logging, utilities, and typed values;
 - Jakarta REST core;
-- Jakarta Webapps through `camunda-webapp-jakarta:jar:classes` only;
+- Jakarta Webapps through `camunda-webapp-jakarta:jar:classes` and the `camunda-webapp-webjar` required by the upstream Webapp starter; the primary WAR remains build-only;
 - Spin core, Spin JSON/Jackson, and the Spin engine plugin.
 
 ## Supporting POMs
