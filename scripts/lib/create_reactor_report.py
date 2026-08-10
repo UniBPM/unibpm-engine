@@ -5,17 +5,11 @@ from __future__ import annotations
 
 import argparse
 import re
-import subprocess
 from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[2]
 ANSI = re.compile(r"\x1b\[[0-9;]*m")
-
-
-def command_output(command: list[str]) -> str:
-    result = subprocess.run(command, cwd=ROOT, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, check=False)
-    return ANSI.sub("", result.stdout).strip()
 
 
 def main() -> None:
@@ -57,6 +51,10 @@ def main() -> None:
             summary.append((match.group(1).strip(), match.group(2)))
 
     test_lines = []
+    test_totals = [0, 0, 0, 0]
+    test_summary_pattern = re.compile(
+        r"Tests run: (\d+), Failures: (\d+), Errors: (\d+), Skipped: (\d+)"
+    )
     for line in log.splitlines():
         # Surefire emits one line per test class and one aggregate line per module.
         # Keep the aggregate lines so the tracked report stays complete and reviewable.
@@ -64,6 +62,10 @@ def main() -> None:
         if aggregate or "No tests to run" in line:
             normalized = re.sub(r"^\[(INFO|WARNING|ERROR)\]\s*", "", line).strip()
             test_lines.append(normalized)
+            match = test_summary_pattern.search(normalized)
+            if match:
+                for index, value in enumerate(match.groups()):
+                    test_totals[index] += int(value)
 
     total_time = next((re.sub(r"^\[INFO\]\s*", "", line).strip() for line in log.splitlines() if "Total time:" in line), "not reported")
     build_result = "SUCCESS" if args.exit_code == 0 else "FAILURE"
@@ -77,17 +79,21 @@ def main() -> None:
         f"Finished: {args.finished_at}",
         f"Wall duration: {args.duration_seconds} seconds",
         f"Maven {total_time}",
-        "Java requirement: Java 17 (Microsoft 17.0.20 configured when available)",
-        "Maven requirement: upstream Maven Wrapper 3.8.8",
+        "Java requirement: validated Java major 17",
+        "Maven requirement: validated upstream Maven Wrapper 3.8.8 running on Java 17",
         "Timezone: Europe/Berlin",
         "Tests skipped by command line: NO",
+        f"Aggregated tests run: {test_totals[0]}",
+        f"Aggregated test failures: {test_totals[1]}",
+        f"Aggregated test errors: {test_totals[2]}",
+        f"Aggregated conditionally skipped tests: {test_totals[3]}",
         "Command: ./mvnw -pl " + ",".join(selectors) + " -am clean verify -Duser.timezone=Europe/Berlin",
         "",
         "Java runtime:",
-        command_output(["java", "-version"]),
+        "validated Java major 17 (absolute runtime path and vendor details omitted)",
         "",
         "Maven Wrapper:",
-        command_output(["./mvnw", "--version"]),
+        "validated Apache Maven 3.8.8 on Java 17 (local Maven home and environment details omitted)",
         "",
         f"Resolved reactor projects ({len(order)}):",
     ]

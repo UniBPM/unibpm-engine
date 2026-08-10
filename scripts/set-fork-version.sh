@@ -6,12 +6,8 @@ cd "$repo_root"
 
 base_version="7.24.0"
 fork_version="7.24.0-unibpm.1"
-java17_home="/Users/andreyzakharenkov/Library/Java/JavaVirtualMachines/ms-17.0.20/Contents/Home"
 
-if [[ -d "$java17_home" ]]; then
-  export JAVA_HOME="$java17_home"
-  export PATH="$JAVA_HOME/bin:$PATH"
-fi
+./scripts/verify-build-toolchain.sh
 
 current_version="$(python3 -c 'import xml.etree.ElementTree as E; r=E.parse("pom.xml").getroot(); n={"m":"http://maven.apache.org/POM/4.0.0"}; print(r.find("m:version", n).text.strip())')"
 

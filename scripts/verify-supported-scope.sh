@@ -4,12 +4,7 @@ set -euo pipefail
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$repo_root"
 
-java17_home="/Users/andreyzakharenkov/Library/Java/JavaVirtualMachines/ms-17.0.20/Contents/Home"
-if [[ -d "$java17_home" ]]; then
-  export JAVA_HOME="$java17_home"
-  export PATH="$JAVA_HOME/bin:$PATH"
-fi
-
+./scripts/verify-build-toolchain.sh
 python3 scripts/lib/fork_release.py verify-supported-static
 
 selectors="$(awk '!/^#/ && NF { values = values separator $0; separator = "," } END { print values }' ci/maven-verify-roots.txt)"

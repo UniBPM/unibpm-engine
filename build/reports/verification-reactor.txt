@@ -1,27 +1,25 @@
 UniBPM supported-scope verification reactor
 Result: SUCCESS
 Exit code: 0
-Started: 2026-08-06T14:01:12Z
-Finished: 2026-08-06T14:16:25Z
-Wall duration: 913 seconds
-Maven Total time:  15:11 min
-Java requirement: Java 17 (Microsoft 17.0.20 configured when available)
-Maven requirement: upstream Maven Wrapper 3.8.8
+Started: 2026-08-10T10:01:12Z
+Finished: 2026-08-10T10:18:20Z
+Wall duration: 1028 seconds
+Maven Total time:  17:06 min
+Java requirement: validated Java major 17
+Maven requirement: validated upstream Maven Wrapper 3.8.8 running on Java 17
 Timezone: Europe/Berlin
 Tests skipped by command line: NO
+Aggregated tests run: 21603
+Aggregated test failures: 0
+Aggregated test errors: 0
+Aggregated conditionally skipped tests: 108
 Command: ./mvnw -pl :camunda-bom,:camunda-bpm-spring-boot-starter-rest,:camunda-bpm-spring-boot-starter-webapp,:camunda-engine-plugin-spin,:camunda-spin-dataformat-json-jackson,:camunda-bpmn-model -am clean verify -Duser.timezone=Europe/Berlin
 
 Java runtime:
-openjdk version "17.0.20" 2026-07-21 LTS
-OpenJDK Runtime Environment Microsoft-14653907 (build 17.0.20+8-LTS)
-OpenJDK 64-Bit Server VM Microsoft-14653907 (build 17.0.20+8-LTS, mixed mode, sharing)
+validated Java major 17 (absolute runtime path and vendor details omitted)
 
 Maven Wrapper:
-Apache Maven 3.8.8 (4c87b05d9aedce574290d1acc98575ed5eb6cd39)
-Maven home: /Users/andreyzakharenkov/.m2/wrapper/dists/apache-maven-3.8.8-bin/67c30f74/apache-maven-3.8.8
-Java version: 17.0.20, vendor: Microsoft, runtime: /Users/andreyzakharenkov/Library/Java/JavaVirtualMachines/ms-17.0.20/Contents/Home
-Default locale: ru_RU, platform encoding: UTF-8
-OS name: "mac os x", version: "26.6", arch: "aarch64", family: "mac"
+validated Apache Maven 3.8.8 on Java 17 (local Maven home and environment details omitted)
 
 Resolved reactor projects (50):
 - Camunda Platform - Root Pom                                        [pom]
