@@ -79,13 +79,24 @@ def fail(messages: list[str] | str) -> None:
     raise SystemExit(1)
 
 
-def git(*args: str, check: bool = True) -> str:
-    result = subprocess.run(
+def run_git(*args: str) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(
         ["git", *args], cwd=ROOT, text=True, stdout=subprocess.PIPE,
         stderr=subprocess.PIPE, check=False
     )
+
+
+def git(*args: str, check: bool = True) -> str:
+    result = run_git(*args)
     if check and result.returncode:
         fail(f"git {' '.join(args)} failed: {result.stderr.strip()}")
+    return result.stdout
+
+
+def git_grep(*args: str) -> str:
+    result = run_git("grep", *args)
+    if result.returncode not in {0, 1}:
+        fail(f"git grep {' '.join(args)} failed with exit {result.returncode}: {result.stderr.strip()}")
     return result.stdout
 
 
@@ -749,6 +760,60 @@ def files_at(ref: str | None, suffix: str | None = None) -> list[str]:
     return sorted(path for path in paths if suffix is None or path.endswith(suffix))
 
 
+DATABASE_RESOURCE_SUFFIXES = {".sql", ".xml", ".json", ".properties", ".yaml", ".yml", ".cfg"}
+ACT_TABLE = re.compile(r"\bACT_[A-Z0-9_]+\b")
+
+
+def database_resource_paths(ref: str | None) -> set[str]:
+    governed: set[str] = set()
+    for path in files_at(ref):
+        lower = path.lower()
+        suffix = Path(path).suffix.lower()
+        if suffix not in DATABASE_RESOURCE_SUFFIXES or lower == "pom.xml" or lower.endswith("/pom.xml"):
+            continue
+        documentation_or_example = lower.startswith(("docs/", "examples/"))
+        all_tracked_sql = suffix == ".sql" and not documentation_or_example
+        database_tree = (
+            "/db/" in lower
+            or lower.startswith("distro/sql-script/src/")
+            or "liquibase" in lower
+            or "/database-migration/" in lower
+            or "/database-schema/" in lower
+        )
+        if all_tracked_sql or database_tree:
+            governed.add(path)
+
+    grep_args = ["-l", "-E", ACT_TABLE.pattern]
+    if ref:
+        grep_args.append(ref)
+    grep_args.extend(["--", "engine/src/main/resources", "webapps/assembly/src/main/resources"])
+    prefix = f"{ref}:" if ref else ""
+    for raw in git_grep(*grep_args).splitlines():
+        path = raw[len(prefix):] if prefix and raw.startswith(prefix) else raw
+        if Path(path).suffix.lower() in DATABASE_RESOURCE_SUFFIXES:
+            governed.add(path)
+    return governed
+
+
+def verify_database_resources() -> None:
+    before = database_resource_paths(BASE_REF)
+    after = database_resource_paths(None)
+    changed_paths = set(git("diff", "--name-only", "--diff-filter=ACDMRTUXB", BASE_REF, "--").splitlines())
+    added = sorted(after - before)
+    removed = sorted(before - after)
+    changed = sorted((before & after) & changed_paths)
+    errors: list[str] = []
+    if added:
+        errors.append("added governed database resources: " + ", ".join(added))
+    if removed:
+        errors.append("removed/renamed governed database resources: " + ", ".join(removed))
+    if changed:
+        errors.append("modified governed database resources: " + ", ".join(changed))
+    if errors:
+        fail([f"database compatibility resources changed relative to {BASE_REF}", *errors])
+    print(f"PASS: {len(after)} governed SQL, Liquibase, schema, migration, and ACT_* resources are unchanged")
+
+
 def compare_extracted(label: str, paths: set[str], extractor) -> None:
     errors = []
     for path in sorted(paths):
@@ -773,7 +838,7 @@ def compare_git_grep(label: str, pattern: str, pathspecs: list[str], extractor, 
         if ref:
             args.append(ref)
         args.extend(["--", *pathspecs])
-        output = git(*args, check=False)
+        output = git_grep(*args[1:])
         values: dict[str, list[str]] = defaultdict(list)
         prefix = f"{ref}:" if ref else ""
         for raw in output.splitlines():
@@ -816,15 +881,175 @@ def verify_xml_namespaces() -> None:
     )
 
 
+REST_ANNOTATIONS = {"Path", "GET", "POST", "PUT", "DELETE", "OPTIONS", "HEAD", "PATCH", "Produces", "Consumes"}
+HTTP_ANNOTATIONS = {"GET", "POST", "PUT", "DELETE", "OPTIONS", "HEAD", "PATCH"}
+JAVA_STRING_CONSTANT = re.compile(
+    r"(?m)^\s*(?:(?:public|protected|private|static|final)\s+)*String\s+([A-Z][A-Z0-9_]*)\s*=\s*([^;]+);"
+)
+JAVA_TYPE = re.compile(r"(?m)^\s*(?:(?:public|protected|private|abstract|static|final)\s+)*(?:class|interface)\s+(\w+)")
+JAVA_PACKAGE = re.compile(r"(?m)^\s*package\s+([\w.]+)\s*;")
+JAVA_IMPORT = re.compile(r"(?m)^\s*import\s+(?!static\s+)([\w.]+)\s*;")
+ANNOTATION_LINE = re.compile(r"(?m)^\s*@([A-Za-z_][\w.]*)(?:\(([^\n]*)\))?\s*$")
+ANNOTATED_DECLARATION = re.compile(
+    r"(?m)(?P<annotations>(?:^\s*@[A-Za-z_][\w.]*(?:\([^\n]*\))?\s*\n)+)"
+    r"(?P<declaration>^\s*(?:(?:public|protected|private|abstract|static|final|default|synchronized|native)\s+)*"
+    r"(?:(?:[\w.<>,?@\[\]]+)\s+)+(?P<name>\w+)\s*\()"
+)
+
+
+def strip_java_comments(text: str) -> str:
+    text = re.sub(r"/\*.*?\*/", lambda match: "\n" * match.group(0).count("\n"), text, flags=re.DOTALL)
+    return re.sub(r"(?m)//.*$", "", text)
+
+
+def split_java_concat(expression: str) -> list[str]:
+    parts: list[str] = []
+    start = 0
+    quoted = False
+    escaped = False
+    for index, character in enumerate(expression):
+        if escaped:
+            escaped = False
+        elif character == "\\" and quoted:
+            escaped = True
+        elif character == '"':
+            quoted = not quoted
+        elif character == "+" and not quoted:
+            parts.append(expression[start:index].strip())
+            start = index + 1
+    parts.append(expression[start:].strip())
+    return [part for part in parts if part]
+
+
+def rest_contract_snapshot(ref: str | None) -> list[str]:
+    paths = [
+        path for path in files_at(ref, ".java")
+        if path.startswith("engine-rest/") and "/src/main/java/" in path
+    ]
+    sources = {path: strip_java_comments(read_at(path, ref)) for path in paths}
+    metadata: dict[str, dict[str, object]] = {}
+    simple_classes: dict[str, list[str]] = defaultdict(list)
+    for path, source in sources.items():
+        package_match = JAVA_PACKAGE.search(source)
+        type_match = JAVA_TYPE.search(source)
+        if not package_match or not type_match:
+            continue
+        package = package_match.group(1)
+        class_name = type_match.group(1)
+        fqcn = f"{package}.{class_name}"
+        imports = {item.rsplit(".", 1)[-1]: item for item in JAVA_IMPORT.findall(source)}
+        constants = {name: expression.strip() for name, expression in JAVA_STRING_CONSTANT.findall(source)}
+        metadata[fqcn] = {
+            "path": path,
+            "source": source,
+            "package": package,
+            "class": class_name,
+            "type_position": type_match.start(),
+            "imports": imports,
+            "constants": constants,
+        }
+        simple_classes[class_name].append(fqcn)
+
+    constant_cache: dict[tuple[str, str], str] = {}
+    constant_stack: set[tuple[str, str]] = set()
+
+    def class_reference(context: str, name: str) -> str | None:
+        details = metadata[context]
+        if name == details["class"]:
+            return context
+        imports = details["imports"]
+        if isinstance(imports, dict) and name in imports:
+            return str(imports[name])
+        same_package = f"{details['package']}.{name}"
+        if same_package in metadata:
+            return same_package
+        candidates = simple_classes.get(name, [])
+        return candidates[0] if len(candidates) == 1 else None
+
+    def resolve_constant(context: str, name: str) -> str:
+        key = (context, name)
+        if key in constant_cache:
+            return constant_cache[key]
+        if key in constant_stack:
+            fail(f"cyclic REST path constant {context}.{name}")
+        constants = metadata[context]["constants"]
+        if not isinstance(constants, dict) or name not in constants:
+            fail(f"unresolved REST path constant {context}.{name}")
+        constant_stack.add(key)
+        value = resolve_path_expression(str(constants[name]), context)
+        constant_stack.remove(key)
+        constant_cache[key] = value
+        return value
+
+    def resolve_path_expression(expression: str, context: str) -> str:
+        values: list[str] = []
+        for term in split_java_concat(expression.strip()):
+            if term.startswith('"') and term.endswith('"'):
+                try:
+                    values.append(json.loads(term))
+                except json.JSONDecodeError as exc:
+                    fail(f"invalid Java string literal in REST path {term}: {exc}")
+            elif re.fullmatch(r"[A-Z][A-Z0-9_]*", term):
+                values.append(resolve_constant(context, term))
+            else:
+                reference = re.fullmatch(r"([A-Za-z_][\w.]*)\.([A-Z][A-Z0-9_]*)", term)
+                if not reference:
+                    fail(f"unsupported REST @Path expression in {context}: {expression}")
+                owner_name, constant_name = reference.groups()
+                owner = owner_name if owner_name in metadata else class_reference(context, owner_name)
+                if not owner or owner not in metadata:
+                    fail(f"unresolved REST path class {owner_name} in {context}: {expression}")
+                values.append(resolve_constant(owner, constant_name))
+        return "".join(values)
+
+    records: list[str] = []
+    for fqcn, details in metadata.items():
+        source = str(details["source"])
+        type_position = int(details["type_position"])
+        class_annotations: dict[str, list[str]] = defaultdict(list)
+        for match in ANNOTATION_LINE.finditer(source[:type_position]):
+            name = match.group(1).rsplit(".", 1)[-1]
+            if name in REST_ANNOTATIONS:
+                class_annotations[name].append((match.group(2) or "").strip())
+        class_path = ""
+        if class_annotations.get("Path"):
+            class_path = resolve_path_expression(class_annotations["Path"][-1], fqcn)
+            records.append(f"{fqcn}|<resource>|RESOURCE|class={class_path}|method=|resolved={class_path}")
+
+        for match in ANNOTATED_DECLARATION.finditer(source[type_position:]):
+            annotations: dict[str, list[str]] = defaultdict(list)
+            for annotation in ANNOTATION_LINE.finditer(match.group("annotations")):
+                name = annotation.group(1).rsplit(".", 1)[-1]
+                if name in REST_ANNOTATIONS:
+                    annotations[name].append((annotation.group(2) or "").strip())
+            if not annotations:
+                continue
+            method_path = ""
+            if annotations.get("Path"):
+                method_path = resolve_path_expression(annotations["Path"][-1], fqcn)
+            http_methods = sorted(set(annotations) & HTTP_ANNOTATIONS)
+            http = ",".join(http_methods) if http_methods else "SUBRESOURCE"
+            resolved = f"{class_path}{method_path}"
+            produces = ",".join(annotations.get("Produces", []))
+            consumes = ",".join(annotations.get("Consumes", []))
+            records.append(
+                f"{fqcn}|{match.group('name')}|{http}|class={class_path}|method={method_path}|"
+                f"resolved={resolved}|produces={produces}|consumes={consumes}"
+            )
+    return sorted(records)
+
+
 def verify_rest_contract() -> None:
-    annotation = re.compile(r"(?m)^\s*@(Path|GET|POST|PUT|DELETE|OPTIONS|HEAD|PATCH|Produces|Consumes)\b[^\n]*")
-    compare_git_grep(
-        "public REST path and HTTP annotation contract",
-        r"^[[:space:]]*@(Path|GET|POST|PUT|DELETE|OPTIONS|HEAD|PATCH|Produces|Consumes)",
-        ["engine-rest"],
-        lambda line: [m.group(0).strip() for m in annotation.finditer(line)],
-        path_filter=lambda path: path.endswith(".java") and "/src/main/java/" in path,
-    )
+    before = rest_contract_snapshot(BASE_REF)
+    after = rest_contract_snapshot(None)
+    if before != after:
+        removed = sorted(set(before) - set(after))
+        added = sorted(set(after) - set(before))
+        errors = [f"public REST contract changed relative to {BASE_REF}"]
+        errors.extend(f"removed: {record}" for record in removed)
+        errors.extend(f"added: {record}" for record in added)
+        fail(errors)
+    print(f"PASS: {len(after)} resolved REST resource/method contract records are unchanged relative to {BASE_REF}")
 
 
 def verify_no_module_removal() -> None:
@@ -858,7 +1083,7 @@ def main() -> None:
     parser.add_argument("command", choices=[
         "verify-version", "version-report", "verify-third-party", "verify-bom",
         "create-manifest", "verify-manifest", "verify-java-packages",
-        "verify-xml-namespaces", "verify-rest-contract", "verify-no-module-removal",
+        "verify-xml-namespaces", "verify-rest-contract", "verify-database-resources", "verify-no-module-removal",
         "verify-supported-static",
     ])
     args = parser.parse_args()
@@ -872,6 +1097,7 @@ def main() -> None:
         "verify-java-packages": verify_java_packages,
         "verify-xml-namespaces": verify_xml_namespaces,
         "verify-rest-contract": verify_rest_contract,
+        "verify-database-resources": verify_database_resources,
         "verify-no-module-removal": verify_no_module_removal,
         "verify-supported-static": verify_supported_static,
     }
