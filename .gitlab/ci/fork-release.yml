@@ -28,6 +28,9 @@ default:
   image: maven:3.9-eclipse-temurin-17-noble
   interruptible: true
   before_script:
+    # The Maven image uses MAVEN_CONFIG for its settings directory, while mvnw
+    # treats the same variable as command-line arguments.
+    - unset MAVEN_CONFIG
     - ./scripts/ci/install-ci-tools.sh
     - ./scripts/ci/prepare-baseline.sh
   cache:

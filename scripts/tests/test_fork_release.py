@@ -6,8 +6,10 @@ from __future__ import annotations
 import contextlib
 import importlib.util
 import io
+import os
 import subprocess
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -22,6 +24,50 @@ SPEC.loader.exec_module(FORK_RELEASE)
 
 
 class ForkReleaseValidationTest(unittest.TestCase):
+
+    def test_supported_scope_ci_keeps_local_repository_in_one_argument(self) -> None:
+        pipeline = (ROOT / ".gitlab/ci/fork-release.yml").read_text(encoding="utf-8")
+        supported_scope = (ROOT / "scripts/verify-supported-scope.sh").read_text(
+            encoding="utf-8"
+        )
+        self.assertIn("    - unset MAVEN_CONFIG\n", pipeline)
+        self.assertIn("./mvnw \\\n", supported_scope)
+
+        repository = "/some/path/repository"
+        with tempfile.TemporaryDirectory() as temp_dir:
+            java = Path(temp_dir) / "bin/java"
+            java.parent.mkdir()
+            java.write_text(
+                "#!/usr/bin/env bash\nprintf '%s\\n' \"$@\"\n", encoding="utf-8"
+            )
+            java.chmod(0o755)
+            environment = os.environ.copy()
+            environment.update({
+                "JAVA_HOME": temp_dir,
+                "MAVEN_CONFIG": repository,
+                "MAVEN_OPTS": (
+                    f"-Dmaven.repo.local={repository} -Djava.awt.headless=true"
+                ),
+            })
+            result = subprocess.run(
+                [
+                    "/bin/bash",
+                    "-c",
+                    "unset MAVEN_CONFIG; exec ./mvnw -pl :camunda-bom -am validate",
+                ],
+                cwd=ROOT,
+                env=environment,
+                check=True,
+                capture_output=True,
+                text=True,
+            )
+
+        java_arguments = result.stdout.splitlines()
+        self.assertEqual(
+            1, java_arguments.count(f"-Dmaven.repo.local={repository}")
+        )
+        self.assertNotIn("-Dmaven.repo.local", java_arguments)
+        self.assertNotIn(repository, java_arguments)
 
     def test_git_grep_accepts_no_matches(self) -> None:
         result = subprocess.CompletedProcess(["git", "grep"], 1, "", "")
