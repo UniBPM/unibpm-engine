@@ -2,6 +2,10 @@
 
 No Maven artifact is published by task 8037. `scripts/publish-allowlisted-artifacts.sh` is preparation for a later, separately approved protected-tag pipeline.
 
+GitLab pipeline wiring, runner requirements, protected variables, protected-tag
+configuration, and manual Owner/Maintainer actions are documented in
+`docs/GITLAB-CI-RELEASE.md`.
+
 ## Preconditions
 
 - The checked-out commit is tagged exactly `7.24.0-unibpm.1` or `v7.24.0-unibpm.1`.
