@@ -75,6 +75,11 @@ replace_once "$database_path" "values ('historyLevel', '3', 1);" "values ('histo
 expect_failure "database resource mutation" "modified governed database resources" ./scripts/compatibility/verify-database-resources.sh
 restore_path "$database_path"
 
+database_xml_path="engine/src/main/resources/org/camunda/bpm/engine/impl/mapping/entity/Attachment.xml"
+replace_once "$database_xml_path" '${prefix}ACT_HI_ATTACHMENT (ID_' '${prefix}ACT_HI_ATTACHMENT_AUDIT (ID_'
+expect_failure "ACT table XML mapping mutation" "modified governed database resources" ./scripts/compatibility/verify-database-resources.sh
+restore_path "$database_xml_path"
+
 java_path="model-api/bpmn-model/src/main/java/org/camunda/bpm/model/bpmn/Bpmn.java"
 replace_once "$java_path" "package org.camunda.bpm.model.bpmn;" "package org.camunda.bpm.model.bpmn.auditcontrol;"
 expect_failure "Java package mutation" "Java package declarations changed" ./scripts/compatibility/verify-java-packages.sh

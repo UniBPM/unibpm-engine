@@ -761,16 +761,70 @@ def files_at(ref: str | None, suffix: str | None = None) -> list[str]:
 
 
 DATABASE_RESOURCE_SUFFIXES = {".sql", ".xml", ".json", ".properties", ".yaml", ".yml", ".cfg"}
-ACT_TABLE = re.compile(r"\bACT_[A-Z0-9_]+\b")
+ACT_TABLE = re.compile(r"(?<![A-Za-z0-9_])ACT_[A-Z0-9_]+(?![A-Za-z0-9_])")
 
 
-def database_resource_paths(ref: str | None) -> set[str]:
-    governed: set[str] = set()
+def read_blobs_at_ref(ref: str, paths: list[str]) -> dict[str, str]:
+    """Read many Git blobs in one fail-closed cat-file batch."""
+    if not paths:
+        return {}
+    requests = b"".join(f"{ref}:{path}\n".encode("utf-8") for path in paths)
+    result = subprocess.run(
+        ["git", "cat-file", "--batch"], cwd=ROOT, input=requests,
+        stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=False,
+    )
+    if result.returncode:
+        fail(f"git cat-file --batch failed: {result.stderr.decode('utf-8', 'replace').strip()}")
+
+    cursor = 0
+    blobs: dict[str, str] = {}
+    for path in paths:
+        line_end = result.stdout.find(b"\n", cursor)
+        if line_end < 0:
+            fail(f"git cat-file returned a truncated header for {ref}:{path}")
+        header = result.stdout[cursor:line_end].decode("utf-8", "replace")
+        cursor = line_end + 1
+        parts = header.rsplit(" ", 2)
+        if len(parts) != 3 or parts[1] != "blob":
+            fail(f"git cat-file could not read blob {ref}:{path}: {header}")
+        try:
+            size = int(parts[2])
+        except ValueError:
+            fail(f"git cat-file returned an invalid size for {ref}:{path}: {header}")
+        end = cursor + size
+        if end >= len(result.stdout) or result.stdout[end:end + 1] != b"\n":
+            fail(f"git cat-file returned truncated content for {ref}:{path}")
+        blobs[path] = result.stdout[cursor:end].decode("utf-8", "replace")
+        cursor = end + 1
+    if cursor != len(result.stdout):
+        fail("git cat-file returned unexpected trailing output")
+    return blobs
+
+
+def database_resource_inventory(ref: str | None) -> dict[str, str]:
+    candidates = []
     for path in files_at(ref):
         lower = path.lower()
-        suffix = Path(path).suffix.lower()
-        if suffix not in DATABASE_RESOURCE_SUFFIXES or lower == "pom.xml" or lower.endswith("/pom.xml"):
+        if Path(path).suffix.lower() not in DATABASE_RESOURCE_SUFFIXES:
             continue
+        if lower == "pom.xml" or lower.endswith("/pom.xml"):
+            continue
+        if ref is None and not (ROOT / path).is_file():
+            continue
+        candidates.append(path)
+
+    if ref:
+        contents = read_blobs_at_ref(ref, candidates)
+    else:
+        contents = {
+            path: (ROOT / path).read_text(encoding="utf-8", errors="replace")
+            for path in candidates
+        }
+
+    inventory: dict[str, str] = {}
+    for path in candidates:
+        lower = path.lower()
+        suffix = Path(path).suffix.lower()
         documentation_or_example = lower.startswith(("docs/", "examples/"))
         all_tracked_sql = suffix == ".sql" and not documentation_or_example
         database_tree = (
@@ -780,28 +834,56 @@ def database_resource_paths(ref: str | None) -> set[str]:
             or "/database-migration/" in lower
             or "/database-schema/" in lower
         )
-        if all_tracked_sql or database_tree:
-            governed.add(path)
+        contains_act_identifier = bool(ACT_TABLE.search(contents[path]))
+        act_resource = contains_act_identifier and not documentation_or_example
+        if not (all_tracked_sql or database_tree or act_resource):
+            continue
 
-    grep_args = ["-l", "-E", ACT_TABLE.pattern]
-    if ref:
-        grep_args.append(ref)
-    grep_args.extend(["--", "engine/src/main/resources", "webapps/assembly/src/main/resources"])
-    prefix = f"{ref}:" if ref else ""
-    for raw in git_grep(*grep_args).splitlines():
-        path = raw[len(prefix):] if prefix and raw.startswith(prefix) else raw
-        if Path(path).suffix.lower() in DATABASE_RESOURCE_SUFFIXES:
-            governed.add(path)
-    return governed
+        if suffix == ".sql":
+            category = "sql"
+        elif suffix == ".xml" and contains_act_identifier:
+            category = "xml-act"
+        elif "liquibase" in lower:
+            category = "liquibase"
+        else:
+            category = "other"
+        inventory[path] = category
+    return inventory
+
+
+def database_resource_paths(ref: str | None) -> set[str]:
+    return set(database_resource_inventory(ref))
+
+
+def write_database_scope_report(inventory: dict[str, str]) -> None:
+    counts = {category: 0 for category in ("sql", "xml-act", "liquibase", "other")}
+    for category in inventory.values():
+        counts[category] += 1
+    report = ROOT / "build/reports/database-compatibility-scope.txt"
+    report.parent.mkdir(parents=True, exist_ok=True)
+    report.write_text(
+        "UniBPM database compatibility scope\n"
+        f"Baseline: {BASE_REF}\n"
+        f"Governed file count: {len(inventory)}\n"
+        f"SQL file count: {counts['sql']}\n"
+        f"XML/MyBatis ACT_* file count: {counts['xml-act']}\n"
+        f"Liquibase resource count: {counts['liquibase']}\n"
+        f"Other database resource count: {counts['other']}\n"
+        "Paths: repository-relative only\n",
+        encoding="utf-8",
+    )
 
 
 def verify_database_resources() -> None:
-    before = database_resource_paths(BASE_REF)
-    after = database_resource_paths(None)
+    before_inventory = database_resource_inventory(BASE_REF)
+    after_inventory = database_resource_inventory(None)
+    before = set(before_inventory)
+    after = set(after_inventory)
     changed_paths = set(git("diff", "--name-only", "--diff-filter=ACDMRTUXB", BASE_REF, "--").splitlines())
     added = sorted(after - before)
     removed = sorted(before - after)
     changed = sorted((before & after) & changed_paths)
+    recategorized = sorted(path for path in before & after if before_inventory[path] != after_inventory[path])
     errors: list[str] = []
     if added:
         errors.append("added governed database resources: " + ", ".join(added))
@@ -809,8 +891,11 @@ def verify_database_resources() -> None:
         errors.append("removed/renamed governed database resources: " + ", ".join(removed))
     if changed:
         errors.append("modified governed database resources: " + ", ".join(changed))
+    if recategorized:
+        errors.append("recategorized governed database resources: " + ", ".join(recategorized))
     if errors:
         fail([f"database compatibility resources changed relative to {BASE_REF}", *errors])
+    write_database_scope_report(after_inventory)
     print(f"PASS: {len(after)} governed SQL, Liquibase, schema, migration, and ACT_* resources are unchanged")
 
 

@@ -56,6 +56,11 @@ class ForkReleaseValidationTest(unittest.TestCase):
             inventory,
         )
 
+    def test_database_inventory_contains_act_xml_mapping(self) -> None:
+        inventory = FORK_RELEASE.database_resource_inventory(None)
+        path = "engine/src/main/resources/org/camunda/bpm/engine/impl/mapping/entity/Attachment.xml"
+        self.assertEqual("xml-act", inventory[path])
+
 
 if __name__ == "__main__":
     unittest.main()

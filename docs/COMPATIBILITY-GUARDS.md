@@ -10,8 +10,9 @@ The governed inventory contains:
 
 - every tracked `*.sql` file outside documentation and example trees;
 - resource files below database, schema, migration, and Liquibase paths;
-- non-Java runtime resources below the engine and Webapp assemblies that
-  reference `ACT_*` tables, including MyBatis mappings and Webapp queries.
+- every tracked non-documentation resource with an actual text identifier in
+  the semantic form `ACT_[A-Z0-9_]+`, including MyBatis mappings and Webapp
+  queries.
 
 The inventory comparison detects additions, modifications, deletions, and
 renames. Java source containing query fragments is excluded because Java
@@ -20,9 +21,16 @@ resources are excluded because they are not loaded by the supported runtime.
 Frontend localization JSON is excluded even when prose mentions an `ACT_*`
 identifier; it is not schema or database configuration.
 
-The permanent negative controls include
+The independently recomputed baseline contains 607 governed resources: 546
+SQL files, 57 XML/MyBatis resources with `ACT_*` identifiers, three non-SQL
+Liquibase resources, and one other database resource. The deterministic
+aggregate evidence is written to
+`build/reports/database-compatibility-scope.txt` without absolute paths.
+
+The permanent negative controls include both
 `spring-boot-starter/starter/src/test/resources/db/sql/insert-history-data.sql`,
-which was outside the earlier two-path implementation.
+which was outside the earlier two-path implementation, and an `ACT_HI_ATTACHMENT`
+mutation in the real `Attachment.xml` MyBatis mapping.
 
 ## REST resources
 
