@@ -1,2 +1,5 @@
+default:
+  tags:
+    - stage
 include:
   - local: .gitlab/ci/fork-release.yml
