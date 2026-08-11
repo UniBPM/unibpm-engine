@@ -14,6 +14,9 @@ repository_id="${MAVEN_REPOSITORY_ID:-}"
 settings_file="${MAVEN_SETTINGS_FILE:-}"
 auth_header_name="${MAVEN_REPOSITORY_AUTH_HEADER_NAME:-}"
 auth_token="${MAVEN_REPOSITORY_AUTH_TOKEN:-}"
+gitlab_url="${GITLAB_URL:-}"
+gitlab_namespace="${GITLAB_NAMESPACE:-}"
+gitlab_api_token="${GITLAB_API_TOKEN:-}"
 allowlist="ci/maven-publication-allowlist.txt"
 checksum_report="build/reports/publication-checksums.sha256"
 progress_report="build/reports/publication-progress.tsv"
@@ -43,19 +46,32 @@ if [[ -z "$auth_header_name" || -z "$auth_token" ]]; then
   echo "ERROR: MAVEN_REPOSITORY_AUTH_HEADER_NAME and MAVEN_REPOSITORY_AUTH_TOKEN are required" >&2
   exit 1
 fi
+if [[ -z "$gitlab_url" || -z "$gitlab_namespace" || -z "$gitlab_api_token" ]]; then
+  echo "ERROR: GITLAB_URL, GITLAB_NAMESPACE, and GITLAB_API_TOKEN are required" >&2
+  exit 1
+fi
 if [[ ! -f "$settings_file" ]]; then
   echo "ERROR: configured Maven settings file does not exist" >&2
   exit 1
 fi
-python3 - "$repository_url" <<'PY'
+python3 - "$repository_url" "$gitlab_url" <<'PY'
 import sys
 from urllib.parse import urlsplit
 
-url = urlsplit(sys.argv[1])
-if url.scheme != "https" or not url.netloc or url.username is not None or url.password is not None:
-    raise SystemExit("ERROR: MAVEN_REPOSITORY_URL must be an absolute HTTPS URL without embedded credentials")
-if url.query or url.fragment:
-    raise SystemExit("ERROR: MAVEN_REPOSITORY_URL must not contain a query or fragment")
+repository = urlsplit(sys.argv[1])
+gitlab = urlsplit(sys.argv[2])
+for name, url in (("MAVEN_REPOSITORY_URL", repository), ("GITLAB_URL", gitlab)):
+    if url.scheme != "https" or not url.netloc or url.username is not None or url.password is not None:
+        raise SystemExit(f"ERROR: {name} must be an absolute HTTPS URL without embedded credentials")
+    if url.query or url.fragment:
+        raise SystemExit(f"ERROR: {name} must not contain a query or fragment")
+repository_origin = (repository.hostname.lower(), repository.port or 443)
+gitlab_origin = (gitlab.hostname.lower(), gitlab.port or 443)
+if repository_origin != gitlab_origin:
+    raise SystemExit("ERROR: MAVEN_REPOSITORY_URL and GITLAB_URL must use the same GitLab origin")
+gitlab_base_path = gitlab.path.rstrip("/")
+if gitlab_base_path and not repository.path.startswith(gitlab_base_path + "/"):
+    raise SystemExit("ERROR: MAVEN_REPOSITORY_URL must be below the configured GITLAB_URL base path")
 PY
 
 export MAVEN_REPOSITORY_AUTH_HEADER_NAME MAVEN_REPOSITORY_AUTH_TOKEN
@@ -250,6 +266,20 @@ for row in "${rows[@]}"; do
     exit 1
   fi
 done
+
+# The authenticated file preflight is defence-in-depth, but it cannot close the
+# preflight-to-upload race. Positively verify GitLab's server-side duplicate
+# rejection immediately before the first upload or safe-resume decision.
+policy_args=(--target-version "$fork_version")
+for row in "${rows[@]}"; do
+  IFS='|' read -r kind module_path group_id artifact_id version packaging classifier expected_output publication_reason consumer_path <<< "$row"
+  policy_args+=(--package-name "$artifact_id" --package-name "$group_id:$artifact_id")
+done
+GITLAB_URL="$gitlab_url" \
+GITLAB_NAMESPACE="$gitlab_namespace" \
+GITLAB_API_TOKEN="$gitlab_api_token" \
+  python3 scripts/lib/check_gitlab_maven_policy.py "${policy_args[@]}"
+progress "POLICY_VERIFIED" "-" "IMMUTABLE" "GitLab Maven duplicate packages are disabled"
 
 index=0
 for row in "${rows[@]}"; do
