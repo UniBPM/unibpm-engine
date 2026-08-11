@@ -144,14 +144,76 @@ path.write_text(f'''<?xml version="1.0" encoding="UTF-8"?>
 ''', encoding="utf-8")
 PY
 
+consumer_settings="$consumer_dir/settings.xml"
+python3 - "$consumer_settings" "$repository_url" <<'PY'
+from html import escape
+from pathlib import Path
+import sys
+
+path, repository_url = Path(sys.argv[1]), escape(sys.argv[2], quote=True)
+path.write_text(f'''<?xml version="1.0" encoding="UTF-8"?>
+<settings xmlns="http://maven.apache.org/SETTINGS/1.0.0"
+          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+          xsi:schemaLocation="http://maven.apache.org/SETTINGS/1.0.0 https://maven.apache.org/xsd/settings-1.0.0.xsd">
+  <profiles>
+    <profile>
+      <id>unibpm-local-publication-audit</id>
+      <repositories>
+        <repository>
+          <id>unibpm-local-publication-audit</id>
+          <url>{repository_url}</url>
+          <releases><enabled>true</enabled></releases>
+          <snapshots><enabled>false</enabled></snapshots>
+        </repository>
+      </repositories>
+    </profile>
+  </profiles>
+  <activeProfiles>
+    <activeProfile>unibpm-local-publication-audit</activeProfile>
+  </activeProfiles>
+</settings>
+''', encoding="utf-8")
+PY
+
 consumer_maven=(
   ./mvnw --batch-mode --no-transfer-progress -U
+  --settings "$consumer_settings"
   -f "$consumer_pom"
   -Dmaven.repo.local="$fresh_m2"
 )
 "${consumer_maven[@]}" dependency:tree -Dverbose -DoutputFile="$tree_file"
 "${consumer_maven[@]}" dependency:go-offline
 "${consumer_maven[@]}" test
+
+if [[ "${UNIBPM_GENERATE_SBOM:-false}" == "true" ]]; then
+  sbom_name="unibpm-release-sbom"
+  sbom_log="$audit_root/cyclonedx.log"
+  set +e
+  "${consumer_maven[@]}" \
+    org.cyclonedx:cyclonedx-maven-plugin:2.9.2:makeBom \
+    -DoutputFormat=json \
+    -DoutputName="$sbom_name" \
+    -DoutputDirectory="$consumer_dir/target" \
+    -DschemaVersion=1.6 \
+    -DincludeTestScope=false \
+    -Dcyclonedx.skipAttach=true \
+    2>&1 | tee "$sbom_log"
+  sbom_exit="${PIPESTATUS[0]}"
+  set -e
+  if [[ "$sbom_exit" -ne 0 ]]; then
+    echo "ERROR: CycloneDX Maven generation failed" >&2
+    exit "$sbom_exit"
+  fi
+  if grep -Fq 'Unable to create Maven project' "$sbom_log"; then
+    echo "ERROR: CycloneDX could not resolve complete Maven project metadata" >&2
+    exit 1
+  fi
+  sbom_source="$consumer_dir/target/$sbom_name.json"
+  sbom_destination="build/reports/unibpm-release-sbom.cdx.json"
+  [[ -s "$sbom_source" ]] || { echo "ERROR: CycloneDX JSON SBOM output is missing" >&2; exit 1; }
+  cp "$sbom_source" "$sbom_destination"
+  python3 scripts/ci/verify_release_sbom.py "$sbom_destination"
+fi
 
 python3 - "$tree_file" "$fork_version" <<'PY'
 from pathlib import Path
