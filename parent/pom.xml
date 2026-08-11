@@ -187,7 +187,7 @@
 
       <!--
         Exact upstream internal constraints needed to keep every retained source
-        module model-valid while the consumer BOM advertises only 23 artifacts.
+        module model-valid while the consumer BOM advertises only 24 artifacts.
         None of these 26 build/source-donor entries is publication authorization.
       -->
       <dependency>

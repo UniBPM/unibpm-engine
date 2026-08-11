@@ -6,7 +6,7 @@ The first UniBPM fork release preserves Camunda Platform 7.24.0
 compatibility for the Maven artifacts, APIs, REST contracts, Webapps,
 serialization formats and database schema used by the UniBPM runtime.
 
-The fork retains the complete imported source tree and Git history. Support and publication are narrower than source retention: only the artifacts in [`ci/maven-publication-allowlist.txt`](ci/maven-publication-allowlist.txt) may be published. App-server distributions and other excluded modules remain available as source donors but are neither supported nor publishable by this release.
+The fork retains the complete imported source tree and Git history. Support and publication are narrower than source retention: only the 24 runtime artifacts and 13 supporting POMs in [`ci/maven-publication-allowlist.txt`](ci/maven-publication-allowlist.txt), 37 coordinates total, may be published. App-server distributions and other excluded modules remain available as source donors but are neither supported nor publishable by this release.
 
 The UniBPM runtime is a custom Spring Boot application built in the consumer repository. It embeds the process engine, Spring Boot integration, Jakarta REST, Jakarta Webapps, Cockpit, Admin, combined Tasklist resources, and Spin JSON serialization. The supported publication surface includes both the Jakarta Webapp classes JAR and the Webjar required by the upstream Spring Boot Webapp starter. Camunda Run is not the production runtime.
 
@@ -19,3 +19,5 @@ See:
 - [`docs/MAVEN-PUBLICATION.md`](docs/MAVEN-PUBLICATION.md) for the future protected release procedure.
 
 This preparation does not publish Maven artifacts or Docker images and does not claim PostgreSQL 16 compatibility.
+
+The future protected-tag job requires GitLab server-side Maven duplicate rejection for the governing group/namespace: **Settings → Packages and registries → Maven duplicate packages → Allow duplicates OFF**. No exception may match `7.24.0-unibpm.*`. The job verifies this through GitLab GraphQL immediately before upload and fails closed when it cannot prove the policy. Publication is still a multi-file, non-atomic client operation; authenticated preflight, checksums, readback, and resume controls are defence-in-depth around the mandatory server policy. Optional GitLab package protection may further restrict who can publish, but does not replace duplicate rejection.
