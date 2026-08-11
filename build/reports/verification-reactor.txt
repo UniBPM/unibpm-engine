@@ -1,10 +1,10 @@
 UniBPM supported-scope verification reactor
 Result: SUCCESS
 Exit code: 0
-Started: 2026-08-10T10:01:12Z
-Finished: 2026-08-10T10:18:20Z
-Wall duration: 1028 seconds
-Maven Total time:  17:06 min
+Started: 2026-08-11T08:35:01Z
+Finished: 2026-08-11T08:48:24Z
+Wall duration: 803 seconds
+Maven Total time:  13:22 min
 Java requirement: validated Java major 17
 Maven requirement: validated upstream Maven Wrapper 3.8.8 running on Java 17
 Timezone: Europe/Berlin
