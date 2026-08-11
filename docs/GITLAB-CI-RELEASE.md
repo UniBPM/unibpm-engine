@@ -43,8 +43,9 @@ authoritative Maven executable and is checked to be version 3.8.8 on Java 17.
 Runners require:
 
 - enough CPU, memory, and disk for the accepted 50-project Maven reactor;
-- network access to the configured third-party Maven repositories and the base
-  image's Ubuntu package repositories;
+- network access to the configured third-party Maven repositories, the base
+  image's Ubuntu package repositories, the npm registry, Node.js distribution,
+  and existing upstream GitHub-hosted frontend dependencies;
 - permission to start the `postgres:16` GitLab service;
 - no Docker-in-Docker capability for this fork release pipeline;
 - Git history and tags (`GIT_DEPTH=0`) so the immutable baseline can be proven.
