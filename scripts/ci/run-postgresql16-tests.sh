@@ -44,6 +44,8 @@ database_url="jdbc:postgresql://${PGHOST}:${PGPORT:-5432}/${PGDATABASE}"
   clean verify \
   -Pdatabase,postgresql \
   -Ddatabase.url="$database_url" \
+  -Ddatabase.host="${PGHOST}" \
+  -Ddatabase.port="${PGPORT:-5432}" \
   -Ddatabase.username="${PGUSER}" \
   -Ddatabase.password= \
   -Duser.timezone=Europe/Berlin

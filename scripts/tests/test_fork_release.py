@@ -25,6 +25,14 @@ SPEC.loader.exec_module(FORK_RELEASE)
 
 class ForkReleaseValidationTest(unittest.TestCase):
 
+    def test_postgresql16_ci_keeps_database_properties_consistent(self) -> None:
+        script = (ROOT / "scripts/ci/run-postgresql16-tests.sh").read_text(
+            encoding="utf-8"
+        )
+        self.assertIn('-Ddatabase.url="$database_url"', script)
+        self.assertIn('-Ddatabase.host="${PGHOST}"', script)
+        self.assertIn('-Ddatabase.port="${PGPORT:-5432}"', script)
+
     def test_connect_wiremock_tests_use_dynamic_ports(self) -> None:
         test_sources = (
             "connect/http-client/src/test/java/org/camunda/connect/httpclient/HttpConnectorSystemPropertiesTest.java",
