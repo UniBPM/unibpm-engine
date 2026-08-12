@@ -25,6 +25,19 @@ SPEC.loader.exec_module(FORK_RELEASE)
 
 class ForkReleaseValidationTest(unittest.TestCase):
 
+    def test_connect_wiremock_tests_use_dynamic_ports(self) -> None:
+        test_sources = (
+            "connect/http-client/src/test/java/org/camunda/connect/httpclient/HttpConnectorSystemPropertiesTest.java",
+            "connect/http-client/src/test/java/org/camunda/connect/httpclient/HttpRequestConfigTest.java",
+            "connect/soap-http-client/src/test/java/org/camunda/connect/httpclient/soap/SoapHttpConnectorSystemPropertiesTest.java",
+        )
+        for relative_path in test_sources:
+            with self.subTest(path=relative_path):
+                source = (ROOT / relative_path).read_text(encoding="utf-8")
+                self.assertIn(".dynamicPort()", source)
+                self.assertIn("wireMockRule.port()", source)
+                self.assertNotIn("51234", source)
+
     def test_supported_scope_ci_keeps_local_repository_in_one_argument(self) -> None:
         pipeline = (ROOT / ".gitlab/ci/fork-release.yml").read_text(encoding="utf-8")
         supported_scope = (ROOT / "scripts/verify-supported-scope.sh").read_text(

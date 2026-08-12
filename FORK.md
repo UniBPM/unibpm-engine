@@ -20,4 +20,8 @@ See:
 
 This preparation does not publish Maven artifacts or Docker images and does not claim PostgreSQL 16 compatibility.
 
+## Test infrastructure deviations
+
+The Connect HTTP and SOAP WireMock tests use WireMock 1.58 dynamic HTTP ports instead of the upstream fixed port `51234`. Test request URLs read the port selected by the running `WireMockRule`. This test-only isolation avoids collisions with other processes or concurrent test runs and does not change Connect production behavior or the publication surface.
+
 The future protected-tag job requires GitLab server-side Maven duplicate rejection for the governing group/namespace: **Settings → Packages and registries → Maven duplicate packages → Allow duplicates OFF**. No exception may match `7.24.0-unibpm.*`. The job verifies this through GitLab GraphQL immediately before upload and fails closed when it cannot prove the policy. Publication is still a multi-file, non-atomic client operation; authenticated preflight, checksums, readback, and resume controls are defence-in-depth around the mandatory server policy. Optional GitLab package protection may further restrict who can publish, but does not replace duplicate rejection.
