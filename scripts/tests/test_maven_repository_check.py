@@ -37,8 +37,10 @@ class Response(io.BytesIO):
 class Opener:
     def __init__(self, result) -> None:
         self.result = result
+        self.request = None
 
     def open(self, request, timeout):
+        self.request = request
         if isinstance(self.result, BaseException):
             raise self.result
         return self.result
@@ -55,13 +57,14 @@ class MavenRepositoryCheckTest(unittest.TestCase):
         self.expected_file.unlink(missing_ok=True)
 
     def check(self, result) -> str:
+        opener = Opener(result)
+        self.last_opener = opener
         return CHECK.check_remote_file(
             "https://packages.example.test/maven",
             "org/example/component/1/component-1.jar",
             self.expected_file,
-            "Job-Token",
             "test-placeholder",
-            opener=Opener(result),
+            opener=opener,
         )
 
     def http_error(self, code: int) -> urllib.error.HTTPError:
@@ -81,6 +84,15 @@ class MavenRepositoryCheckTest(unittest.TestCase):
     def test_identical_remote_content_can_resume(self) -> None:
         content = self.expected_file.read_bytes()
         self.assertEqual("IDENTICAL", self.check(Response(content)))
+
+    def test_authentication_header_is_fixed_to_gitlab_job_token(self) -> None:
+        self.assertEqual("IDENTICAL", self.check(Response(self.expected_file.read_bytes())))
+        self.assertIsNotNone(self.last_opener.request)
+        self.assertEqual(
+            "test-placeholder",
+            self.last_opener.request.get_header("Job-token"),
+        )
+        self.assertIsNone(self.last_opener.request.get_header("Private-token"))
 
     def test_different_remote_content_fails_closed(self) -> None:
         with self.assertRaisesRegex(CHECK.RepositoryCheckError, "SHA-256 differs"):
