@@ -117,16 +117,35 @@ actions. The pipeline does not change GitLab settings.
 ### Immutable Maven packages
 
 Open **Group/Namespace → Settings → Packages and registries → Maven duplicate
-packages** and set **Allow duplicates** to **OFF**. Leave the duplicate
-exception empty or restrict it to a policy that provably cannot match:
+packages**. For the shared `reunico` group, keep **Allow duplicates** **ON** and
+set **Exceptions** exactly to:
+
+```text
+7\.24\.0-unibpm\.[0-9]+
+```
+
+In GitLab's current Maven contract, the exception is full-value matched
+independently against the slash-separated package repository path and the
+package version. When duplicates are ON, a match prohibits duplicates. The
+recommended expression therefore makes every UniBPM `7.24.0-unibpm.<integer>`
+package immutable without changing duplicate behavior for unrelated names and
+versions. This targeted mode requires GitLab 17.9 or newer; the checker reads
+the instance version from the same GraphQL response and fails closed for an
+older or unrecognized version.
+
+For a dedicated namespace, **Allow duplicates** may instead be **OFF**. In that
+mode a matching exception re-allows duplicates, so leave it empty or restrict
+it to a policy that provably cannot match:
 
 - `7.24.0-unibpm.1`;
 - `7.24.0-unibpm.*`;
-- any of the 37 artifact names or `groupId:artifactId` values.
+- any of the 37 slash-separated GitLab Maven package paths.
 
 `release:maven-policy` queries this setting immediately before publication can
-be offered. Missing, ambiguous, unauthorized, malformed, network, TLS, or
-server-error results all fail closed.
+be offered. It accepts only `SAFE_GLOBAL_IMMUTABLE` or
+`SAFE_TARGETED_IMMUTABLE`. Missing, partial, ambiguous, unauthorized,
+malformed, network, TLS, or server-error results all fail closed. The currently
+observed `reunico` state, duplicates ON with an empty exception, is `UNSAFE`.
 
 ### Protected tags
 

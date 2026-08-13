@@ -36,7 +36,8 @@ policy_args=(--target-version "$fork_version")
 coordinate_count=0
 while IFS='|' read -r kind module_path group_id artifact_id version packaging classifier expected_output publication_reason consumer_path; do
   [[ "$kind" == "kind" || -z "$kind" || "$kind" == \#* ]] && continue
-  policy_args+=(--package-name "$artifact_id" --package-name "$group_id:$artifact_id")
+  gitlab_package_name="${group_id//./\/}/$artifact_id"
+  policy_args+=(--package-name "$gitlab_package_name")
   coordinate_count="$((coordinate_count + 1))"
 done < ci/maven-publication-allowlist.txt
 if [[ "$coordinate_count" -ne 37 ]]; then
@@ -47,7 +48,17 @@ fi
 mkdir -p build/reports
 report="build/reports/gitlab-maven-policy.txt"
 if python3 scripts/lib/check_gitlab_maven_policy.py "${policy_args[@]}" >"$report" 2>&1; then
-  cat "$report"
+  policy_result="$(cat "$report")"
+  case "$policy_result" in
+    "Maven immutability policy: SAFE_GLOBAL_IMMUTABLE"|\
+    "Maven immutability policy: SAFE_TARGETED_IMMUTABLE")
+      printf '%s\n' "$policy_result"
+      ;;
+    *)
+      echo "ERROR: Maven policy checker returned an unknown success state" >&2
+      exit 1
+      ;;
+  esac
 else
   cat "$report" >&2
   exit 1

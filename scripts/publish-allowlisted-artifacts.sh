@@ -273,13 +273,29 @@ done
 policy_args=(--target-version "$fork_version")
 for row in "${rows[@]}"; do
   IFS='|' read -r kind module_path group_id artifact_id version packaging classifier expected_output publication_reason consumer_path <<< "$row"
-  policy_args+=(--package-name "$artifact_id" --package-name "$group_id:$artifact_id")
+  gitlab_package_name="${group_id//./\/}/$artifact_id"
+  policy_args+=(--package-name "$gitlab_package_name")
 done
-GITLAB_URL="$gitlab_url" \
-GITLAB_NAMESPACE="$gitlab_namespace" \
-GITLAB_API_TOKEN="$gitlab_api_token" \
-  python3 scripts/lib/check_gitlab_maven_policy.py "${policy_args[@]}"
-progress "POLICY_VERIFIED" "-" "IMMUTABLE" "GitLab Maven duplicate packages are disabled"
+policy_result="$(
+  GITLAB_URL="$gitlab_url" \
+  GITLAB_NAMESPACE="$gitlab_namespace" \
+  GITLAB_API_TOKEN="$gitlab_api_token" \
+    python3 scripts/lib/check_gitlab_maven_policy.py "${policy_args[@]}"
+)"
+case "$policy_result" in
+  "Maven immutability policy: SAFE_GLOBAL_IMMUTABLE")
+    policy_mode="SAFE_GLOBAL_IMMUTABLE"
+    ;;
+  "Maven immutability policy: SAFE_TARGETED_IMMUTABLE")
+    policy_mode="SAFE_TARGETED_IMMUTABLE"
+    ;;
+  *)
+    echo "ERROR: Maven policy checker returned an unknown success state" >&2
+    exit 1
+    ;;
+esac
+printf '%s\n' "$policy_result"
+progress "POLICY_VERIFIED" "-" "$policy_mode" "GitLab server rejects duplicates for all 37 release packages"
 
 index=0
 for row in "${rows[@]}"; do

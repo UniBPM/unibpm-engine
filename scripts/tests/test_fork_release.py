@@ -25,6 +25,22 @@ SPEC.loader.exec_module(FORK_RELEASE)
 
 class ForkReleaseValidationTest(unittest.TestCase):
 
+    def test_maven_policy_callers_use_gitlab_package_paths_and_safe_modes(self) -> None:
+        callers = (
+            "scripts/ci/verify-protected-maven-policy.sh",
+            "scripts/publish-allowlisted-artifacts.sh",
+        )
+        for relative_path in callers:
+            with self.subTest(path=relative_path):
+                source = (ROOT / relative_path).read_text(encoding="utf-8")
+                self.assertIn(
+                    'gitlab_package_name="${group_id//./\\/}/$artifact_id"',
+                    source,
+                )
+                self.assertIn("SAFE_GLOBAL_IMMUTABLE", source)
+                self.assertIn("SAFE_TARGETED_IMMUTABLE", source)
+                self.assertNotIn('--package-name "$artifact_id"', source)
+
     def test_postgresql16_ci_keeps_database_properties_consistent(self) -> None:
         script = (ROOT / "scripts/ci/run-postgresql16-tests.sh").read_text(
             encoding="utf-8"
