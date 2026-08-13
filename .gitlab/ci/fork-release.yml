@@ -72,6 +72,18 @@ fork:release-tooling-tests:
     paths:
       - build/reports/publication-manifest.*
 
+fork:checkstyle:
+  extends: .fork-verification
+  stage: validate
+  script:
+    - ./scripts/verify-build-toolchain.sh
+    - ./scripts/ci/verify-fork-java-style.sh
+  artifacts:
+    when: always
+    expire_in: 14 days
+    paths:
+      - build/reports/checkstyle.txt
+
 fork:compatibility:
   extends: .fork-verification
   stage: validate
@@ -180,6 +192,7 @@ fork:sbom:
     paths:
       - build/reports/unibpm-release-sbom.cdx.json
       - build/reports/unibpm-release-sbom.cdx.json.sha256
+      - build/reports/license-compliance.txt
       - build/reports/publication-consumer-smoke.txt
 
 fork:docker-scope:
@@ -201,6 +214,8 @@ release:maven-policy:
     - job: fork:toolchain
       artifacts: false
     - job: fork:release-tooling-tests
+      artifacts: false
+    - job: fork:checkstyle
       artifacts: false
     - job: fork:compatibility
       artifacts: false
@@ -238,6 +253,8 @@ release:maven-publish:
     - job: fork:toolchain
       artifacts: false
     - job: fork:release-tooling-tests
+      artifacts: false
+    - job: fork:checkstyle
       artifacts: false
     - job: fork:compatibility
       artifacts: false

@@ -21,4 +21,9 @@ digest = hashlib.sha256(path.read_bytes()).hexdigest()
 Path(str(path) + ".sha256").write_text(f"{digest}  {path.name}\n", encoding="utf-8")
 PY
 
-echo "PASS: validated CycloneDX JSON SBOM for the supported fork runtime surface"
+python3 scripts/ci/verify_release_licenses.py \
+  "$sbom" \
+  ci/approved-runtime-licenses.txt \
+  build/reports/license-compliance.txt
+
+echo "PASS: validated CycloneDX JSON SBOM and license policy for the supported fork runtime surface"

@@ -49,6 +49,28 @@ class ForkReleaseValidationTest(unittest.TestCase):
         self.assertIn('-Ddatabase.host="${PGHOST}"', script)
         self.assertIn('-Ddatabase.port="${PGPORT:-5432}"', script)
 
+    def test_ci_requires_fork_delta_checkstyle_and_runtime_license_gates(self) -> None:
+        pipeline = (ROOT / ".gitlab/ci/fork-release.yml").read_text(encoding="utf-8")
+        self.assertIn("fork:checkstyle:", pipeline)
+        self.assertIn("./scripts/ci/verify-fork-java-style.sh", pipeline)
+        self.assertIn("build/reports/checkstyle.txt", pipeline)
+        self.assertIn("build/reports/license-compliance.txt", pipeline)
+
+    def test_maven_publication_remains_manual_protected_release_tag_only(self) -> None:
+        pipeline = (ROOT / ".gitlab/ci/fork-release.yml").read_text(encoding="utf-8")
+        publish_job = pipeline.split("release:maven-publish:", 1)[1]
+        self.assertIn("CI_COMMIT_TAG =~ /^7\\.24\\.0-unibpm\\.[0-9]+$/", publish_job)
+        self.assertIn('CI_COMMIT_REF_PROTECTED == "true"', publish_job)
+        self.assertIn("      when: manual", publish_job)
+        self.assertIn("      allow_failure: false", publish_job)
+        self.assertIn("    - when: never", publish_job)
+
+        publisher = (ROOT / "scripts/publish-allowlisted-artifacts.sh").read_text(
+            encoding="utf-8"
+        )
+        self.assertIn('if [[ "$protected_ref" != "true" ]]', publisher)
+        self.assertIn('git describe --tags --exact-match HEAD', publisher)
+
     def test_connect_wiremock_tests_use_dynamic_ports(self) -> None:
         test_sources = (
             "connect/http-client/src/test/java/org/camunda/connect/httpclient/HttpConnectorSystemPropertiesTest.java",
