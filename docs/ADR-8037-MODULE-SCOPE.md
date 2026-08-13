@@ -52,5 +52,8 @@ surface decided here.
 - Each allowlisted root POM that previously imported the unpublished internal-dependencies catalog now carries that complete upstream 7.24.0 constraint catalog locally. The global parent retains only the shared constraints required by the reduced reactor, so it does not override child BOMs such as Spring Boot. No third-party version is upgraded.
 - Additional modules in a successful `-am` reactor do not become publishable.
 - The main `camunda-webapp-jakarta` WAR is excluded. Its `classes` JAR and the derived Webjar are supported.
-- Publication requires an exact manifest and explicit file-by-file upload from a protected release tag.
+- Publication requires an exact manifest and explicit file-by-file upload from
+  a protected `development` commit before consumer migration. The non-secret
+  receipt binds the later final tag to that exact source commit; tag pipelines
+  never publish Maven again.
 - Any future need to remove optional Connect metadata, add a coordinate, publish a distribution, or change the compatibility surface requires a new architectural decision.

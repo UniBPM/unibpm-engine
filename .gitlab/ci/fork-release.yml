@@ -46,9 +46,9 @@ default:
     - if: '$CI_COMMIT_BRANCH'
     - when: never
 
-.release-only:
+.development-release:
   rules:
-    - if: '$CI_COMMIT_TAG =~ /^7\.24\.0-unibpm\.[0-9]+$/ && $CI_COMMIT_REF_PROTECTED == "true"'
+    - if: '$CI_COMMIT_BRANCH == "development" && $CI_COMMIT_TAG == null && $CI_COMMIT_REF_PROTECTED == "true"'
     - when: never
 
 fork:toolchain:
@@ -195,6 +195,22 @@ fork:sbom:
       - build/reports/license-compliance.txt
       - build/reports/publication-consumer-smoke.txt
 
+fork:dependency-scan:
+  extends: .fork-verification
+  stage: security
+  needs:
+    - job: fork:sbom
+      artifacts: true
+  cache: []
+  script:
+    - python3 scripts/ci/run_dependency_scan.py
+  artifacts:
+    when: always
+    expire_in: 90 days
+    paths:
+      - build/reports/fork-dependency-scan-osv.json
+      - build/reports/fork-dependency-scan-summary.txt
+
 fork:docker-scope:
   extends: .fork-verification
   stage: package
@@ -207,7 +223,7 @@ fork:docker-scope:
       - build/reports/docker-scope.txt
 
 release:maven-policy:
-  extends: .release-only
+  extends: .development-release
   stage: release-check
   interruptible: false
   needs:
@@ -229,6 +245,8 @@ release:maven-policy:
       artifacts: false
     - job: fork:sbom
       artifacts: false
+    - job: fork:dependency-scan
+      artifacts: false
     - job: fork:docker-scope
       artifacts: false
   script:
@@ -245,7 +263,7 @@ release:maven-publish:
   interruptible: false
   resource_group: unibpm-maven-release
   rules:
-    - if: '$CI_COMMIT_TAG =~ /^7\.24\.0-unibpm\.[0-9]+$/ && $CI_COMMIT_REF_PROTECTED == "true"'
+    - if: '$CI_COMMIT_BRANCH == "development" && $CI_COMMIT_TAG == null && $CI_COMMIT_REF_PROTECTED == "true"'
       when: manual
       allow_failure: false
     - when: never
@@ -268,6 +286,8 @@ release:maven-publish:
       artifacts: false
     - job: fork:sbom
       artifacts: false
+    - job: fork:dependency-scan
+      artifacts: false
     - job: fork:docker-scope
       artifacts: false
     - job: release:maven-policy
@@ -282,4 +302,6 @@ release:maven-publish:
       - build/reports/publication-consumer-smoke.txt
       - build/reports/publication-checksums.sha256
       - build/reports/publication-progress.tsv
+      - build/reports/maven-publication-receipt.json
+      - build/reports/maven-publication-receipt.txt
       - build/reports/verification-reactor.txt

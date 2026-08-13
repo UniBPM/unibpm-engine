@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Prepared for a future protected release pipeline. Task 8037 must not execute this script.
+# Prepared for a future manual protected-development pipeline. This change must not execute it.
 set -euo pipefail
 set +x
 
@@ -7,8 +7,12 @@ repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$repo_root"
 
 fork_version="7.24.0-unibpm.1"
+release_branch="${CI_COMMIT_BRANCH:-}"
 release_tag="${CI_COMMIT_TAG:-}"
 protected_ref="${CI_COMMIT_REF_PROTECTED:-false}"
+ci_commit_sha="${CI_COMMIT_SHA:-}"
+ci_pipeline_id="${CI_PIPELINE_ID:-}"
+ci_pipeline_url="${CI_PIPELINE_URL:-}"
 ci_api_v4_url="${CI_API_V4_URL:-}"
 ci_project_id="${CI_PROJECT_ID:-}"
 ci_project_path="${CI_PROJECT_PATH:-}"
@@ -31,20 +35,28 @@ cleanup() {
 }
 trap cleanup EXIT
 
+if [[ "$release_branch" != "development" ]]; then
+  echo "ERROR: publication is allowed only from the development branch" >&2
+  exit 1
+fi
+if [[ -n "$release_tag" ]]; then
+  echo "ERROR: publication must not run in a tag pipeline" >&2
+  exit 1
+fi
 if [[ "$protected_ref" != "true" ]]; then
-  echo "ERROR: publication is allowed only from a protected GitLab ref" >&2
+  echo "ERROR: the development branch must be a protected GitLab ref" >&2
   exit 1
 fi
-if [[ "$release_tag" != "$fork_version" && "$release_tag" != "v$fork_version" ]]; then
-  echo "ERROR: CI_COMMIT_TAG must be $fork_version or v$fork_version" >&2
+if [[ ! "$ci_commit_sha" =~ ^[0-9a-f]{40}$ ]]; then
+  echo "ERROR: CI_COMMIT_SHA must be a complete lowercase Git commit SHA" >&2
   exit 1
 fi
-if ! actual_tag="$(git describe --tags --exact-match HEAD 2>/dev/null)"; then
-  echo "ERROR: unable to prove that the checked-out commit has an exact release tag" >&2
+if ! checked_out_sha="$(git rev-parse HEAD 2>/dev/null)" || [[ "$checked_out_sha" != "$ci_commit_sha" ]]; then
+  echo "ERROR: CI_COMMIT_SHA does not identify the checked-out publication commit" >&2
   exit 1
 fi
-if [[ "$actual_tag" != "$release_tag" ]]; then
-  echo "ERROR: the checked-out commit is not the exact protected release tag" >&2
+if [[ ! "$ci_pipeline_id" =~ ^[0-9]+$ ]]; then
+  echo "ERROR: CI_PIPELINE_ID must be numeric" >&2
   exit 1
 fi
 if [[ -z "$ci_api_v4_url" ]]; then
@@ -293,9 +305,6 @@ policy_result="$(
     python3 scripts/lib/check_gitlab_maven_policy.py "${policy_args[@]}"
 )"
 case "$policy_result" in
-  "Maven immutability policy: SAFE_GLOBAL_IMMUTABLE")
-    policy_mode="SAFE_GLOBAL_IMMUTABLE"
-    ;;
   "Maven immutability policy: SAFE_TARGETED_IMMUTABLE")
     policy_mode="SAFE_TARGETED_IMMUTABLE"
     ;;
@@ -353,5 +362,16 @@ for row in "${rows[@]}"; do
   index="$((index + 1))"
 done
 
-progress "RUN_COMPLETED" "-" "SUCCESS" "all 37 coordinates are remotely identical"
+python3 scripts/ci/write_maven_publication_receipt.py \
+  --manifest build/reports/publication-manifest.json \
+  --repository-url "$repository_url" \
+  --fork-version "$fork_version" \
+  --git-commit-sha "$ci_commit_sha" \
+  --git-ref "$release_branch" \
+  --pipeline-id "$ci_pipeline_id" \
+  --pipeline-url "$ci_pipeline_url" \
+  --coordinate-count 37 \
+  --json-output build/reports/maven-publication-receipt.json \
+  --text-output build/reports/maven-publication-receipt.txt
+progress "RUN_COMPLETED" "-" "SUCCESS" "all 37 coordinates are remotely identical and receipt is written"
 echo "Published or safely resumed and verified exactly 37 allowlisted Maven coordinates for $fork_version"
