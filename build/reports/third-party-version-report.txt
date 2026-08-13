@@ -1,0 +1,5 @@
+UniBPM third-party dependency version report
+Baseline: upstream/7.24
+Compared version properties: 117
+Compared explicitly versioned external coordinates: 196
+Changed third-party versions: 0

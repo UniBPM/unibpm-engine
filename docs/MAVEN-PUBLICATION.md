@@ -1,0 +1,92 @@
+# Protected Maven publication procedure
+
+No Maven artifact is published by task 8037. `scripts/publish-allowlisted-artifacts.sh` is preparation for a later, separately approved protected-tag pipeline.
+
+GitLab pipeline wiring, runner requirements, protected variables, protected-tag
+configuration, and manual Owner/Maintainer actions are documented in
+`docs/GITLAB-CI-RELEASE.md`.
+
+## Preconditions
+
+- The checked-out commit is tagged exactly `7.24.0-unibpm.1` or `v7.24.0-unibpm.1`.
+- GitLab reports `CI_COMMIT_REF_PROTECTED=true` and `CI_COMMIT_TAG` matches that exact tag.
+- Java major 17 and the upstream Maven 3.8.8 Wrapper are active; the scripts do not select a workstation-specific JDK.
+- The supported `clean verify` reactor, all compatibility/static guards, the 37-coordinate manifest, and the isolated fresh-cache consumer test pass before the first remote request or upload.
+- Every primary artifact and its publication POM exists locally and has a recorded SHA-256. The allowlist contains no WAR.
+- `MAVEN_REPOSITORY_URL`, `MAVEN_REPOSITORY_ID`, `MAVEN_SETTINGS_FILE`, `MAVEN_REPOSITORY_AUTH_HEADER_NAME`, and `MAVEN_REPOSITORY_AUTH_TOKEN` are protected CI variables.
+- A GitLab Owner has configured one of the two server-side immutability policies below and confirmed that the exception has the documented meaning for that toggle state.
+- `GITLAB_URL`, `GITLAB_NAMESPACE`, and `GITLAB_API_TOKEN` are protected CI variables used to verify that namespace policy immediately before upload.
+
+The repository and GitLab URLs must be HTTPS, without credentials, and must identify the same GitLab origin. `GITLAB_NAMESPACE` is the full path of the group/namespace whose package setting governs the target Maven project. `GITLAB_API_TOKEN` needs only the API read permission required for the GraphQL namespace query. The header-name variable supports the authenticated header required by the target GitLab installation, such as a job-token header. Token values must remain protected, masked CI variables. Maven upload credentials belong in the protected settings file. No credential may be committed, passed in a repository URL, written to reports, or printed by either verification helper.
+
+## Mandatory server-side Maven immutability
+
+GitLab matches the Maven duplicate exception independently against the complete package name and the complete version. GitLab's Maven package name is its slash-separated repository path without the version, such as `org/camunda/bpm/camunda-engine`; it is not only the artifact ID or `groupId:artifactId`. The current GitLab implementation wraps the configured expression in full-value anchors before testing `package.name` and `package.version`. The reverse ON-plus-blocking-exception behavior is required to be permanently available in GitLab 17.9 or newer; the checker verifies `metadata.version` before accepting that mode. It also accepts only a conservative RE2-compatible subset so a Python-only regex interpretation cannot prove an unsafe server policy safe. See the [GitLab Maven duplicate-package documentation](https://docs.gitlab.com/user/packages/maven_repository/#do-not-allow-duplicate-maven-packages) and the [GitLab package-setting implementation](https://gitlab.com/gitlab-org/gitlab/-/blob/master/app/models/namespace/package_setting.rb).
+
+For the shared `reunico` group, the recommended configuration is:
+
+```text
+Maven Allow duplicates = ON
+Exceptions = 7\.24\.0-unibpm\.[0-9]+
+```
+
+With duplicates enabled, a matching exception prohibits duplicates. Every one of the 37 UniBPM publication coordinates has a version in that family, so the version match makes every release package immutable. Package names and versions outside that family do not match, so unrelated Maven projects retain their existing duplicate and SNAPSHOT behavior.
+
+For a dedicated namespace, the alternative is **Allow duplicates = OFF** with an empty exception or a narrowly proven unrelated/SNAPSHOT-only exception. With duplicates disabled, a matching exception has the opposite meaning and re-allows duplicates; it must not match the target version, any family member, or any of the 37 protected package names.
+
+Immediately after remote file preflight and immediately before the first upload or safe-resume decision, `check_gitlab_maven_policy.py` queries the supported GitLab GraphQL namespace `packageSettings` fields. Publication proceeds only as `SAFE_GLOBAL_IMMUTABLE` or `SAFE_TARGETED_IMMUTABLE`. Missing credentials or fields, unauthorized responses, GraphQL errors, unknown response shapes, invalid or ambiguous regexes, redirects, network/TLS failures, partial package coverage, and unsupported behavior all abort as `UNKNOWN` or `UNSAFE`. There is no preflight-only fallback.
+
+This server-side duplicate rejection is the release immutability mechanism that prevents a competing publisher from introducing conflicting content for an existing Maven release version. It does not make the client-side, multi-file upload atomic: partial publication remains possible and is handled through the recovery protocol below. Checksums, content preflight, post-upload readback, and safe-resume logic remain defence-in-depth.
+
+## Fail-closed remote preflight
+
+After every local check succeeds, the script performs an authenticated `GET` for every exact primary artifact and publication POM. It accepts only:
+
+- authenticated `404` as `ABSENT`; or
+- authenticated `200` whose streamed SHA-256 is byte-for-byte identical to the expected local file as `IDENTICAL`.
+
+Authentication/authorization failures, redirects, TLS errors, timeouts, network errors, server errors, unexpected statuses, and different content all abort publication. They are never interpreted as absence. The helper uses the platform TLS trust store, refuses redirects so the authentication header is not forwarded, and does not expose the token in process arguments or output.
+
+All 37 coordinates are preflighted before the first upload. A non-POM coordinate is safe only when its primary artifact and POM are both absent or both identical. If only one file is present, the coordinate is partial and requires manual recovery. This client-side observation does not eliminate the race between preflight and upload; mandatory server-side duplicate rejection closes the conflicting-content race. No release coordinate may be overwritten.
+
+## Upload and recovery behavior
+
+The preferred repository capability is atomic `stage → verify complete release → promote`. The target GitLab Maven repository is not assumed to provide that capability, so this procedure does not claim atomic publication.
+
+When atomic promotion is unavailable, the script uses an explicit idempotent recovery protocol:
+
+1. Build and test the complete supported reactor.
+2. Validate effective publication closure and all 37 local inputs.
+3. Generate normalized SHA-256 evidence for every primary artifact and POM.
+4. Stage only the allowlist and pass the fresh-cache consumer's `dependency:tree`, `dependency:go-offline`, and `test` phases.
+5. Authenticated-preflight all remote files before the first upload.
+6. Query GitLab namespace package policy and prove either global duplicate rejection or targeted rejection for the complete UniBPM release family/publication surface.
+7. Upload in dependency order with the supported BOM last.
+8. Immediately read back the primary artifact and POM and require exact SHA-256 matches.
+9. Append each transition to `build/reports/publication-progress.tsv`.
+
+On rerun, a fully identical coordinate is skipped and recorded as a safe resume. A fully absent coordinate may be uploaded. A partial, conflicting, or unknown coordinate aborts. If an upload command fails, the progress log marks the state unknown; the next run must repeat authenticated content preflight rather than assume absence or success.
+
+The progress report is append-only and contains UTC time, event, Maven coordinate, state, and a non-sensitive detail. The checksum report uses Maven repository-relative paths, not local workstation paths.
+
+## Exact publication surface
+
+The upload script invokes only `deploy:deploy-file`; it never runs reactor `deploy`. It publishes 13 supporting POMs and 24 runtime artifacts in dependency order, for 37 unique Maven coordinates total.
+
+Published root POMs are self-contained: any root that formerly imported the non-published `camunda-core-internal-dependencies` POM contains the corresponding upstream 7.24.0 dependency-management catalog. The shared parent carries only the narrower cross-reactor constraints needed by supported modules.
+
+The Webapp steps upload `camunda-webapp-jakarta` as packaging `jar`, classifier `classes`, followed by `camunda-webapp-webjar`, which the Spring Boot Webapp starter requires. The main Jakarta Webapp WAR is never uploaded.
+
+## Manual GitLab steps
+
+1. Review and merge the MR after all task-8037 guards pass.
+2. Prefer a repository with atomic staging/promotion. Otherwise obtain explicit release-owner approval for the recovery protocol above.
+3. As a GitLab Owner of the shared `reunico` group, open **Settings → Packages and registries → Maven duplicate packages**, leave **Allow duplicates** **ON**, and set **Exceptions** exactly to `7\.24\.0-unibpm\.[0-9]+`. For a dedicated namespace only, the documented global-OFF alternative may be used.
+4. Configure `GITLAB_URL`, the governing `GITLAB_NAMESPACE`, and a protected/masked `GITLAB_API_TOKEN` for read-only policy verification.
+5. Configure protected masked Maven authentication variables and a protected Maven settings file without committing credentials.
+6. If the target GitLab release supports package protection, restrict push access for the release packages as an additional access-control layer. Package protection is defence-in-depth, not a replacement for duplicate rejection, and this task does not mutate it automatically.
+7. Protect the release tag pattern and restrict tag creation and protected jobs to release maintainers.
+8. Create the exact release tag on the reviewed commit.
+9. Run the publication job manually and retain its manifest, normalized checksums, append-only progress, and verification evidence.
+10. Confirm exactly 37 allowlisted coordinates in the registry and confirm the main Jakarta Webapp WAR is absent.
+11. Update the consumer only in a separate reviewed change. This repository must not modify or deploy the consumer.

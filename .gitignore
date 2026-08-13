@@ -22,4 +22,13 @@ faces-config.NavData
 **/node_modules
 camunda-h2-dbs
 
+# Ephemeral GitLab CI release evidence and hand-off artifacts.
+build/reports/docker-scope.txt
+build/reports/gitlab-maven-policy.txt
+build/reports/postgresql16.txt
+build/reports/publication-inputs.json
+build/reports/publication-inputs.tar.gz
+build/reports/unibpm-release-sbom.cdx.json
+build/reports/unibpm-release-sbom.cdx.json.sha256
+
 *.DS_Store

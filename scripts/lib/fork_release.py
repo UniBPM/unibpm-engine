@@ -1,0 +1,1193 @@
+#!/usr/bin/env python3
+"""Deterministic release checks for the first UniBPM Camunda fork release."""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import re
+import subprocess
+import sys
+import xml.etree.ElementTree as ET
+from collections import defaultdict
+from pathlib import Path
+
+
+BASE_REF = "upstream/7.24"
+BASE_VERSION = "7.24.0"
+FORK_VERSION = "7.24.0-unibpm.1"
+NS = {"m": "http://maven.apache.org/POM/4.0.0"}
+ROOT = Path(__file__).resolve().parents[2]
+
+RUNTIME_ARTIFACTS = [
+    ("org.camunda.bpm.springboot", "camunda-bpm-spring-boot-starter-rest", "jar", ""),
+    ("org.camunda.bpm.springboot", "camunda-bpm-spring-boot-starter", "jar", ""),
+    ("org.camunda.bpm", "camunda-engine-spring-6", "jar", ""),
+    ("org.camunda.bpm", "camunda-engine", "jar", ""),
+    ("org.camunda.bpm.model", "camunda-bpmn-model", "jar", ""),
+    ("org.camunda.bpm.model", "camunda-xml-model", "jar", ""),
+    ("org.camunda.bpm.model", "camunda-cmmn-model", "jar", ""),
+    ("org.camunda.bpm.juel", "camunda-juel", "jar", ""),
+    ("org.camunda.bpm.dmn", "camunda-engine-dmn", "jar", ""),
+    ("org.camunda.bpm.model", "camunda-dmn-model", "jar", ""),
+    ("org.camunda.bpm.dmn", "camunda-engine-feel-api", "jar", ""),
+    ("org.camunda.bpm.dmn", "camunda-engine-feel-juel", "jar", ""),
+    ("org.camunda.bpm.dmn", "camunda-engine-feel-scala", "jar", ""),
+    ("org.camunda.commons", "camunda-commons-logging", "jar", ""),
+    ("org.camunda.commons", "camunda-commons-utils", "jar", ""),
+    ("org.camunda.commons", "camunda-commons-typed-values", "jar", ""),
+    ("org.camunda.bpm", "camunda-engine-rest-core-jakarta", "jar", ""),
+    ("org.camunda.bpm.springboot", "camunda-bpm-spring-boot-starter-webapp", "jar", ""),
+    ("org.camunda.bpm.springboot", "camunda-bpm-spring-boot-starter-webapp-core", "jar", ""),
+    ("org.camunda.bpm.webapp", "camunda-webapp-jakarta", "jar", "classes"),
+    ("org.camunda.bpm.webapp", "camunda-webapp-webjar", "jar", ""),
+    ("org.camunda.spin", "camunda-spin-dataformat-json-jackson", "jar", ""),
+    ("org.camunda.spin", "camunda-spin-core", "jar", ""),
+    ("org.camunda.bpm", "camunda-engine-plugin-spin", "jar", ""),
+]
+
+SUPPORTING_ARTIFACTS = [
+    ("org.camunda.bpm", "camunda-root", "pom", ""),
+    ("org.camunda.bpm", "camunda-parent", "pom", ""),
+    ("org.camunda.bpm", "camunda-database-settings", "pom", ""),
+    ("org.camunda.bpm.model", "camunda-model-apis", "pom", ""),
+    ("org.camunda.commons", "camunda-commons-root", "pom", ""),
+    ("org.camunda.bpm.dmn", "camunda-engine-dmn-root", "pom", ""),
+    ("org.camunda.bpm", "camunda-engine-plugins", "pom", ""),
+    ("org.camunda.bpm", "camunda-engine-rest-root", "pom", ""),
+    ("org.camunda.spin", "camunda-spin-root", "pom", ""),
+    ("org.camunda.bpm.springboot.project", "camunda-bpm-spring-boot-starter-root", "pom", ""),
+    ("org.camunda.bpm.webapp", "camunda-webapp-root", "pom", ""),
+    ("org.camunda.bpm", "camunda-bom-root", "pom", ""),
+    ("org.camunda.bpm", "camunda-bom", "pom", ""),
+]
+
+UNSUPPORTED_PATTERN = re.compile(
+    r"(?:connect|cdi|javaee|ejb|wildfly|jboss|tomcat|quarkus|camunda-run|"
+    r"external-task-client|example|(?:^|[-/])qa(?:[-/]|$)|test-util|enterprise|"
+    r"(?:^|[-/])camunda-webapp(?:-webjar)?(?:-ee)?$|(?:^|-)camunda-ee|[-.]ee$)",
+    re.IGNORECASE,
+)
+
+
+def fail(messages: list[str] | str) -> None:
+    if isinstance(messages, str):
+        messages = [messages]
+    for message in messages:
+        print(f"ERROR: {message}", file=sys.stderr)
+    raise SystemExit(1)
+
+
+def run_git(*args: str) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(
+        ["git", *args], cwd=ROOT, text=True, stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE, check=False
+    )
+
+
+def git(*args: str, check: bool = True) -> str:
+    result = run_git(*args)
+    if check and result.returncode:
+        fail(f"git {' '.join(args)} failed: {result.stderr.strip()}")
+    return result.stdout
+
+
+def git_grep(*args: str) -> str:
+    result = run_git("grep", *args)
+    if result.returncode not in {0, 1}:
+        fail(f"git grep {' '.join(args)} failed with exit {result.returncode}: {result.stderr.strip()}")
+    return result.stdout
+
+
+def local_name(tag: str) -> str:
+    return tag.rsplit("}", 1)[-1]
+
+
+def parse_xml(text: str, source: str) -> ET.Element:
+    try:
+        return ET.fromstring(text)
+    except ET.ParseError as exc:
+        fail(f"cannot parse {source}: {exc}")
+    raise AssertionError("unreachable")
+
+
+def pom_paths(ref: str | None = None) -> list[str]:
+    if ref:
+        output = git("ls-tree", "-r", "--name-only", ref)
+    else:
+        output = git("ls-files", "--", "*pom.xml")
+    return sorted(line for line in output.splitlines() if line.endswith("pom.xml"))
+
+
+def read_at(path: str, ref: str | None = None) -> str:
+    if ref:
+        return git("show", f"{ref}:{path}")
+    return (ROOT / path).read_text(encoding="utf-8")
+
+
+def child_text(element: ET.Element, name: str, default: str = "") -> str:
+    child = element.find(f"m:{name}", NS)
+    return (child.text or "").strip() if child is not None else default
+
+
+def pom_identity(root: ET.Element) -> tuple[str, str, str, str]:
+    parent = root.find("m:parent", NS)
+    group = child_text(root, "groupId")
+    version = child_text(root, "version")
+    if parent is not None:
+        group = group or child_text(parent, "groupId")
+        version = version or child_text(parent, "version")
+    return group, child_text(root, "artifactId"), version, child_text(root, "packaging", "jar")
+
+
+def pom_roots(ref: str | None = None) -> dict[str, ET.Element]:
+    return {path: parse_xml(read_at(path, ref), f"{ref or 'worktree'}:{path}") for path in pom_paths(ref)}
+
+
+def internal_coordinates(roots: dict[str, ET.Element]) -> set[tuple[str, str]]:
+    return {(pom_identity(root)[0], pom_identity(root)[1]) for root in roots.values()}
+
+
+def historical_dependency(path: str) -> bool:
+    return bool(re.match(r"qa/test-db-instance-migration/test-fixture-[^/]+/pom\.xml$", path))
+
+
+def dependency_records(root: ET.Element) -> list[tuple[str, str, str, str]]:
+    records: list[tuple[str, str, str, str]] = []
+    for dependency in root.findall(".//m:dependency", NS):
+        group = child_text(dependency, "groupId")
+        artifact = child_text(dependency, "artifactId")
+        version = child_text(dependency, "version")
+        records.append((group, artifact, version, "dependency"))
+    for plugin in root.findall(".//m:plugin", NS):
+        group = child_text(plugin, "groupId", "org.apache.maven.plugins")
+        artifact = child_text(plugin, "artifactId")
+        version = child_text(plugin, "version")
+        records.append((group, artifact, version, "plugin"))
+    for extension in root.findall(".//m:extension", NS):
+        records.append((child_text(extension, "groupId"), child_text(extension, "artifactId"), child_text(extension, "version"), "extension"))
+    return records
+
+
+def verify_version() -> None:
+    baseline = pom_roots(BASE_REF)
+    current = pom_roots()
+    errors: list[str] = []
+    missing = sorted(set(baseline) - set(current))
+    if missing:
+        errors.append("baseline POMs removed: " + ", ".join(missing))
+    baseline_coords = internal_coordinates(baseline)
+
+    for path in sorted(set(baseline) & set(current)):
+        before = baseline[path]
+        after = current[path]
+        before_id = pom_identity(before)
+        after_id = pom_identity(after)
+        if before_id[:2] != after_id[:2]:
+            errors.append(f"{path}: Maven coordinate changed from {before_id[:2]} to {after_id[:2]}")
+
+        before_project_version = child_text(before, "version")
+        after_project_version = child_text(after, "version")
+        if before_project_version == BASE_VERSION and after_project_version != FORK_VERSION:
+            errors.append(f"{path}: reactor project version is {after_project_version!r}, expected {FORK_VERSION}")
+
+        before_parent = before.find("m:parent", NS)
+        after_parent = after.find("m:parent", NS)
+        if before_parent is not None and after_parent is not None:
+            coordinate = (child_text(before_parent, "groupId"), child_text(before_parent, "artifactId"))
+            if coordinate in baseline_coords and child_text(before_parent, "version") == BASE_VERSION:
+                actual = child_text(after_parent, "version")
+                if actual != FORK_VERSION:
+                    errors.append(f"{path}: internal parent {coordinate[0]}:{coordinate[1]} is {actual!r}")
+
+        before_dependencies = dependency_records(before)
+        after_dependencies = dependency_records(after)
+        for index, (group, artifact, version, kind) in enumerate(before_dependencies):
+            if (group, artifact) not in baseline_coords or version != BASE_VERSION:
+                continue
+            if historical_dependency(path) and kind == "dependency":
+                if index < len(after_dependencies) and after_dependencies[index][2] != BASE_VERSION:
+                    errors.append(f"{path}: historical migration dependency {group}:{artifact} was changed")
+                continue
+            if index >= len(after_dependencies) or after_dependencies[index][2] != FORK_VERSION:
+                actual = after_dependencies[index][2] if index < len(after_dependencies) else "<missing>"
+                errors.append(f"{path}: internal {kind} {group}:{artifact} remains {actual!r}")
+
+    root_version = pom_identity(current.get("pom.xml", ET.Element("missing")))[2]
+    if root_version != FORK_VERSION:
+        errors.append(f"root version is {root_version!r}, expected {FORK_VERSION}")
+    backups = sorted(ROOT.rglob("pom.xml.versionsBackup"))
+    if backups:
+        errors.append("Maven Versions Plugin backup files exist: " + ", ".join(str(p.relative_to(ROOT)) for p in backups))
+    if errors:
+        fail(errors)
+    print(f"PASS: {len(current)} tracked reactor POMs use controlled fork version {FORK_VERSION}")
+
+
+def version_report() -> None:
+    baseline = pom_roots(BASE_REF)
+    current = pom_roots()
+    changed = [p for p in pom_paths() if read_at(p, BASE_REF) != read_at(p)]
+    lines = [
+        "UniBPM fork version change report",
+        f"Baseline: {BASE_REF} ({BASE_VERSION})",
+        f"Target: {FORK_VERSION}",
+        f"Changed POM files: {len(changed)}",
+        "",
+        "Changed POM files and structured version fields:",
+    ]
+    property_changes: list[str] = []
+    for path in changed:
+        before, after = baseline[path], current[path]
+        details: list[str] = []
+        for label, xpath in (("project.version", "m:version"), ("parent.version", "m:parent/m:version")):
+            old = before.find(xpath, NS)
+            new = after.find(xpath, NS)
+            old_text = (old.text or "").strip() if old is not None else ""
+            new_text = (new.text or "").strip() if new is not None else ""
+            if old_text != new_text:
+                details.append(f"{label}: {old_text or '<inherited>'} -> {new_text or '<inherited>'}")
+        before_props = {local_name(e.tag): (e.text or "").strip() for e in before.findall("m:properties/*", NS)}
+        after_props = {local_name(e.tag): (e.text or "").strip() for e in after.findall("m:properties/*", NS)}
+        for name in sorted(set(before_props) | set(after_props)):
+            if before_props.get(name) != after_props.get(name):
+                change = f"{path}: {name}: {before_props.get(name, '<missing>')} -> {after_props.get(name, '<missing>')}"
+                details.append(f"property {name}: {before_props.get(name, '<missing>')} -> {after_props.get(name, '<missing>')}")
+                property_changes.append(change)
+        lines.append(f"- {path}" + (f" ({'; '.join(details)})" if details else " (dependency-management structure only)"))
+    lines.extend(["", f"Changed version properties: {len(property_changes)}"])
+    lines.extend(f"- {item}" for item in property_changes)
+    lines.extend([
+        "",
+        "Historical references:",
+        "- SCM tags and Camunda 7.24.0 descriptive text are intentionally preserved.",
+        "- QA database-migration fixture dependency versions are intentionally preserved.",
+    ])
+    output = ROOT / "build/reports/version-change-report.txt"
+    output.parent.mkdir(parents=True, exist_ok=True)
+    output.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    print(f"Wrote {output.relative_to(ROOT)}")
+
+
+def third_party_snapshot(ref: str | None) -> tuple[dict[str, set[str]], dict[str, set[str]]]:
+    roots = pom_roots(ref)
+    internal = internal_coordinates(pom_roots(BASE_REF))
+    properties: dict[str, set[str]] = defaultdict(set)
+    coordinates: dict[str, set[str]] = defaultdict(set)
+    effective_cache: dict[str, dict[str, str]] = {}
+
+    def effective_properties(path: str) -> dict[str, str]:
+        if path in effective_cache:
+            return effective_cache[path]
+        root = roots[path]
+        values: dict[str, str] = {}
+        parent = root.find("m:parent", NS)
+        if parent is not None:
+            relative = child_text(parent, "relativePath", "../pom.xml")
+            if relative:
+                candidate = (ROOT / Path(path).parent / relative).resolve()
+                if candidate.is_dir():
+                    candidate /= "pom.xml"
+                try:
+                    parent_path = candidate.relative_to(ROOT).as_posix()
+                except ValueError:
+                    parent_path = ""
+                if parent_path in roots and parent_path != path:
+                    values.update(effective_properties(parent_path))
+        for element in root.findall("m:properties/*", NS):
+            values[local_name(element.tag)] = (element.text or "").strip()
+        identity = pom_identity(root)
+        values["project.groupId"] = identity[0]
+        values["project.artifactId"] = identity[1]
+        values["project.version"] = identity[2]
+        values["version"] = identity[2]
+        effective_cache[path] = values
+        return values
+
+    expression = re.compile(r"^\$\{([^}]+)}$")
+    for path, root in roots.items():
+        for element in root.findall("m:properties/*", NS):
+            name = local_name(element.tag)
+            if "version" in name.lower():
+                properties[name].add((element.text or "").strip())
+        for group, artifact, version, kind in dependency_records(root):
+            values = effective_properties(path)
+            group_match = expression.match(group)
+            artifact_match = expression.match(artifact)
+            if group_match:
+                group = values.get(group_match.group(1), group)
+            if artifact_match:
+                artifact = values.get(artifact_match.group(1), artifact)
+            if version and (group, artifact) not in internal and not group.startswith("org.camunda."):
+                match = expression.match(version)
+                if match:
+                    version = values.get(match.group(1), version)
+                coordinates[f"{kind}:{group}:{artifact}"].add(version)
+    return properties, coordinates
+
+
+def verify_third_party(write_report: bool = True) -> None:
+    before_props, before_coords = third_party_snapshot(BASE_REF)
+    after_props, after_coords = third_party_snapshot(None)
+    errors: list[str] = []
+    for name in sorted(set(before_props) | set(after_props)):
+        if before_props.get(name, set()) != after_props.get(name, set()):
+            errors.append(f"version property {name}: {sorted(before_props.get(name, set()))} -> {sorted(after_props.get(name, set()))}")
+    for coordinate in sorted(set(before_coords) | set(after_coords)):
+        if before_coords.get(coordinate, set()) != after_coords.get(coordinate, set()):
+            errors.append(f"{coordinate}: {sorted(before_coords.get(coordinate, set()))} -> {sorted(after_coords.get(coordinate, set()))}")
+    if errors:
+        fail(["third-party version changes detected", *errors])
+    if write_report:
+        report = ROOT / "build/reports/third-party-version-report.txt"
+        report.parent.mkdir(parents=True, exist_ok=True)
+        report.write_text(
+            "UniBPM third-party dependency version report\n"
+            f"Baseline: {BASE_REF}\n"
+            f"Compared version properties: {len(before_props)}\n"
+            f"Compared explicitly versioned external coordinates: {len(before_coords)}\n"
+            "Changed third-party versions: 0\n",
+            encoding="utf-8",
+        )
+    print("PASS: no third-party dependency or plugin version changed")
+
+
+def direct_dependency_management(root: ET.Element) -> list[tuple[str, str, str, str, str]]:
+    result = []
+    for dependency in root.findall("m:dependencyManagement/m:dependencies/m:dependency", NS):
+        result.append((
+            child_text(dependency, "groupId"), child_text(dependency, "artifactId"),
+            child_text(dependency, "version"), child_text(dependency, "type", "jar"),
+            child_text(dependency, "classifier"),
+        ))
+    return result
+
+
+def verify_bom() -> None:
+    path = "bom/camunda-bom/pom.xml"
+    root = parse_xml(read_at(path), path)
+    actual = direct_dependency_management(root)
+    expected = [(g, a, "${project.version}", t, c) for g, a, t, c in RUNTIME_ARTIFACTS]
+    errors: list[str] = []
+    if actual != expected:
+        missing = [item for item in expected if item not in actual]
+        extra = [item for item in actual if item not in expected]
+        if missing:
+            errors.append("missing BOM entries: " + ", ".join(f"{g}:{a}:{t}:{c or '-'}" for g, a, _, t, c in missing))
+        if extra:
+            errors.append("unsupported/extra BOM entries: " + ", ".join(f"{g}:{a}:{t}:{c or '-'}" for g, a, _, t, c in extra))
+        if not missing and not extra:
+            errors.append("BOM entries are not in the approved order")
+    if any("camunda-ee" in f"{g}:{a}" or a.endswith("-ee") for g, a, _, _, _ in actual):
+        errors.append("Enterprise coordinate present in supported BOM")
+    if errors:
+        fail(errors)
+    verify_third_party(write_report=False)
+    report_lines = [
+        "UniBPM supported BOM scope report",
+        f"Coordinate: org.camunda.bpm:camunda-bom:{FORK_VERSION}",
+        f"Approved runtime entries: {len(actual)}",
+        "Unsupported entries: 0",
+        "Enterprise entries: 0",
+        "All fork versions: ${project.version}",
+        "Third-party version changes: 0",
+        "",
+        "Managed coordinates:",
+    ]
+    report_lines.extend(f"- {g}:{a}:{t}:{c or '-'}" for g, a, _, t, c in actual)
+    output = ROOT / "build/reports/bom-scope-report.txt"
+    output.parent.mkdir(parents=True, exist_ok=True)
+    output.write_text("\n".join(report_lines) + "\n", encoding="utf-8")
+    print(f"PASS: supported BOM contains exactly {len(actual)} approved runtime artifacts")
+
+
+ALLOWLIST_FIELDS = [
+    "kind", "module_path", "group_id", "artifact_id", "version", "packaging",
+    "classifier", "expected_output", "publication_reason", "consumer_dependency_path",
+]
+
+
+def read_allowlist() -> list[dict[str, str]]:
+    path = ROOT / "ci/maven-publication-allowlist.txt"
+    lines = [line for line in path.read_text(encoding="utf-8").splitlines() if line and not line.startswith("#")]
+    if not lines:
+        fail("publication allowlist is empty")
+    header = lines[0].split("|")
+    if header != ALLOWLIST_FIELDS:
+        fail(f"publication allowlist header must be {'|'.join(ALLOWLIST_FIELDS)}")
+    rows = []
+    for number, line in enumerate(lines[1:], 2):
+        values = line.split("|")
+        if len(values) != len(header):
+            fail(f"allowlist line {number} has {len(values)} fields, expected {len(header)}")
+        rows.append(dict(zip(header, values)))
+    return rows
+
+
+PROPERTY = re.compile(r"\$\{([^}]+)}")
+
+
+def resolve_properties(value: str, properties: dict[str, str]) -> str:
+    """Resolve the simple Maven property expressions used by release POMs."""
+    resolved = value
+    for _ in range(20):
+        updated = PROPERTY.sub(lambda match: properties.get(match.group(1), match.group(0)), resolved)
+        if updated == resolved:
+            return updated
+        resolved = updated
+    fail(f"cyclic Maven property expression: {value}")
+    raise AssertionError("unreachable")
+
+
+def local_parent_path(path: str, root: ET.Element, roots: dict[str, ET.Element]) -> str | None:
+    parent = root.find("m:parent", NS)
+    if parent is None:
+        return None
+    relative_path = child_text(parent, "relativePath", "../pom.xml")
+    if not relative_path:
+        return None
+    candidate = (ROOT / Path(path).parent / relative_path).resolve()
+    if candidate.is_dir():
+        candidate /= "pom.xml"
+    try:
+        parent_path = candidate.relative_to(ROOT).as_posix()
+    except ValueError:
+        return None
+    return parent_path if parent_path in roots else None
+
+
+def effective_model_helpers(roots: dict[str, ET.Element]):
+    """Return effective property and dependency-management resolvers for local POMs."""
+    coordinate_paths = {
+        (pom_identity(root)[0], pom_identity(root)[1]): path
+        for path, root in roots.items()
+    }
+    properties_cache: dict[str, dict[str, str]] = {}
+    management_cache: dict[str, dict[tuple[str, str, str, str], tuple[str, str, str]]] = {}
+    management_stack: set[str] = set()
+
+    def effective_properties(path: str) -> dict[str, str]:
+        if path in properties_cache:
+            return properties_cache[path]
+        root = roots[path]
+        values: dict[str, str] = {}
+        parent_path = local_parent_path(path, root, roots)
+        if parent_path:
+            values.update(effective_properties(parent_path))
+        parent = root.find("m:parent", NS)
+        if parent is not None:
+            values["project.parent.groupId"] = resolve_properties(child_text(parent, "groupId"), values)
+            values["project.parent.artifactId"] = resolve_properties(child_text(parent, "artifactId"), values)
+            values["project.parent.version"] = resolve_properties(child_text(parent, "version"), values)
+        for element in root.findall("m:properties/*", NS):
+            values[local_name(element.tag)] = (element.text or "").strip()
+        group, artifact, version, _ = pom_identity(root)
+        values.update({
+            "project.groupId": resolve_properties(group, values),
+            "project.artifactId": resolve_properties(artifact, values),
+            "project.version": resolve_properties(version, values),
+            "pom.groupId": resolve_properties(group, values),
+            "pom.artifactId": resolve_properties(artifact, values),
+            "pom.version": resolve_properties(version, values),
+            "version": resolve_properties(version, values),
+        })
+        for _ in range(20):
+            updated = {name: resolve_properties(value, values) for name, value in values.items()}
+            if updated == values:
+                break
+            values = updated
+        properties_cache[path] = values
+        return values
+
+    def effective_management(path: str) -> dict[tuple[str, str, str, str], tuple[str, str, str]]:
+        if path in management_cache:
+            return management_cache[path]
+        if path in management_stack:
+            fail(f"cyclic local dependencyManagement import/parent chain at {path}")
+        management_stack.add(path)
+        root = roots[path]
+        properties = effective_properties(path)
+        managed: dict[tuple[str, str, str, str], tuple[str, str, str]] = {}
+        parent_path = local_parent_path(path, root, roots)
+        if parent_path:
+            managed.update(effective_management(parent_path))
+        local_entries: list[tuple[tuple[str, str, str, str], tuple[str, str, str], str, str]] = []
+        for dependency in root.findall("m:dependencyManagement/m:dependencies/m:dependency", NS):
+            group = resolve_properties(child_text(dependency, "groupId"), properties)
+            artifact = resolve_properties(child_text(dependency, "artifactId"), properties)
+            dep_type = resolve_properties(child_text(dependency, "type", "jar"), properties)
+            classifier = resolve_properties(child_text(dependency, "classifier"), properties)
+            version = resolve_properties(child_text(dependency, "version"), properties)
+            scope = resolve_properties(child_text(dependency, "scope"), properties)
+            optional = resolve_properties(child_text(dependency, "optional"), properties)
+            if dep_type == "pom" and scope == "import":
+                imported_path = coordinate_paths.get((group, artifact))
+                if imported_path:
+                    managed.update(effective_management(imported_path))
+                continue
+            local_entries.append(((group, artifact, dep_type, classifier), (version, scope, optional), group, artifact))
+        for key, value, _, _ in local_entries:
+            managed[key] = value
+        management_stack.remove(path)
+        management_cache[path] = managed
+        return managed
+
+    return effective_properties, effective_management
+
+
+def validate_allowlist(rows: list[dict[str, str]]) -> None:
+    errors: list[str] = []
+    current_roots = pom_roots()
+    baseline_internal = internal_coordinates(pom_roots(BASE_REF))
+    effective_properties, effective_management = effective_model_helpers(current_roots)
+    allowed_exact = {
+        (row["group_id"], row["artifact_id"], row["packaging"], "" if row["classifier"] == "-" else row["classifier"])
+        for row in rows
+    }
+    allowed_supporting = {(row["group_id"], row["artifact_id"]) for row in rows if row["kind"] == "supporting-pom"}
+    actual_runtime = [(r["group_id"], r["artifact_id"], r["packaging"], "" if r["classifier"] == "-" else r["classifier"]) for r in rows if r["kind"] == "runtime"]
+    actual_support = [(r["group_id"], r["artifact_id"], r["packaging"], "" if r["classifier"] == "-" else r["classifier"]) for r in rows if r["kind"] == "supporting-pom"]
+    if actual_runtime != RUNTIME_ARTIFACTS:
+        errors.append(f"runtime allowlist does not exactly match the approved ordered {len(RUNTIME_ARTIFACTS)}-coordinate list")
+    if actual_support != SUPPORTING_ARTIFACTS:
+        errors.append("supporting POM allowlist does not exactly match the approved ordered 13-coordinate list")
+    expected_total = len(RUNTIME_ARTIFACTS) + len(SUPPORTING_ARTIFACTS)
+    if len(rows) != expected_total:
+        errors.append(f"allowlist has {len(rows)} entries, expected {expected_total}")
+    seen: set[tuple[str, str, str, str]] = set()
+    for row in rows:
+        key = (row["group_id"], row["artifact_id"], row["packaging"], row["classifier"])
+        if key in seen:
+            errors.append(f"duplicate allowlist entry {key}")
+        seen.add(key)
+        module_pom = ROOT / row["module_path"] / "pom.xml" if row["module_path"] != "." else ROOT / "pom.xml"
+        if not module_pom.is_file():
+            errors.append(f"missing module POM for {row['module_path']}")
+            continue
+        pom_path = "pom.xml" if row["module_path"] == "." else f"{row['module_path']}/pom.xml"
+        pom = current_roots[pom_path]
+        group, artifact, version, packaging = pom_identity(pom)
+        if (group, artifact, version) != (row["group_id"], row["artifact_id"], FORK_VERSION):
+            errors.append(f"{row['module_path']}: POM identity {(group, artifact, version)} does not match allowlist")
+        special = artifact == "camunda-webapp-jakarta" and row["classifier"] == "classes"
+        if not special and packaging != row["packaging"]:
+            errors.append(f"{row['module_path']}: POM packaging {packaging} does not match {row['packaging']}")
+        if row["version"] != FORK_VERSION:
+            errors.append(f"{group}:{artifact}: allowlist version is not {FORK_VERSION}")
+        searchable = f"{row['module_path']}/{row['group_id']}/{row['artifact_id']}"
+        approved_webapp = special or (group, artifact, row["packaging"], row["classifier"]) == (
+            "org.camunda.bpm.webapp", "camunda-webapp-webjar", "jar", "-"
+        )
+        if UNSUPPORTED_PATTERN.search(searchable) and not approved_webapp:
+            errors.append(f"unsupported artifact entered publication allowlist: {group}:{artifact}")
+        if not row["expected_output"] or not row["publication_reason"] or not row["consumer_dependency_path"]:
+            errors.append(f"{group}:{artifact}: incomplete publication metadata")
+        parent = pom.find("m:parent", NS)
+        if parent is not None:
+            parent_coordinate = (child_text(parent, "groupId"), child_text(parent, "artifactId"))
+            parent_version = child_text(parent, "version")
+            if parent_coordinate in baseline_internal and parent_version == FORK_VERSION and parent_coordinate not in allowed_supporting:
+                errors.append(f"{group}:{artifact}: published POM requires non-allowlisted parent {parent_coordinate[0]}:{parent_coordinate[1]}")
+        for dependency in pom.findall("m:dependencyManagement/m:dependencies/m:dependency", NS):
+            properties = effective_properties(pom_path)
+            coordinate = (
+                resolve_properties(child_text(dependency, "groupId"), properties),
+                resolve_properties(child_text(dependency, "artifactId"), properties),
+            )
+            dep_type = resolve_properties(child_text(dependency, "type", "jar"), properties)
+            scope = resolve_properties(child_text(dependency, "scope"), properties)
+            is_import = dep_type == "pom" and scope == "import"
+            if is_import and coordinate in baseline_internal and (*coordinate, "pom", "") not in allowed_exact:
+                errors.append(f"{group}:{artifact}: published POM imports non-allowlisted fork BOM {coordinate[0]}:{coordinate[1]}")
+        properties = effective_properties(pom_path)
+        management = effective_management(pom_path)
+        for dependency in pom.findall("m:dependencies/m:dependency", NS):
+            dep_group = resolve_properties(child_text(dependency, "groupId"), properties)
+            dep_artifact = resolve_properties(child_text(dependency, "artifactId"), properties)
+            coordinate = (dep_group, dep_artifact)
+            if coordinate not in baseline_internal:
+                continue
+            dep_type = resolve_properties(child_text(dependency, "type", "jar"), properties)
+            classifier = resolve_properties(child_text(dependency, "classifier"), properties)
+            managed = management.get((dep_group, dep_artifact, dep_type, classifier), ("", "", ""))
+            dep_version = resolve_properties(child_text(dependency, "version") or managed[0], properties)
+            scope = resolve_properties(child_text(dependency, "scope") or managed[1] or "compile", properties)
+            optional = resolve_properties(child_text(dependency, "optional") or managed[2] or "false", properties).lower()
+            if scope not in {"compile", "runtime"} or optional == "true":
+                continue
+            required = (dep_group, dep_artifact, dep_type, classifier)
+            if not dep_version or PROPERTY.search(dep_version):
+                errors.append(
+                    f"{group}:{artifact}: cannot resolve version for propagating fork dependency "
+                    f"{dep_group}:{dep_artifact}:{dep_type}:{classifier or '-'}"
+                )
+            elif dep_version != FORK_VERSION:
+                errors.append(
+                    f"{group}:{artifact}: propagating fork dependency {dep_group}:{dep_artifact} "
+                    f"uses {dep_version}, expected {FORK_VERSION}"
+                )
+            elif required not in allowed_exact:
+                errors.append(
+                    f"{group}:{artifact}: requires non-allowlisted fork dependency "
+                    f"{dep_group}:{dep_artifact}:{dep_type}:{classifier or '-'}:{dep_version}"
+                )
+    if errors:
+        fail(errors)
+
+
+def manifest_text(rows: list[dict[str, str]]) -> str:
+    runtime_count = len(RUNTIME_ARTIFACTS)
+    supporting_count = len(SUPPORTING_ARTIFACTS)
+    lines = [
+        "UniBPM Maven publication manifest",
+        f"Version: {FORK_VERSION}",
+        f"Runtime artifacts: {runtime_count}",
+        f"Supporting POM artifacts: {supporting_count}",
+        f"Total artifacts: {runtime_count + supporting_count}",
+        "Publication executed: NO",
+        "",
+    ]
+    for index, row in enumerate(rows, 1):
+        coordinate = f"{row['group_id']}:{row['artifact_id']}:{row['packaging']}:{row['classifier']}:{row['version']}"
+        lines.extend([
+            f"{index:02d}. {row['kind']} {coordinate}",
+            f"    module: {row['module_path']}",
+            f"    output: {row['expected_output']}",
+            f"    reason: {row['publication_reason']}",
+            f"    consumer path: {row['consumer_dependency_path']}",
+        ])
+    return "\n".join(lines) + "\n"
+
+
+def create_manifest() -> None:
+    rows = read_allowlist()
+    validate_allowlist(rows)
+    payload = {
+        "schemaVersion": 1,
+        "forkVersion": FORK_VERSION,
+        "publicationExecuted": False,
+        "runtimeArtifactCount": len(RUNTIME_ARTIFACTS),
+        "supportingPomArtifactCount": len(SUPPORTING_ARTIFACTS),
+        "totalArtifactCount": len(RUNTIME_ARTIFACTS) + len(SUPPORTING_ARTIFACTS),
+        "artifacts": rows,
+    }
+    text_path = ROOT / "build/reports/publication-manifest.txt"
+    json_path = ROOT / "build/reports/publication-manifest.json"
+    text_path.parent.mkdir(parents=True, exist_ok=True)
+    text_path.write_text(manifest_text(rows), encoding="utf-8")
+    json_path.write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    print(f"PASS: generated publication manifests for exactly {len(rows)} allowlisted artifacts")
+
+
+def verify_manifest() -> None:
+    rows = read_allowlist()
+    validate_allowlist(rows)
+    expected_text = manifest_text(rows)
+    expected_json = json.dumps({
+        "schemaVersion": 1,
+        "forkVersion": FORK_VERSION,
+        "publicationExecuted": False,
+        "runtimeArtifactCount": len(RUNTIME_ARTIFACTS),
+        "supportingPomArtifactCount": len(SUPPORTING_ARTIFACTS),
+        "totalArtifactCount": len(RUNTIME_ARTIFACTS) + len(SUPPORTING_ARTIFACTS),
+        "artifacts": rows,
+    }, indent=2, sort_keys=True) + "\n"
+    text_path = ROOT / "build/reports/publication-manifest.txt"
+    json_path = ROOT / "build/reports/publication-manifest.json"
+    if not text_path.is_file() or text_path.read_text(encoding="utf-8") != expected_text:
+        fail("text publication manifest is absent or stale; run scripts/create-publication-manifest.sh")
+    if not json_path.is_file() or json_path.read_text(encoding="utf-8") != expected_json:
+        fail("JSON publication manifest is absent or stale; run scripts/create-publication-manifest.sh")
+    print(
+        f"PASS: publication manifest contains exactly {len(RUNTIME_ARTIFACTS)} runtime "
+        f"and {len(SUPPORTING_ARTIFACTS)} supporting POM artifacts"
+    )
+
+
+def verify_supported_static() -> None:
+    expected_roots = [
+        ":camunda-bom",
+        ":camunda-bpm-spring-boot-starter-rest",
+        ":camunda-bpm-spring-boot-starter-webapp",
+        ":camunda-engine-plugin-spin",
+        ":camunda-spin-dataformat-json-jackson",
+        ":camunda-bpmn-model",
+    ]
+    roots_path = ROOT / "ci/maven-verify-roots.txt"
+    actual_roots = [line for line in roots_path.read_text(encoding="utf-8").splitlines() if line and not line.startswith("#")]
+    errors: list[str] = []
+    if actual_roots != expected_roots:
+        errors.append(f"verification roots are {actual_roots!r}, expected {expected_roots!r}")
+
+    rows = read_allowlist()
+    validate_allowlist(rows)
+    if any("connect" in f"{row['group_id']}:{row['artifact_id']}".lower() for row in rows):
+        errors.append("Connect entered the publication allowlist")
+
+    baseline_starter = parse_xml(read_at("spring-boot-starter/starter/pom.xml", BASE_REF), "baseline starter")
+    current_starter = parse_xml(read_at("spring-boot-starter/starter/pom.xml"), "current starter")
+    def connect_nodes(root: ET.Element) -> list[tuple[str, str, str, str]]:
+        nodes = []
+        for dependency in root.findall("m:dependencies/m:dependency", NS):
+            group = child_text(dependency, "groupId")
+            artifact = child_text(dependency, "artifactId")
+            if "connect" in f"{group}:{artifact}".lower():
+                nodes.append((group, artifact, child_text(dependency, "scope", "compile"), child_text(dependency, "optional", "false")))
+        return nodes
+    expected_connect = [("org.camunda.bpm", "camunda-engine-plugin-connect", "compile", "true")]
+    if connect_nodes(baseline_starter) != expected_connect or connect_nodes(current_starter) != expected_connect:
+        errors.append("the upstream optional Connect declaration in the core starter changed")
+
+    runtime_paths = [row["module_path"] for row in rows if row["kind"] == "runtime"]
+    for module_path in runtime_paths:
+        root = parse_xml((ROOT / module_path / "pom.xml").read_text(encoding="utf-8"), module_path)
+        for dependency in root.findall("m:dependencies/m:dependency", NS):
+            group = child_text(dependency, "groupId")
+            artifact = child_text(dependency, "artifactId")
+            if "connect" not in f"{group}:{artifact}".lower():
+                continue
+            allowed = module_path == "spring-boot-starter/starter" and child_text(dependency, "optional", "false") == "true"
+            if not allowed:
+                errors.append(f"non-optional Connect dependency in supported runtime POM {module_path}: {group}:{artifact}")
+    if errors:
+        fail(errors)
+    print("PASS: supported roots are exact and Connect remains optional, absent from the BOM, and absent from publication")
+
+
+def files_at(ref: str | None, suffix: str | None = None) -> list[str]:
+    paths = git("ls-tree", "-r", "--name-only", ref).splitlines() if ref else git("ls-files").splitlines()
+    return sorted(path for path in paths if suffix is None or path.endswith(suffix))
+
+
+DATABASE_RESOURCE_SUFFIXES = {".sql", ".xml", ".json", ".properties", ".yaml", ".yml", ".cfg"}
+ACT_TABLE = re.compile(r"(?<![A-Za-z0-9_])ACT_[A-Z0-9_]+(?![A-Za-z0-9_])")
+
+
+def read_blobs_at_ref(ref: str, paths: list[str]) -> dict[str, str]:
+    """Read many Git blobs in one fail-closed cat-file batch."""
+    if not paths:
+        return {}
+    requests = b"".join(f"{ref}:{path}\n".encode("utf-8") for path in paths)
+    result = subprocess.run(
+        ["git", "cat-file", "--batch"], cwd=ROOT, input=requests,
+        stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=False,
+    )
+    if result.returncode:
+        fail(f"git cat-file --batch failed: {result.stderr.decode('utf-8', 'replace').strip()}")
+
+    cursor = 0
+    blobs: dict[str, str] = {}
+    for path in paths:
+        line_end = result.stdout.find(b"\n", cursor)
+        if line_end < 0:
+            fail(f"git cat-file returned a truncated header for {ref}:{path}")
+        header = result.stdout[cursor:line_end].decode("utf-8", "replace")
+        cursor = line_end + 1
+        parts = header.rsplit(" ", 2)
+        if len(parts) != 3 or parts[1] != "blob":
+            fail(f"git cat-file could not read blob {ref}:{path}: {header}")
+        try:
+            size = int(parts[2])
+        except ValueError:
+            fail(f"git cat-file returned an invalid size for {ref}:{path}: {header}")
+        end = cursor + size
+        if end >= len(result.stdout) or result.stdout[end:end + 1] != b"\n":
+            fail(f"git cat-file returned truncated content for {ref}:{path}")
+        blobs[path] = result.stdout[cursor:end].decode("utf-8", "replace")
+        cursor = end + 1
+    if cursor != len(result.stdout):
+        fail("git cat-file returned unexpected trailing output")
+    return blobs
+
+
+def database_resource_inventory(ref: str | None) -> dict[str, str]:
+    candidates = []
+    for path in files_at(ref):
+        lower = path.lower()
+        if Path(path).suffix.lower() not in DATABASE_RESOURCE_SUFFIXES:
+            continue
+        if lower == "pom.xml" or lower.endswith("/pom.xml"):
+            continue
+        if ref is None and not (ROOT / path).is_file():
+            continue
+        candidates.append(path)
+
+    if ref:
+        contents = read_blobs_at_ref(ref, candidates)
+    else:
+        contents = {
+            path: (ROOT / path).read_text(encoding="utf-8", errors="replace")
+            for path in candidates
+        }
+
+    inventory: dict[str, str] = {}
+    for path in candidates:
+        lower = path.lower()
+        suffix = Path(path).suffix.lower()
+        documentation_or_example = lower.startswith(("docs/", "examples/"))
+        all_tracked_sql = suffix == ".sql" and not documentation_or_example
+        database_tree = (
+            "/db/" in lower
+            or lower.startswith("distro/sql-script/src/")
+            or "liquibase" in lower
+            or "/database-migration/" in lower
+            or "/database-schema/" in lower
+        )
+        contains_act_identifier = bool(ACT_TABLE.search(contents[path]))
+        act_resource = contains_act_identifier and not documentation_or_example
+        if not (all_tracked_sql or database_tree or act_resource):
+            continue
+
+        if suffix == ".sql":
+            category = "sql"
+        elif suffix == ".xml" and contains_act_identifier:
+            category = "xml-act"
+        elif "liquibase" in lower:
+            category = "liquibase"
+        else:
+            category = "other"
+        inventory[path] = category
+    return inventory
+
+
+def database_resource_paths(ref: str | None) -> set[str]:
+    return set(database_resource_inventory(ref))
+
+
+def write_database_scope_report(inventory: dict[str, str]) -> None:
+    counts = {category: 0 for category in ("sql", "xml-act", "liquibase", "other")}
+    for category in inventory.values():
+        counts[category] += 1
+    report = ROOT / "build/reports/database-compatibility-scope.txt"
+    report.parent.mkdir(parents=True, exist_ok=True)
+    report.write_text(
+        "UniBPM database compatibility scope\n"
+        f"Baseline: {BASE_REF}\n"
+        f"Governed file count: {len(inventory)}\n"
+        f"SQL file count: {counts['sql']}\n"
+        f"XML/MyBatis ACT_* file count: {counts['xml-act']}\n"
+        f"Liquibase resource count: {counts['liquibase']}\n"
+        f"Other database resource count: {counts['other']}\n"
+        "Paths: repository-relative only\n",
+        encoding="utf-8",
+    )
+
+
+def verify_database_resources() -> None:
+    before_inventory = database_resource_inventory(BASE_REF)
+    after_inventory = database_resource_inventory(None)
+    before = set(before_inventory)
+    after = set(after_inventory)
+    changed_paths = set(git("diff", "--name-only", "--diff-filter=ACDMRTUXB", BASE_REF, "--").splitlines())
+    added = sorted(after - before)
+    removed = sorted(before - after)
+    changed = sorted((before & after) & changed_paths)
+    recategorized = sorted(path for path in before & after if before_inventory[path] != after_inventory[path])
+    errors: list[str] = []
+    if added:
+        errors.append("added governed database resources: " + ", ".join(added))
+    if removed:
+        errors.append("removed/renamed governed database resources: " + ", ".join(removed))
+    if changed:
+        errors.append("modified governed database resources: " + ", ".join(changed))
+    if recategorized:
+        errors.append("recategorized governed database resources: " + ", ".join(recategorized))
+    if errors:
+        fail([f"database compatibility resources changed relative to {BASE_REF}", *errors])
+    write_database_scope_report(after_inventory)
+    print(f"PASS: {len(after)} governed SQL, Liquibase, schema, migration, and ACT_* resources are unchanged")
+
+
+def compare_extracted(label: str, paths: set[str], extractor) -> None:
+    errors = []
+    for path in sorted(paths):
+        try:
+            before_text = read_at(path, BASE_REF)
+        except SystemExit:
+            before_text = ""
+        current_path = ROOT / path
+        after_text = current_path.read_text(encoding="utf-8", errors="replace") if current_path.is_file() else ""
+        before = extractor(before_text)
+        after = extractor(after_text)
+        if before != after:
+            errors.append(f"{path}: {before!r} -> {after!r}")
+    if errors:
+        fail([f"{label} changed relative to {BASE_REF}", *errors])
+    print(f"PASS: {label} unchanged relative to {BASE_REF}")
+
+
+def compare_git_grep(label: str, pattern: str, pathspecs: list[str], extractor, path_filter=lambda path: True) -> None:
+    def snapshot(ref: str | None) -> dict[str, list[str]]:
+        args = ["grep", "-n", "-E", pattern]
+        if ref:
+            args.append(ref)
+        args.extend(["--", *pathspecs])
+        output = git_grep(*args[1:])
+        values: dict[str, list[str]] = defaultdict(list)
+        prefix = f"{ref}:" if ref else ""
+        for raw in output.splitlines():
+            if prefix and raw.startswith(prefix):
+                raw = raw[len(prefix):]
+            parts = raw.split(":", 2)
+            if len(parts) != 3:
+                continue
+            path, _, line = parts
+            if path_filter(path):
+                values[path].extend(extractor(line))
+        return dict(values)
+
+    before = snapshot(BASE_REF)
+    after = snapshot(None)
+    if before != after:
+        errors = []
+        for path in sorted(set(before) | set(after)):
+            if before.get(path) != after.get(path):
+                errors.append(f"{path}: {before.get(path, [])!r} -> {after.get(path, [])!r}")
+        fail([f"{label} changed relative to {BASE_REF}", *errors])
+    print(f"PASS: {label} unchanged relative to {BASE_REF}")
+
+
+def verify_java_packages() -> None:
+    package = re.compile(r"(?m)^\s*package\s+([A-Za-z_][\w.]*)\s*;")
+    compare_git_grep(
+        "Java package declarations", r"^[[:space:]]*package[[:space:]]+[A-Za-z_][A-Za-z0-9_.]*[[:space:]]*;",
+        ["*.java"], lambda line: package.findall(line)
+    )
+
+
+def verify_xml_namespaces() -> None:
+    uri = re.compile(r"https?://[^\s\"'<>]+", re.IGNORECASE)
+    def extract(text: str) -> list[str]:
+        return sorted(value.rstrip(").,;") for value in uri.findall(text) if re.search(r"bpmn|dmn|camunda|omg\.org/spec", value, re.IGNORECASE))
+    compare_git_grep(
+        "BPMN/DMN XML namespace constants", r"https?://[^[:space:]\"'<>]+",
+        ["model-api"], extract
+    )
+
+
+REST_ANNOTATIONS = {"Path", "GET", "POST", "PUT", "DELETE", "OPTIONS", "HEAD", "PATCH", "Produces", "Consumes"}
+HTTP_ANNOTATIONS = {"GET", "POST", "PUT", "DELETE", "OPTIONS", "HEAD", "PATCH"}
+JAVA_STRING_CONSTANT = re.compile(
+    r"(?m)^\s*(?:(?:public|protected|private|static|final)\s+)*String\s+([A-Z][A-Z0-9_]*)\s*=\s*([^;]+);"
+)
+JAVA_TYPE = re.compile(r"(?m)^\s*(?:(?:public|protected|private|abstract|static|final)\s+)*(?:class|interface)\s+(\w+)")
+JAVA_PACKAGE = re.compile(r"(?m)^\s*package\s+([\w.]+)\s*;")
+JAVA_IMPORT = re.compile(r"(?m)^\s*import\s+(?!static\s+)([\w.]+)\s*;")
+ANNOTATION_LINE = re.compile(r"(?m)^\s*@([A-Za-z_][\w.]*)(?:\(([^\n]*)\))?\s*$")
+ANNOTATED_DECLARATION = re.compile(
+    r"(?m)(?P<annotations>(?:^\s*@[A-Za-z_][\w.]*(?:\([^\n]*\))?\s*\n)+)"
+    r"(?P<declaration>^\s*(?:(?:public|protected|private|abstract|static|final|default|synchronized|native)\s+)*"
+    r"(?:(?:[\w.<>,?@\[\]]+)\s+)+(?P<name>\w+)\s*\()"
+)
+
+
+def strip_java_comments(text: str) -> str:
+    text = re.sub(r"/\*.*?\*/", lambda match: "\n" * match.group(0).count("\n"), text, flags=re.DOTALL)
+    return re.sub(r"(?m)//.*$", "", text)
+
+
+def split_java_concat(expression: str) -> list[str]:
+    parts: list[str] = []
+    start = 0
+    quoted = False
+    escaped = False
+    for index, character in enumerate(expression):
+        if escaped:
+            escaped = False
+        elif character == "\\" and quoted:
+            escaped = True
+        elif character == '"':
+            quoted = not quoted
+        elif character == "+" and not quoted:
+            parts.append(expression[start:index].strip())
+            start = index + 1
+    parts.append(expression[start:].strip())
+    return [part for part in parts if part]
+
+
+def rest_contract_snapshot(ref: str | None) -> list[str]:
+    paths = [
+        path for path in files_at(ref, ".java")
+        if path.startswith("engine-rest/") and "/src/main/java/" in path
+    ]
+    sources = {path: strip_java_comments(read_at(path, ref)) for path in paths}
+    metadata: dict[str, dict[str, object]] = {}
+    simple_classes: dict[str, list[str]] = defaultdict(list)
+    for path, source in sources.items():
+        package_match = JAVA_PACKAGE.search(source)
+        type_match = JAVA_TYPE.search(source)
+        if not package_match or not type_match:
+            continue
+        package = package_match.group(1)
+        class_name = type_match.group(1)
+        fqcn = f"{package}.{class_name}"
+        imports = {item.rsplit(".", 1)[-1]: item for item in JAVA_IMPORT.findall(source)}
+        constants = {name: expression.strip() for name, expression in JAVA_STRING_CONSTANT.findall(source)}
+        metadata[fqcn] = {
+            "path": path,
+            "source": source,
+            "package": package,
+            "class": class_name,
+            "type_position": type_match.start(),
+            "imports": imports,
+            "constants": constants,
+        }
+        simple_classes[class_name].append(fqcn)
+
+    constant_cache: dict[tuple[str, str], str] = {}
+    constant_stack: set[tuple[str, str]] = set()
+
+    def class_reference(context: str, name: str) -> str | None:
+        details = metadata[context]
+        if name == details["class"]:
+            return context
+        imports = details["imports"]
+        if isinstance(imports, dict) and name in imports:
+            return str(imports[name])
+        same_package = f"{details['package']}.{name}"
+        if same_package in metadata:
+            return same_package
+        candidates = simple_classes.get(name, [])
+        return candidates[0] if len(candidates) == 1 else None
+
+    def resolve_constant(context: str, name: str) -> str:
+        key = (context, name)
+        if key in constant_cache:
+            return constant_cache[key]
+        if key in constant_stack:
+            fail(f"cyclic REST path constant {context}.{name}")
+        constants = metadata[context]["constants"]
+        if not isinstance(constants, dict) or name not in constants:
+            fail(f"unresolved REST path constant {context}.{name}")
+        constant_stack.add(key)
+        value = resolve_path_expression(str(constants[name]), context)
+        constant_stack.remove(key)
+        constant_cache[key] = value
+        return value
+
+    def resolve_path_expression(expression: str, context: str) -> str:
+        values: list[str] = []
+        for term in split_java_concat(expression.strip()):
+            if term.startswith('"') and term.endswith('"'):
+                try:
+                    values.append(json.loads(term))
+                except json.JSONDecodeError as exc:
+                    fail(f"invalid Java string literal in REST path {term}: {exc}")
+            elif re.fullmatch(r"[A-Z][A-Z0-9_]*", term):
+                values.append(resolve_constant(context, term))
+            else:
+                reference = re.fullmatch(r"([A-Za-z_][\w.]*)\.([A-Z][A-Z0-9_]*)", term)
+                if not reference:
+                    fail(f"unsupported REST @Path expression in {context}: {expression}")
+                owner_name, constant_name = reference.groups()
+                owner = owner_name if owner_name in metadata else class_reference(context, owner_name)
+                if not owner or owner not in metadata:
+                    fail(f"unresolved REST path class {owner_name} in {context}: {expression}")
+                values.append(resolve_constant(owner, constant_name))
+        return "".join(values)
+
+    records: list[str] = []
+    for fqcn, details in metadata.items():
+        source = str(details["source"])
+        type_position = int(details["type_position"])
+        class_annotations: dict[str, list[str]] = defaultdict(list)
+        for match in ANNOTATION_LINE.finditer(source[:type_position]):
+            name = match.group(1).rsplit(".", 1)[-1]
+            if name in REST_ANNOTATIONS:
+                class_annotations[name].append((match.group(2) or "").strip())
+        class_path = ""
+        if class_annotations.get("Path"):
+            class_path = resolve_path_expression(class_annotations["Path"][-1], fqcn)
+            records.append(f"{fqcn}|<resource>|RESOURCE|class={class_path}|method=|resolved={class_path}")
+
+        for match in ANNOTATED_DECLARATION.finditer(source[type_position:]):
+            annotations: dict[str, list[str]] = defaultdict(list)
+            for annotation in ANNOTATION_LINE.finditer(match.group("annotations")):
+                name = annotation.group(1).rsplit(".", 1)[-1]
+                if name in REST_ANNOTATIONS:
+                    annotations[name].append((annotation.group(2) or "").strip())
+            if not annotations:
+                continue
+            method_path = ""
+            if annotations.get("Path"):
+                method_path = resolve_path_expression(annotations["Path"][-1], fqcn)
+            http_methods = sorted(set(annotations) & HTTP_ANNOTATIONS)
+            http = ",".join(http_methods) if http_methods else "SUBRESOURCE"
+            resolved = f"{class_path}{method_path}"
+            produces = ",".join(annotations.get("Produces", []))
+            consumes = ",".join(annotations.get("Consumes", []))
+            records.append(
+                f"{fqcn}|{match.group('name')}|{http}|class={class_path}|method={method_path}|"
+                f"resolved={resolved}|produces={produces}|consumes={consumes}"
+            )
+    return sorted(records)
+
+
+def verify_rest_contract() -> None:
+    before = rest_contract_snapshot(BASE_REF)
+    after = rest_contract_snapshot(None)
+    if before != after:
+        removed = sorted(set(before) - set(after))
+        added = sorted(set(after) - set(before))
+        errors = [f"public REST contract changed relative to {BASE_REF}"]
+        errors.extend(f"removed: {record}" for record in removed)
+        errors.extend(f"added: {record}" for record in added)
+        fail(errors)
+    print(f"PASS: {len(after)} resolved REST resource/method contract records are unchanged relative to {BASE_REF}")
+
+
+def verify_no_module_removal() -> None:
+    baseline = pom_roots(BASE_REF)
+    current_paths = set(pom_paths())
+    errors: list[str] = []
+    for path, root in baseline.items():
+        if path not in current_paths or not (ROOT / path).is_file():
+            errors.append(f"baseline POM removed: {path}")
+        base_dir = Path(path).parent
+        for module in root.findall(".//m:modules/m:module", NS):
+            value = (module.text or "").strip()
+            if not value or "${" in value:
+                continue
+            module_dir = (ROOT / base_dir / value).resolve()
+            try:
+                relative_dir = module_dir.relative_to(ROOT)
+            except ValueError:
+                continue
+            if not module_dir.is_dir():
+                errors.append(f"module directory removed: {relative_dir}")
+            if not (module_dir / "pom.xml").is_file():
+                errors.append(f"module POM removed: {relative_dir}/pom.xml")
+    if errors:
+        fail(sorted(set(errors)))
+    print(f"PASS: all {len(baseline)} baseline module POMs and declared module directories remain")
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("command", choices=[
+        "verify-version", "version-report", "verify-third-party", "verify-bom",
+        "create-manifest", "verify-manifest", "verify-java-packages",
+        "verify-xml-namespaces", "verify-rest-contract", "verify-database-resources", "verify-no-module-removal",
+        "verify-supported-static",
+    ])
+    args = parser.parse_args()
+    commands = {
+        "verify-version": verify_version,
+        "version-report": version_report,
+        "verify-third-party": verify_third_party,
+        "verify-bom": verify_bom,
+        "create-manifest": create_manifest,
+        "verify-manifest": verify_manifest,
+        "verify-java-packages": verify_java_packages,
+        "verify-xml-namespaces": verify_xml_namespaces,
+        "verify-rest-contract": verify_rest_contract,
+        "verify-database-resources": verify_database_resources,
+        "verify-no-module-removal": verify_no_module_removal,
+        "verify-supported-static": verify_supported_static,
+    }
+    commands[args.command]()
+
+
+if __name__ == "__main__":
+    main()

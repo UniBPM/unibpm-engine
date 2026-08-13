@@ -1,0 +1,16 @@
+UniBPM publication consumer smoke test
+Result: SUCCESS
+Fork version: 7.24.0-unibpm.1
+Staged publication coordinates: 37
+Fresh Maven dependency cache: YES
+dependency:tree: SUCCESS
+dependency:go-offline: SUCCESS
+test: SUCCESS
+Webjar resolved: YES
+Jakarta Webapp classes classifier resolved: YES
+Jakarta REST resolved: YES
+Spring 6 resolved: YES
+Spin JSON resolved: YES
+Excluded fork modules resolved: NO
+Fork-owned 7.24.0 runtime artifacts resolved: NO
+External publication performed: NO

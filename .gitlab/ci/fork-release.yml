@@ -1,0 +1,268 @@
+stages:
+  - validate
+  - test
+  - integration
+  - security
+  - package
+  - release-check
+  - publish
+
+workflow:
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - if: '$CI_COMMIT_TAG =~ /^7\.24\.0-unibpm\.[0-9]+$/'
+    - if: '$CI_COMMIT_BRANCH && $CI_OPEN_MERGE_REQUESTS'
+      when: never
+    - if: '$CI_COMMIT_BRANCH'
+    - when: never
+
+variables:
+  GIT_DEPTH: "0"
+  MAVEN_OPTS: >-
+    -Dmaven.repo.local=$CI_PROJECT_DIR/.m2/repository
+    -Djava.awt.headless=true
+  LC_ALL: C.UTF-8
+  LANG: C.UTF-8
+
+default:
+  image: maven:3.9-eclipse-temurin-17-noble
+  interruptible: true
+  before_script:
+    # The Maven image uses MAVEN_CONFIG for its settings directory, while mvnw
+    # treats the same variable as command-line arguments.
+    - unset MAVEN_CONFIG
+    - ./scripts/ci/install-ci-tools.sh
+    - ./scripts/ci/prepare-baseline.sh
+  cache:
+    key: "unibpm-maven-java17-${CI_COMMIT_REF_SLUG}"
+    paths:
+      - .m2/repository/
+    policy: pull-push
+
+.fork-verification:
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - if: '$CI_COMMIT_TAG =~ /^7\.24\.0-unibpm\.[0-9]+$/'
+    - if: '$CI_COMMIT_BRANCH'
+    - when: never
+
+.release-only:
+  rules:
+    - if: '$CI_COMMIT_TAG =~ /^7\.24\.0-unibpm\.[0-9]+$/ && $CI_COMMIT_REF_PROTECTED == "true"'
+    - when: never
+
+fork:toolchain:
+  extends: .fork-verification
+  stage: validate
+  script:
+    - java -version
+    - ./mvnw --version
+    - ./scripts/verify-build-toolchain.sh
+
+fork:release-tooling-tests:
+  extends: .fork-verification
+  stage: validate
+  script:
+    - ./scripts/verify-build-toolchain.sh
+    - python3 -m unittest discover -s scripts/tests -p 'test_*.py' -v
+    - ./scripts/verify-publication-manifest.sh
+  artifacts:
+    when: always
+    expire_in: 14 days
+    paths:
+      - build/reports/publication-manifest.*
+
+fork:compatibility:
+  extends: .fork-verification
+  stage: validate
+  script:
+    - ./scripts/verify-build-toolchain.sh
+    - ./scripts/verify-fork-version.sh
+    - ./scripts/verify-third-party-versions.sh
+    - ./scripts/verify-bom-scope.sh
+    - ./scripts/verify-publication-manifest.sh
+    - ./scripts/compatibility/verify-database-resources.sh
+    - ./scripts/compatibility/verify-java-packages.sh
+    - ./scripts/compatibility/verify-xml-namespaces.sh
+    - ./scripts/compatibility/verify-rest-contract.sh
+    - ./scripts/compatibility/verify-no-module-removal.sh
+  artifacts:
+    when: always
+    expire_in: 14 days
+    paths:
+      - build/reports/**
+
+fork:negative-controls:
+  extends: .fork-verification
+  stage: test
+  script:
+    - ./scripts/verify-build-toolchain.sh
+    - ./scripts/tests/run-release-negative-controls.sh
+
+fork:maven-verify:
+  extends: .fork-verification
+  stage: test
+  script:
+    - ./scripts/verify-supported-scope.sh
+    - python3 scripts/ci/publication_input_bundle.py create
+  artifacts:
+    when: always
+    expire_in: 7 days
+    reports:
+      junit:
+        - '**/target/surefire-reports/*.xml'
+        - '**/target/failsafe-reports/*.xml'
+    paths:
+      - build/reports/**
+      - '**/target/surefire-reports/*.xml'
+      - '**/target/failsafe-reports/*.xml'
+
+fork:fresh-consumer:
+  extends: .fork-verification
+  stage: integration
+  needs:
+    - job: fork:maven-verify
+      artifacts: true
+  cache: []
+  script:
+    - ./scripts/verify-build-toolchain.sh
+    - python3 scripts/ci/publication_input_bundle.py restore
+    - ./scripts/test-publication-consumer.sh
+  artifacts:
+    when: always
+    expire_in: 14 days
+    paths:
+      - build/reports/publication-consumer-smoke.txt
+
+fork:postgresql16:
+  extends: .fork-verification
+  stage: integration
+  services:
+    - name: postgres:16
+      alias: postgres
+  variables:
+    POSTGRES_DB: camunda
+    POSTGRES_USER: camunda
+    POSTGRES_HOST_AUTH_METHOD: trust
+    PGHOST: postgres
+    PGPORT: "5432"
+    PGDATABASE: camunda
+    PGUSER: camunda
+  script:
+    - ./scripts/ci/install-ci-tools.sh postgresql-client
+    - ./scripts/ci/run-postgresql16-tests.sh
+  artifacts:
+    when: always
+    expire_in: 14 days
+    reports:
+      junit:
+        - '**/target/surefire-reports/*.xml'
+        - '**/target/failsafe-reports/*.xml'
+    paths:
+      - build/reports/postgresql16.txt
+      - '**/target/surefire-reports/*.xml'
+      - '**/target/failsafe-reports/*.xml'
+
+fork:sbom:
+  extends: .fork-verification
+  stage: security
+  needs:
+    - job: fork:maven-verify
+      artifacts: true
+  cache: []
+  script:
+    - ./scripts/verify-build-toolchain.sh
+    - python3 scripts/ci/publication_input_bundle.py restore
+    - ./scripts/ci/generate-release-sbom.sh
+  artifacts:
+    when: always
+    expire_in: 30 days
+    paths:
+      - build/reports/unibpm-release-sbom.cdx.json
+      - build/reports/unibpm-release-sbom.cdx.json.sha256
+      - build/reports/publication-consumer-smoke.txt
+
+fork:docker-scope:
+  extends: .fork-verification
+  stage: package
+  script:
+    - ./scripts/ci/verify-docker-scope.sh
+  artifacts:
+    when: always
+    expire_in: 30 days
+    paths:
+      - build/reports/docker-scope.txt
+
+release:maven-policy:
+  extends: .release-only
+  stage: release-check
+  interruptible: false
+  needs:
+    - job: fork:toolchain
+      artifacts: false
+    - job: fork:release-tooling-tests
+      artifacts: false
+    - job: fork:compatibility
+      artifacts: false
+    - job: fork:negative-controls
+      artifacts: false
+    - job: fork:maven-verify
+      artifacts: false
+    - job: fork:fresh-consumer
+      artifacts: false
+    - job: fork:postgresql16
+      artifacts: false
+    - job: fork:sbom
+      artifacts: false
+    - job: fork:docker-scope
+      artifacts: false
+  script:
+    - ./scripts/verify-build-toolchain.sh
+    - ./scripts/ci/verify-protected-maven-policy.sh
+  artifacts:
+    when: always
+    expire_in: 90 days
+    paths:
+      - build/reports/gitlab-maven-policy.txt
+
+release:maven-publish:
+  stage: publish
+  interruptible: false
+  resource_group: unibpm-maven-release
+  rules:
+    - if: '$CI_COMMIT_TAG =~ /^7\.24\.0-unibpm\.[0-9]+$/ && $CI_COMMIT_REF_PROTECTED == "true"'
+      when: manual
+      allow_failure: false
+    - when: never
+  needs:
+    - job: fork:toolchain
+      artifacts: false
+    - job: fork:release-tooling-tests
+      artifacts: false
+    - job: fork:compatibility
+      artifacts: false
+    - job: fork:negative-controls
+      artifacts: false
+    - job: fork:maven-verify
+      artifacts: false
+    - job: fork:fresh-consumer
+      artifacts: false
+    - job: fork:postgresql16
+      artifacts: false
+    - job: fork:sbom
+      artifacts: false
+    - job: fork:docker-scope
+      artifacts: false
+    - job: release:maven-policy
+      artifacts: true
+  script:
+    - ./scripts/publish-allowlisted-artifacts.sh
+  artifacts:
+    when: always
+    expire_in: 1 year
+    paths:
+      - build/reports/publication-manifest.*
+      - build/reports/publication-consumer-smoke.txt
+      - build/reports/publication-checksums.sha256
+      - build/reports/publication-progress.tsv
+      - build/reports/verification-reactor.txt
