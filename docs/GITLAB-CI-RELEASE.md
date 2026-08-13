@@ -12,6 +12,7 @@ the `development` branch run the following non-publishing jobs:
 
 - `fork:toolchain`
 - `fork:release-tooling-tests`
+- `fork:checkstyle`
 - `fork:compatibility`
 - `fork:negative-controls`
 - `fork:maven-verify`
@@ -54,6 +55,13 @@ The job bootstrap installs `git` or `python3` only when the selected image does
 not already contain them. The PostgreSQL job also installs the client utilities
 used to wait for and positively query the service version.
 
+`fork:checkstyle` runs the pinned Maven Checkstyle Plugin 3.5.0 with Google
+checks against Java files changed by the fork from the immutable
+`upstream/7.24` baseline. Imported upstream source is deliberately not
+reformatted or made subject to a retroactive style policy. Any new or changed
+fork Java source is a mandatory release input and fails the pipeline on a
+violation.
+
 ## Maven cache and job hand-off
 
 Normal Maven verification uses a branch-scoped `.m2/repository` cache for
@@ -93,10 +101,28 @@ the isolated accepted consumer graph. It validates that all 24 supported fork
 runtime coordinates are present at `7.24.0-unibpm.1`, the Jakarta Webapp entry
 is the `classes` classifier, and no extra or forbidden fork module appears.
 The SBOM and its SHA-256 are retained as job artifacts and are not uploaded.
+The same job requires every component to have license metadata and requires the
+observed labels to match `ci/approved-runtime-licenses.txt` exactly. Missing,
+new, prohibited, or stale-approved labels fail closed and the compliance report
+is retained with the SBOM.
 
 The SBOM describes the supported fork runtime dependency graph. Retained source
 modules such as WildFly, Java EE, Quarkus, Camunda Run, and QA utilities are not
 presented as the supported UniBPM product surface.
+
+## Vulnerability-scan release blocker
+
+This GitLab pipeline does not yet contain an approved, current vulnerability-
+database scan for the supported runtime surface. The retained
+`.github/workflows/java-dependency-check.yml` and CodeQL workflow are GitHub-
+only automation and do not execute as GitLab release gates. SBOM creation and
+license policy validation are not substitutes for vulnerability analysis.
+
+Therefore a release tag must not be created until the release owner provisions
+an approved scanner and current advisory feed, scopes it to the supported SBOM,
+defines the severity/exception policy, and adds its successful GitLab job as a
+required dependency of both release jobs. This audit does not invent an
+unverified network scanner or suppress this blocker.
 
 ## Docker decision
 
@@ -153,10 +179,26 @@ Protect `7.24.0-unibpm.*`, or the stricter equivalent supported by the installed
 GitLab version, and limit tag creation to release maintainers. Verify that an
 exact release tag pipeline reports `CI_COMMIT_REF_PROTECTED=true`.
 
-### Protected CI variables
+### CI authentication and protected variables
 
-Configure these variables only at protected scope. Tokens and the settings file
-must also be masked or hidden where GitLab supports it. Values must never be
+The Maven project endpoint is derived from GitLab predefined variables as
+`${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/maven`. Publication is
+restricted to project ID `14` and path `reunico/unibpm-engine`. GitLab creates
+`CI_JOB_TOKEN` automatically for each running job; Maven and authenticated
+preflight use the fixed `Job-Token` HTTP header. The publisher generates a
+mode-0600 temporary settings file containing only the indirect reference
+`${env.CI_JOB_TOKEN}` and deletes it on exit. It is never retained as an
+artifact.
+
+The user who starts the manual job must have access to publish Maven packages;
+the release procedure requires a release Maintainer, which exceeds GitLab's
+Developer minimum for package publication unless a stricter package-protection
+rule is configured. The same-project job token requires no allowlist entry.
+See GitLab's official [Maven package registry authentication](https://docs.gitlab.com/user/packages/maven_repository/#publish-to-the-gitlab-package-registry)
+and [CI job token](https://docs.gitlab.com/ci/jobs/ci_job_token/) documentation.
+
+Configure only the policy-query variables below at protected scope. The API
+token must be masked or hidden where GitLab supports it. Values must never be
 committed or printed.
 
 Real policy gate:
@@ -165,16 +207,12 @@ Real policy gate:
 - `GITLAB_NAMESPACE`
 - `GITLAB_API_TOKEN`
 
-Maven repository preflight and publication:
-
-- `MAVEN_REPOSITORY_URL`
-- `MAVEN_REPOSITORY_ID`
-- `MAVEN_SETTINGS_FILE` as a protected GitLab file variable
-- `MAVEN_REPOSITORY_AUTH_HEADER_NAME`
-- `MAVEN_REPOSITORY_AUTH_TOKEN`
-
-The Maven settings file may reference protected environment variables but must
-not be stored in the repository or retained as a job artifact.
+The former `MAVEN_REPOSITORY_URL`, `MAVEN_REPOSITORY_ID`,
+`MAVEN_SETTINGS_FILE`, `MAVEN_REPOSITORY_AUTH_HEADER_NAME`, and
+`MAVEN_REPOSITORY_AUTH_TOKEN` variables are obsolete and must be removed from
+the project/group CI configuration after confirming no unrelated pipeline uses
+them. GitLab deploy-token authentication remains supported by GitLab but is not
+used here because it would introduce a long-lived same-project credential.
 
 ## Evidence retention
 
@@ -188,12 +226,14 @@ never archived.
 ## Release procedure
 
 1. Merge only after the merge request pipeline and review succeed.
-2. Complete the manual package-policy, tag-protection, runner, and protected-
+2. Resolve the vulnerability-scan blocker and make the approved scan a required
+   release dependency.
+3. Complete the manual package-policy, tag-protection, runner, and protected-
    variable configuration above.
-3. Create the exact reviewed release tag.
-4. Require the complete protected-tag verification pipeline to succeed.
-5. Review the `release:maven-policy` evidence.
-6. Have an authorized release maintainer start `release:maven-publish` manually.
-7. Retain and review all release evidence, then validate exactly 37 coordinates
+4. Create the exact reviewed release tag.
+5. Require the complete protected-tag verification pipeline to succeed.
+6. Review the `release:maven-policy` evidence.
+7. Have an authorized release maintainer start `release:maven-publish` manually.
+8. Retain and review all release evidence, then validate exactly 37 coordinates
    and no Jakarta Webapp WAR in the registry.
-8. Update the consumer only through its separate reviewed migration MR.
+9. Update the consumer only through its separate reviewed migration MR.

@@ -18,7 +18,10 @@ See:
 - [`docs/VERSIONING.md`](docs/VERSIONING.md) for the fork versioning rules;
 - [`docs/MAVEN-PUBLICATION.md`](docs/MAVEN-PUBLICATION.md) for the future protected release procedure.
 
-This preparation does not publish Maven artifacts or Docker images and does not claim PostgreSQL 16 compatibility.
+This preparation does not publish Maven artifacts or Docker images. PostgreSQL
+16 compatibility is claimed only when the mandatory real `fork:postgresql16`
+GitLab service job succeeds for the reviewed commit; local preparation alone is
+not evidence.
 
 ## Test infrastructure deviations
 

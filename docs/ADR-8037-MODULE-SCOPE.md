@@ -40,7 +40,11 @@ Concretely, the supported surface is the 24 runtime coordinates in the allowlist
 
 The earlier 23-coordinate assumption was incomplete: the upstream `camunda-bpm-spring-boot-starter-webapp` has a non-optional compile dependency on `org.camunda.bpm.webapp:camunda-webapp-webjar`. The Webjar packages the embedded Webapp static resources required by UniBPM. Its published parent (`camunda-parent`) and its only propagating fork dependency (`camunda-webapp-jakarta:jar:classes`) are already in the approved closure, so adding it requires no additional supporting POM or runtime coordinate. The Jakarta WAR used to build the Webjar remains build-only and is not published.
 
-No compatibility claim is made for unpublished app-server distributions, excluded integrations, Enterprise Edition artifacts, or PostgreSQL 16.
+No compatibility claim is made for unpublished app-server distributions,
+excluded integrations, or Enterprise Edition artifacts. PostgreSQL 16 is a
+separate operational compatibility claim governed by the mandatory real
+`fork:postgresql16` integration job; it does not expand the Maven publication
+surface decided here.
 
 ## Consequences
 

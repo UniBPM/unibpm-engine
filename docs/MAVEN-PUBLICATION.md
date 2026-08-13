@@ -13,11 +13,15 @@ configuration, and manual Owner/Maintainer actions are documented in
 - Java major 17 and the upstream Maven 3.8.8 Wrapper are active; the scripts do not select a workstation-specific JDK.
 - The supported `clean verify` reactor, all compatibility/static guards, the 37-coordinate manifest, and the isolated fresh-cache consumer test pass before the first remote request or upload.
 - Every primary artifact and its publication POM exists locally and has a recorded SHA-256. The allowlist contains no WAR.
-- `MAVEN_REPOSITORY_URL`, `MAVEN_REPOSITORY_ID`, `MAVEN_SETTINGS_FILE`, `MAVEN_REPOSITORY_AUTH_HEADER_NAME`, and `MAVEN_REPOSITORY_AUTH_TOKEN` are protected CI variables.
+- GitLab predefined `CI_API_V4_URL`, `CI_PROJECT_ID`, `CI_PROJECT_PATH`, and the per-job `CI_JOB_TOKEN` identify and authenticate the same-project Maven endpoint. Project ID must be `14` and path must be `reunico/unibpm-engine`.
 - A GitLab Owner has configured one of the two server-side immutability policies below and confirmed that the exception has the documented meaning for that toggle state.
 - `GITLAB_URL`, `GITLAB_NAMESPACE`, and `GITLAB_API_TOKEN` are protected CI variables used to verify that namespace policy immediately before upload.
 
-The repository and GitLab URLs must be HTTPS, without credentials, and must identify the same GitLab origin. `GITLAB_NAMESPACE` is the full path of the group/namespace whose package setting governs the target Maven project. `GITLAB_API_TOKEN` needs only the API read permission required for the GraphQL namespace query. The header-name variable supports the authenticated header required by the target GitLab installation, such as a job-token header. Token values must remain protected, masked CI variables. Maven upload credentials belong in the protected settings file. No credential may be committed, passed in a repository URL, written to reports, or printed by either verification helper.
+The Maven repository URL is derived as `${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/maven`; it is not user-configurable. It and `GITLAB_URL` must be HTTPS, without credentials, and identify the same GitLab origin. Maven upload and authenticated preflight use GitLab's fixed `Job-Token` header with `CI_JOB_TOKEN`. The script creates a mode-0600 temporary Maven settings file containing the literal indirect reference `${env.CI_JOB_TOKEN}`, then deletes it on exit. The token value is never written to that file, passed in a URL or process argument, retained as an artifact, or printed.
+
+`GITLAB_NAMESPACE` is the full path of the group/namespace whose package setting governs the target Maven project. `GITLAB_API_TOKEN` needs only the API read permission required for the GraphQL namespace query and remains a distinct protected/masked credential. The release Maintainer who starts the manual job supplies the permission context for the ephemeral job token; GitLab documents Developer as the ordinary minimum for publishing packages. Same-project job-token access requires no cross-project allowlist. See the official [Maven registry](https://docs.gitlab.com/user/packages/maven_repository/#publish-to-the-gitlab-package-registry) and [CI job token](https://docs.gitlab.com/ci/jobs/ci_job_token/) documentation.
+
+The former `MAVEN_REPOSITORY_URL`, `MAVEN_REPOSITORY_ID`, `MAVEN_SETTINGS_FILE`, `MAVEN_REPOSITORY_AUTH_HEADER_NAME`, and `MAVEN_REPOSITORY_AUTH_TOKEN` variables are obsolete for this project. Deploy tokens remain a GitLab-supported alternative, but are intentionally not used because same-project CI can use a short-lived job token.
 
 ## Mandatory server-side Maven immutability
 
@@ -83,10 +87,11 @@ The Webapp steps upload `camunda-webapp-jakarta` as packaging `jar`, classifier 
 2. Prefer a repository with atomic staging/promotion. Otherwise obtain explicit release-owner approval for the recovery protocol above.
 3. As a GitLab Owner of the shared `reunico` group, open **Settings → Packages and registries → Maven duplicate packages**, leave **Allow duplicates** **ON**, and set **Exceptions** exactly to `7\.24\.0-unibpm\.[0-9]+`. For a dedicated namespace only, the documented global-OFF alternative may be used.
 4. Configure `GITLAB_URL`, the governing `GITLAB_NAMESPACE`, and a protected/masked `GITLAB_API_TOKEN` for read-only policy verification.
-5. Configure protected masked Maven authentication variables and a protected Maven settings file without committing credentials.
+5. Confirm predefined project ID `14`, project path `reunico/unibpm-engine`, and same-project package access; do not configure a static Maven credential or settings file.
 6. If the target GitLab release supports package protection, restrict push access for the release packages as an additional access-control layer. Package protection is defence-in-depth, not a replacement for duplicate rejection, and this task does not mutate it automatically.
 7. Protect the release tag pattern and restrict tag creation and protected jobs to release maintainers.
-8. Create the exact release tag on the reviewed commit.
-9. Run the publication job manually and retain its manifest, normalized checksums, append-only progress, and verification evidence.
-10. Confirm exactly 37 allowlisted coordinates in the registry and confirm the main Jakarta Webapp WAR is absent.
-11. Update the consumer only in a separate reviewed change. This repository must not modify or deploy the consumer.
+8. Resolve the documented vulnerability-scan release blocker before creating a tag.
+9. Create the exact release tag on the reviewed commit.
+10. Run the publication job manually and retain its manifest, normalized checksums, append-only progress, and verification evidence.
+11. Confirm exactly 37 allowlisted coordinates in the registry and confirm the main Jakarta Webapp WAR is absent.
+12. Update the consumer only in a separate reviewed change. This repository must not modify or deploy the consumer.
