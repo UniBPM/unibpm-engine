@@ -6,7 +6,6 @@ from __future__ import annotations
 import argparse
 import hashlib
 import os
-import re
 import ssl
 import sys
 import urllib.error
@@ -16,9 +15,8 @@ from pathlib import Path
 from typing import BinaryIO
 
 
-AUTH_NAME_ENV = "MAVEN_REPOSITORY_AUTH_HEADER_NAME"
-AUTH_TOKEN_ENV = "MAVEN_REPOSITORY_AUTH_TOKEN"
-HEADER_NAME = re.compile(r"^[A-Za-z0-9-]+$")
+AUTH_HEADER_NAME = "Job-Token"
+AUTH_TOKEN_ENV = "CI_JOB_TOKEN"
 BUFFER_SIZE = 1024 * 1024
 
 
@@ -45,7 +43,7 @@ def sha256_file(path: Path) -> str:
         return sha256_stream(handle)
 
 
-def validate_configuration(base_url: str, relative_path: str, header_name: str, token: str) -> None:
+def validate_configuration(base_url: str, relative_path: str, token: str) -> None:
     parsed = urllib.parse.urlsplit(base_url)
     if parsed.scheme != "https" or not parsed.netloc:
         raise RepositoryCheckError("repository base URL must be an absolute HTTPS URL")
@@ -55,8 +53,6 @@ def validate_configuration(base_url: str, relative_path: str, header_name: str, 
         raise RepositoryCheckError("repository base URL must not contain a query or fragment")
     if not relative_path or relative_path.startswith("/") or ".." in relative_path.split("/"):
         raise RepositoryCheckError("Maven repository path must be relative and traversal-free")
-    if not HEADER_NAME.fullmatch(header_name) or "\r" in header_name or "\n" in header_name:
-        raise RepositoryCheckError(f"{AUTH_NAME_ENV} is not a valid HTTP header name")
     if not token or "\r" in token or "\n" in token:
         raise RepositoryCheckError(f"{AUTH_TOKEN_ENV} must be non-empty and single-line")
 
@@ -70,18 +66,17 @@ def check_remote_file(
     base_url: str,
     relative_path: str,
     expected_file: Path,
-    header_name: str,
     token: str,
     *,
     opener: urllib.request.OpenerDirector | None = None,
 ) -> str:
-    validate_configuration(base_url, relative_path, header_name, token)
+    validate_configuration(base_url, relative_path, token)
     if not expected_file.is_file():
         raise RepositoryCheckError("expected local publication file does not exist")
 
     request = urllib.request.Request(
         remote_url(base_url, relative_path),
-        headers={header_name: token, "Accept": "application/octet-stream"},
+        headers={AUTH_HEADER_NAME: token, "Accept": "application/octet-stream"},
         method="GET",
     )
     active_opener = opener or urllib.request.build_opener(
@@ -119,7 +114,6 @@ def main() -> int:
             args.base_url,
             args.relative_path,
             args.expected_file,
-            os.environ.get(AUTH_NAME_ENV, ""),
             os.environ.get(AUTH_TOKEN_ENV, ""),
         )
     except RepositoryCheckError as exc:

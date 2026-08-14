@@ -40,7 +40,11 @@ Concretely, the supported surface is the 24 runtime coordinates in the allowlist
 
 The earlier 23-coordinate assumption was incomplete: the upstream `camunda-bpm-spring-boot-starter-webapp` has a non-optional compile dependency on `org.camunda.bpm.webapp:camunda-webapp-webjar`. The Webjar packages the embedded Webapp static resources required by UniBPM. Its published parent (`camunda-parent`) and its only propagating fork dependency (`camunda-webapp-jakarta:jar:classes`) are already in the approved closure, so adding it requires no additional supporting POM or runtime coordinate. The Jakarta WAR used to build the Webjar remains build-only and is not published.
 
-No compatibility claim is made for unpublished app-server distributions, excluded integrations, Enterprise Edition artifacts, or PostgreSQL 16.
+No compatibility claim is made for unpublished app-server distributions,
+excluded integrations, or Enterprise Edition artifacts. PostgreSQL 16 is a
+separate operational compatibility claim governed by the mandatory real
+`fork:postgresql16` integration job; it does not expand the Maven publication
+surface decided here.
 
 ## Consequences
 
@@ -48,5 +52,8 @@ No compatibility claim is made for unpublished app-server distributions, exclude
 - Each allowlisted root POM that previously imported the unpublished internal-dependencies catalog now carries that complete upstream 7.24.0 constraint catalog locally. The global parent retains only the shared constraints required by the reduced reactor, so it does not override child BOMs such as Spring Boot. No third-party version is upgraded.
 - Additional modules in a successful `-am` reactor do not become publishable.
 - The main `camunda-webapp-jakarta` WAR is excluded. Its `classes` JAR and the derived Webjar are supported.
-- Publication requires an exact manifest and explicit file-by-file upload from a protected release tag.
+- Publication requires an exact manifest and explicit file-by-file upload from
+  a protected `development` commit before consumer migration. The non-secret
+  receipt binds the later final tag to that exact source commit; tag pipelines
+  never publish Maven again.
 - Any future need to remove optional Connect metadata, add a coordinate, publish a distribution, or change the compatibility surface requires a new architectural decision.

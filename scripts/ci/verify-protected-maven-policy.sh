@@ -5,18 +5,19 @@ set +x
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$repo_root"
 
+release_branch="${CI_COMMIT_BRANCH:-}"
 release_tag="${CI_COMMIT_TAG:-}"
 protected_ref="${CI_COMMIT_REF_PROTECTED:-false}"
+if [[ "$release_branch" != "development" ]]; then
+  echo "ERROR: the real Maven policy check is allowed only on the development branch" >&2
+  exit 1
+fi
+if [[ -n "$release_tag" ]]; then
+  echo "ERROR: the real Maven policy check must not run in a tag pipeline" >&2
+  exit 1
+fi
 if [[ "$protected_ref" != "true" ]]; then
-  echo "ERROR: the real Maven policy check is allowed only on a protected ref" >&2
-  exit 1
-fi
-if [[ ! "$release_tag" =~ ^7\.24\.0-unibpm\.[0-9]+$ ]]; then
-  echo "ERROR: the real Maven policy check requires an exact UniBPM release tag" >&2
-  exit 1
-fi
-if [[ "$(git describe --tags --exact-match HEAD 2>/dev/null || true)" != "$release_tag" ]]; then
-  echo "ERROR: checked-out commit is not the exact protected release tag" >&2
+  echo "ERROR: the development branch must be a protected GitLab ref" >&2
   exit 1
 fi
 
@@ -27,8 +28,8 @@ fork_version="$(awk -F'|' '
     for (version in versions) print version
   }
 ' ci/maven-publication-allowlist.txt)"
-if [[ "$release_tag" != "$fork_version" ]]; then
-  echo "ERROR: protected release tag does not match the allowlisted fork version" >&2
+if [[ "$fork_version" != "7.24.0-unibpm.1" ]]; then
+  echo "ERROR: allowlisted fork version is not the approved first release version" >&2
   exit 1
 fi
 
@@ -50,7 +51,6 @@ report="build/reports/gitlab-maven-policy.txt"
 if python3 scripts/lib/check_gitlab_maven_policy.py "${policy_args[@]}" >"$report" 2>&1; then
   policy_result="$(cat "$report")"
   case "$policy_result" in
-    "Maven immutability policy: SAFE_GLOBAL_IMMUTABLE"|\
     "Maven immutability policy: SAFE_TARGETED_IMMUTABLE")
       printf '%s\n' "$policy_result"
       ;;

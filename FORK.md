@@ -18,10 +18,33 @@ See:
 - [`docs/VERSIONING.md`](docs/VERSIONING.md) for the fork versioning rules;
 - [`docs/MAVEN-PUBLICATION.md`](docs/MAVEN-PUBLICATION.md) for the future protected release procedure.
 
-This preparation does not publish Maven artifacts or Docker images and does not claim PostgreSQL 16 compatibility.
+This preparation does not publish Maven artifacts or Docker images. Maven
+publication is a later manual action from the protected `development` commit,
+after all fork gates pass and before the separate consumer migration. PostgreSQL
+16 compatibility is claimed only when the mandatory real `fork:postgresql16`
+GitLab service job succeeds for the reviewed commit; local preparation alone is
+not evidence.
 
 ## Test infrastructure deviations
 
 The Connect HTTP and SOAP WireMock tests use WireMock 1.58 dynamic HTTP ports instead of the upstream fixed port `51234`. Test request URLs read the port selected by the running `WireMockRule`. This test-only isolation avoids collisions with other processes or concurrent test runs and does not change Connect production behavior or the publication surface.
 
-The future protected-tag job requires GitLab server-side Maven duplicate rejection for the complete 37-coordinate publication surface. For the shared `reunico` group, the preferred setting is **Allow duplicates ON** with the exception `7\.24\.0-unibpm\.[0-9]+`; GitLab then rejects duplicates for the UniBPM release family while preserving duplicate behavior for unrelated Maven projects. A dedicated namespace may instead use **Allow duplicates OFF** only when no exception re-allows a UniBPM release version or package. The job verifies either proven-safe mode through GitLab GraphQL immediately before upload and fails closed for unsafe, partial, ambiguous, or unknown policies. Publication is still a multi-file, non-atomic client operation; authenticated preflight, checksums, readback, and resume controls are defence-in-depth around the mandatory server policy. Optional GitLab package protection may further restrict who can publish, but does not replace duplicate rejection.
+The future protected-`development` publication job requires GitLab server-side
+Maven duplicate rejection for the complete 37-coordinate publication surface.
+For the shared `reunico` group, the required setting is **Allow duplicates ON**
+with the exception `7\.24\.0-unibpm\.[0-9]+`; GitLab then rejects duplicates
+for the UniBPM release family while preserving duplicate behavior for unrelated
+Maven projects. The caller requires `SAFE_TARGETED_IMMUTABLE` through GitLab
+GraphQL immediately before upload and fails closed for unsafe, partial,
+ambiguous, or unknown policies. Publication is still a multi-file, non-atomic
+client operation; authenticated preflight, checksums, readback, receipt, and
+resume controls are defence-in-depth around the mandatory server policy. The
+later final tag points to the receipt SHA and its pipeline performs no Maven
+write.
+
+`fork:dependency-scan` scans the **FORK PUBLICATION DEPENDENCY-EXPOSURE SBOM**
+with pinned OSV-Scanner 2.4.0. Valid findings are reported without inventing a
+first-release severity threshold; scanner/integrity/input/network failures fail
+closed. This SBOM is not the deployed UniBPM image. The actual runtime is the
+custom consumer Spring Boot application assembled with Jib, so Jib image,
+Compose/Helm, dev, and stage validation remain pending consumer-stage work.

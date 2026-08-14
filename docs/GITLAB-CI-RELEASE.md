@@ -12,27 +12,34 @@ the `development` branch run the following non-publishing jobs:
 
 - `fork:toolchain`
 - `fork:release-tooling-tests`
+- `fork:checkstyle`
 - `fork:compatibility`
 - `fork:negative-controls`
 - `fork:maven-verify`
 - `fork:fresh-consumer`
 - `fork:postgresql16`
 - `fork:sbom`
+- `fork:dependency-scan`
 - `fork:docker-scope`
 
 When a branch has an open merge request, GitLab runs the merge request pipeline
-and suppresses the duplicate branch pipeline. No feature, merge request, or
-`development` pipeline contains an available publication job.
+and suppresses the duplicate branch pipeline. No feature, merge request,
+arbitrary branch, or unprotected ref contains an available publication job.
 
-An exact tag matching `^7\.24\.0-unibpm\.[0-9]+$` runs the same complete
-verification set. If and only if GitLab also reports the tag as protected, it
-adds `release:maven-policy` and the manual `release:maven-publish` job. The
-publication job is serialized with a resource group and cannot start until all
-verification jobs and the real immutable-package-policy gate succeed.
+After the MR is merged, a `development` pipeline adds `release:maven-policy`
+and the manual `release:maven-publish` job only when GitLab reports
+`CI_COMMIT_REF_PROTECTED=true` and `CI_COMMIT_TAG` is empty. The publication job
+is serialized with a resource group and cannot start until every verification
+job, including dependency scanning, and the real immutable-package-policy gate
+succeed. The publisher repeats all three ref checks before any network write.
+It is never started automatically on a `development` commit.
 
-The current publication script and allowlist target `7.24.0-unibpm.1`, so a
-different matching future tag still fails closed until a separately reviewed
-version change updates the accepted release inputs.
+An exact tag matching `^7\.24\.0-unibpm\.[0-9]+$` runs the same read-only
+verification set. Tag pipelines contain neither Maven policy nor Maven
+publication jobs and therefore cannot overwrite the artifacts published before
+consumer migration. The final `7.24.0-unibpm.1` tag is created later, after dev
+and stage verification, on the exact commit recorded by the publication
+receipt.
 
 ## Runner requirements
 
@@ -45,7 +52,8 @@ Runners require:
 - enough CPU, memory, and disk for the accepted 50-project Maven reactor;
 - network access to the configured third-party Maven repositories, the base
   image's Ubuntu package repositories, the npm registry, Node.js distribution,
-  and existing upstream GitHub-hosted frontend dependencies;
+  existing upstream GitHub-hosted frontend dependencies, the pinned OSV-Scanner
+  GitHub release asset, and `api.osv.dev`;
 - permission to start the `postgres:16` GitLab service;
 - no Docker-in-Docker capability for this fork release pipeline;
 - Git history and tags (`GIT_DEPTH=0`) so the immutable baseline can be proven.
@@ -53,6 +61,13 @@ Runners require:
 The job bootstrap installs `git` or `python3` only when the selected image does
 not already contain them. The PostgreSQL job also installs the client utilities
 used to wait for and positively query the service version.
+
+`fork:checkstyle` runs the pinned Maven Checkstyle Plugin 3.5.0 with Google
+checks against Java files changed by the fork from the immutable
+`upstream/7.24` baseline. Imported upstream source is deliberately not
+reformatted or made subject to a retroactive style policy. Any new or changed
+fork Java source is a mandatory release input and fails the pipeline on a
+violation.
 
 ## Maven cache and job hand-off
 
@@ -86,17 +101,47 @@ by those tests. The result is evidence for PostgreSQL 16 compatibility only
 after a real GitLab job succeeds. Local implementation without the GitLab
 service is not such a claim.
 
-## SBOM scope
+## SBOM and dependency-scan scope
 
 `fork:sbom` generates CycloneDX 1.6 JSON with the CycloneDX Maven plugin from
 the isolated accepted consumer graph. It validates that all 24 supported fork
 runtime coordinates are present at `7.24.0-unibpm.1`, the Jakarta Webapp entry
 is the `classes` classifier, and no extra or forbidden fork module appears.
 The SBOM and its SHA-256 are retained as job artifacts and are not uploaded.
+The same job requires every component to have license metadata and requires the
+observed labels to match `ci/approved-runtime-licenses.txt` exactly. Missing,
+new, prohibited, or stale-approved labels fail closed and the compliance report
+is retained with the SBOM.
 
-The SBOM describes the supported fork runtime dependency graph. Retained source
-modules such as WildFly, Java EE, Quarkus, Camunda Run, and QA utilities are not
-presented as the supported UniBPM product surface.
+This artifact is the **FORK PUBLICATION DEPENDENCY-EXPOSURE SBOM**. It describes
+the synthetic consumer, all 24 supported runtime fork artifacts, and their
+direct/transitive Maven dependency closure without test scope or the Maven
+plugin graph. Retained source modules such as WildFly, Java EE, Quarkus,
+Camunda Run, and QA utilities are not presented as the supported UniBPM product
+surface.
+
+`fork:dependency-scan` downloads the platform binary from the pinned official
+OSV-Scanner `v2.4.0` release. Before execution it verifies the committed
+official `osv-scanner_SHA256SUMS` data by its published SHA-256 and then verifies
+the binary. It scans `build/reports/unibpm-release-sbom.cdx.json`, validates a
+non-zero Maven component universe, and retains the complete JSON result plus a
+summary containing scanner version, scan time, SBOM path, component count, and
+Critical/High/Medium/Low/Unknown counts.
+
+The task-8037 first-release policy is `REPORT_ONLY_FOR_FINDINGS`: a valid OSV
+exit code `1` and parsed findings are reported but do not fail the job. No
+severity threshold or vulnerability exception is introduced. Binary download,
+checksum, execution, advisory/network, absent/malformed/empty SBOM, malformed
+scanner output, or inconsistent exit/result failures all fail closed. OSV's
+official [return-code contract](https://google.github.io/osv-scanner/output/#return-codes)
+defines `0` as a valid clean scan and `1` as a valid scan with findings; all
+other codes are operational/result errors for this job. The pinned release and
+official verification guidance are recorded in the [OSV-Scanner v2.4.0 release](https://github.com/google/osv-scanner/releases/tag/v2.4.0)
+and [installation documentation](https://google.github.io/osv-scanner/installation/#verifying-builds).
+
+This is not the actual UniBPM Jib image SBOM and makes no deployed-runtime
+claim. Scanning and validating the real custom Spring Boot Jib image remains a
+later consumer/deployment responsibility.
 
 ## Docker decision
 
@@ -107,7 +152,9 @@ records this decision and fails if a Docker target appears without review.
 
 The production runtime is the separate consumer-owned Spring Boot application.
 Consumer Jib image verification is required in the subsequent UniBPM migration
-MR in that repository. This pipeline neither builds nor publishes an image.
+MR in that repository. Compose/Helm changes, the real Jib image, dev smoke, and
+stage smoke remain **PENDING**. This pipeline neither builds nor publishes an
+image and does not claim those checks passed.
 
 ## Required manual GitLab settings
 
@@ -133,30 +180,46 @@ versions. This targeted mode requires GitLab 17.9 or newer; the checker reads
 the instance version from the same GraphQL response and fails closed for an
 older or unrecognized version.
 
-For a dedicated namespace, **Allow duplicates** may instead be **OFF**. In that
-mode a matching exception re-allows duplicates, so leave it empty or restrict
-it to a policy that provably cannot match:
-
-- `7.24.0-unibpm.1`;
-- `7.24.0-unibpm.*`;
-- any of the 37 slash-separated GitLab Maven package paths.
-
 `release:maven-policy` queries this setting immediately before publication can
-be offered. It accepts only `SAFE_GLOBAL_IMMUTABLE` or
+be offered. The task-8037 release caller accepts only
 `SAFE_TARGETED_IMMUTABLE`. Missing, partial, ambiguous, unauthorized,
 malformed, network, TLS, or server-error results all fail closed. The currently
-observed `reunico` state, duplicates ON with an empty exception, is `UNSAFE`.
+configured live state cannot be proven from repository evidence; duplicates ON
+with an empty exception would be `UNSAFE`.
 
-### Protected tags
+### Protected development branch and final tag
+
+Protect `development`, restrict merge and protected manual-job access to the
+approved maintainers, and confirm its pipeline reports
+`CI_COMMIT_REF_PROTECTED=true`. **PROTECT DEVELOPMENT BRANCH** is a mandatory
+manual action before the first Maven publication; repository files cannot prove
+or change the live setting.
 
 Protect `7.24.0-unibpm.*`, or the stricter equivalent supported by the installed
 GitLab version, and limit tag creation to release maintainers. Verify that an
-exact release tag pipeline reports `CI_COMMIT_REF_PROTECTED=true`.
+exact release tag pipeline points at the commit from the retained publication
+receipt. The tag pipeline is read-only for Maven packages.
 
-### Protected CI variables
+### CI authentication and protected variables
 
-Configure these variables only at protected scope. Tokens and the settings file
-must also be masked or hidden where GitLab supports it. Values must never be
+The Maven project endpoint is derived from GitLab predefined variables as
+`${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/maven`. Publication is
+restricted to project ID `14` and path `reunico/unibpm-engine`. GitLab creates
+`CI_JOB_TOKEN` automatically for each running job; Maven and authenticated
+preflight use the fixed `Job-Token` HTTP header. The publisher generates a
+mode-0600 temporary settings file containing only the indirect reference
+`${env.CI_JOB_TOKEN}` and deletes it on exit. It is never retained as an
+artifact.
+
+The user who starts the manual job must have access to publish Maven packages;
+the release procedure requires a release Maintainer, which exceeds GitLab's
+Developer minimum for package publication unless a stricter package-protection
+rule is configured. The same-project job token requires no allowlist entry.
+See GitLab's official [Maven package registry authentication](https://docs.gitlab.com/user/packages/maven_repository/#publish-to-the-gitlab-package-registry)
+and [CI job token](https://docs.gitlab.com/ci/jobs/ci_job_token/) documentation.
+
+Configure only the policy-query variables below at protected scope. The API
+token must be masked or hidden where GitLab supports it. Values must never be
 committed or printed.
 
 Real policy gate:
@@ -165,35 +228,47 @@ Real policy gate:
 - `GITLAB_NAMESPACE`
 - `GITLAB_API_TOKEN`
 
-Maven repository preflight and publication:
-
-- `MAVEN_REPOSITORY_URL`
-- `MAVEN_REPOSITORY_ID`
-- `MAVEN_SETTINGS_FILE` as a protected GitLab file variable
-- `MAVEN_REPOSITORY_AUTH_HEADER_NAME`
-- `MAVEN_REPOSITORY_AUTH_TOKEN`
-
-The Maven settings file may reference protected environment variables but must
-not be stored in the repository or retained as a job artifact.
+The former `MAVEN_REPOSITORY_URL`, `MAVEN_REPOSITORY_ID`,
+`MAVEN_SETTINGS_FILE`, `MAVEN_REPOSITORY_AUTH_HEADER_NAME`, and
+`MAVEN_REPOSITORY_AUTH_TOKEN` variables are not consumed by this repository.
+Do not inspect their values or delete them automatically; an Owner may review
+them separately after confirming that no unrelated pipeline uses them. GitLab
+deploy-token authentication remains supported by GitLab but is not used here
+because it would introduce a long-lived same-project credential.
 
 ## Evidence retention
 
 Verification jobs retain compatibility reports, publication manifests, fresh-
 consumer evidence, JUnit XML, PostgreSQL evidence, the CycloneDX SBOM, its
 checksum, and the Docker scope decision. A manually executed publication job
-also retains normalized publication checksums and the append-only progress
-report. Credentials, settings files, private keys, and environment dumps are
-never archived.
+also retains normalized publication checksums, the append-only progress report,
+and JSON/text publication receipts. The receipt records the exact fork version,
+source commit/ref, pipeline, repository URL, publication-manifest SHA-256,
+37-coordinate count, and publication time. It contains no credentials and must
+be preserved for the later GitLab Release. Credentials, settings files, private
+keys, and environment dumps are never archived.
 
 ## Release procedure
 
-1. Merge only after the merge request pipeline and review succeed.
-2. Complete the manual package-policy, tag-protection, runner, and protected-
-   variable configuration above.
-3. Create the exact reviewed release tag.
-4. Require the complete protected-tag verification pipeline to succeed.
-5. Review the `release:maven-policy` evidence.
-6. Have an authorized release maintainer start `release:maven-publish` manually.
-7. Retain and review all release evidence, then validate exactly 37 coordinates
-   and no Jakarta Webapp WAR in the registry.
-8. Update the consumer only through its separate reviewed migration MR.
+Before step 1, merge only after the MR pipeline/review succeeds; protect
+`development`; configure the exact targeted duplicate policy and protected
+read-only `GITLAB_API_TOKEN`; and require the protected `development` pipeline,
+including `fork:dependency-scan`, to pass.
+
+1. Manually publish the 37 Maven artifacts from the protected `development`
+   commit.
+2. Preserve the publication receipt and its exact source SHA.
+3. Switch the separate UniBPM consumer BOM/version to `7.24.0-unibpm.1`.
+4. Verify the consumer dependency tree.
+5. Build the consumer.
+6. Verify PostgreSQL 16 and Camunda schema invariance.
+7. Build and scan the actual custom Spring Boot Jib runtime image.
+8. Update the existing Compose/Helm deployment definitions.
+9. Deploy and smoke-test dev.
+10. Deploy and smoke-test stage.
+11. Create final tag `7.24.0-unibpm.1` on the exact published fork commit.
+12. Prepare the GitLab Release and attach/preserve the release evidence.
+
+Steps 3-12 are not performed by this change. In particular, consumer migration,
+Jib image validation, dev, stage, the final tag, and the GitLab Release remain
+pending.

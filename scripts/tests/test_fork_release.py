@@ -37,8 +37,8 @@ class ForkReleaseValidationTest(unittest.TestCase):
                     'gitlab_package_name="${group_id//./\\/}/$artifact_id"',
                     source,
                 )
-                self.assertIn("SAFE_GLOBAL_IMMUTABLE", source)
                 self.assertIn("SAFE_TARGETED_IMMUTABLE", source)
+                self.assertNotIn("SAFE_GLOBAL_IMMUTABLE", source)
                 self.assertNotIn('--package-name "$artifact_id"', source)
 
     def test_postgresql16_ci_keeps_database_properties_consistent(self) -> None:
@@ -48,6 +48,44 @@ class ForkReleaseValidationTest(unittest.TestCase):
         self.assertIn('-Ddatabase.url="$database_url"', script)
         self.assertIn('-Ddatabase.host="${PGHOST}"', script)
         self.assertIn('-Ddatabase.port="${PGPORT:-5432}"', script)
+
+    def test_ci_requires_fork_delta_checkstyle_and_runtime_license_gates(self) -> None:
+        pipeline = (ROOT / ".gitlab/ci/fork-release.yml").read_text(encoding="utf-8")
+        self.assertIn("fork:checkstyle:", pipeline)
+        self.assertIn("./scripts/ci/verify-fork-java-style.sh", pipeline)
+        self.assertIn("build/reports/checkstyle.txt", pipeline)
+        self.assertIn("build/reports/license-compliance.txt", pipeline)
+        self.assertIn("fork:dependency-scan:", pipeline)
+        self.assertIn("python3 scripts/ci/run_dependency_scan.py", pipeline)
+
+    def test_maven_publication_is_manual_protected_development_only(self) -> None:
+        pipeline = (ROOT / ".gitlab/ci/fork-release.yml").read_text(encoding="utf-8")
+        publish_job = pipeline.split("release:maven-publish:", 1)[1]
+        self.assertIn('CI_COMMIT_BRANCH == "development"', publish_job)
+        self.assertIn("CI_COMMIT_TAG == null", publish_job)
+        self.assertIn('CI_COMMIT_REF_PROTECTED == "true"', publish_job)
+        self.assertIn("      when: manual", publish_job)
+        self.assertIn("      allow_failure: false", publish_job)
+        self.assertIn("    - when: never", publish_job)
+
+        publisher = (ROOT / "scripts/publish-allowlisted-artifacts.sh").read_text(
+            encoding="utf-8"
+        )
+        self.assertIn('if [[ "$release_branch" != "development" ]]', publisher)
+        self.assertIn('if [[ -n "$release_tag" ]]', publisher)
+        self.assertIn('if [[ "$protected_ref" != "true" ]]', publisher)
+        self.assertNotIn('git describe --tags --exact-match HEAD', publisher)
+        self.assertIn("write_maven_publication_receipt.py", publisher)
+
+    def test_final_tag_pipeline_has_no_maven_release_job(self) -> None:
+        pipeline = (ROOT / ".gitlab/ci/fork-release.yml").read_text(encoding="utf-8")
+        policy_job = pipeline.split("release:maven-policy:", 1)[1].split(
+            "release:maven-publish:", 1
+        )[0]
+        publish_job = pipeline.split("release:maven-publish:", 1)[1]
+        self.assertIn("extends: .development-release", policy_job)
+        self.assertNotIn("CI_COMMIT_TAG =~", policy_job)
+        self.assertNotIn("CI_COMMIT_TAG =~", publish_job)
 
     def test_connect_wiremock_tests_use_dynamic_ports(self) -> None:
         test_sources = (
