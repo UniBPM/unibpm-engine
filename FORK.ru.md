@@ -480,3 +480,10 @@ POM, dependency, BOM, allowlist, CI/release scripts или compatibility surface
 Registry. Фактическую доступность, anonymous/authenticated read, GitLab package
 policy, protected branch и наличие receipt нужно подтверждать по live GitLab/CI
 evidence.
+
+## Релизы
+
+- [UniBPM Engine 7.24.0-unibpm.1 — release notes и evidence](docs/releases/7.24.0-unibpm.1/RELEASE-NOTES.ru.md).
+
+Пакет релиза дополняет приведённый выше исторический статус подготовки данными
+publication receipt; подтверждение dev/stage acceptance учитывается отдельно.
