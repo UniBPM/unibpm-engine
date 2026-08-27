@@ -1,0 +1,33 @@
+UniBPM supported BOM scope report
+Coordinate: org.camunda.bpm:camunda-bom:7.24.0-unibpm.1
+Approved runtime entries: 24
+Unsupported entries: 0
+Enterprise entries: 0
+All fork versions: ${project.version}
+Third-party version changes: 0
+
+Managed coordinates:
+- org.camunda.bpm.springboot:camunda-bpm-spring-boot-starter-rest:jar:-
+- org.camunda.bpm.springboot:camunda-bpm-spring-boot-starter:jar:-
+- org.camunda.bpm:camunda-engine-spring-6:jar:-
+- org.camunda.bpm:camunda-engine:jar:-
+- org.camunda.bpm.model:camunda-bpmn-model:jar:-
+- org.camunda.bpm.model:camunda-xml-model:jar:-
+- org.camunda.bpm.model:camunda-cmmn-model:jar:-
+- org.camunda.bpm.juel:camunda-juel:jar:-
+- org.camunda.bpm.dmn:camunda-engine-dmn:jar:-
+- org.camunda.bpm.model:camunda-dmn-model:jar:-
+- org.camunda.bpm.dmn:camunda-engine-feel-api:jar:-
+- org.camunda.bpm.dmn:camunda-engine-feel-juel:jar:-
+- org.camunda.bpm.dmn:camunda-engine-feel-scala:jar:-
+- org.camunda.commons:camunda-commons-logging:jar:-
+- org.camunda.commons:camunda-commons-utils:jar:-
+- org.camunda.commons:camunda-commons-typed-values:jar:-
+- org.camunda.bpm:camunda-engine-rest-core-jakarta:jar:-
+- org.camunda.bpm.springboot:camunda-bpm-spring-boot-starter-webapp:jar:-
+- org.camunda.bpm.springboot:camunda-bpm-spring-boot-starter-webapp-core:jar:-
+- org.camunda.bpm.webapp:camunda-webapp-jakarta:jar:classes
+- org.camunda.bpm.webapp:camunda-webapp-webjar:jar:-
+- org.camunda.spin:camunda-spin-dataformat-json-jackson:jar:-
+- org.camunda.spin:camunda-spin-core:jar:-
+- org.camunda.bpm:camunda-engine-plugin-spin:jar:-

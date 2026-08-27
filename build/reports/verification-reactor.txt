@@ -1,0 +1,170 @@
+UniBPM supported-scope verification reactor
+Result: SUCCESS
+Exit code: 0
+Started: 2026-08-11T14:09:04Z
+Finished: 2026-08-11T14:20:52Z
+Wall duration: 708 seconds
+Maven Total time:  11:47 min
+Java requirement: validated Java major 17
+Maven requirement: validated upstream Maven Wrapper 3.8.8 running on Java 17
+Timezone: Europe/Berlin
+Tests skipped by command line: NO
+Aggregated tests run: 21603
+Aggregated test failures: 0
+Aggregated test errors: 0
+Aggregated conditionally skipped tests: 108
+Command: ./mvnw -pl :camunda-bom,:camunda-bpm-spring-boot-starter-rest,:camunda-bpm-spring-boot-starter-webapp,:camunda-engine-plugin-spin,:camunda-spin-dataformat-json-jackson,:camunda-bpmn-model -am clean verify -Duser.timezone=Europe/Berlin
+
+Java runtime:
+validated Java major 17 (absolute runtime path and vendor details omitted)
+
+Maven Wrapper:
+validated Apache Maven 3.8.8 on Java 17 (local Maven home and environment details omitted)
+
+Resolved reactor projects (50):
+- Camunda Platform - Root Pom                                        [pom]
+- Camunda Platform - Parent Pom                                      [pom]
+- Camunda Platform - database settings                               [pom]
+- camunda Model APIs                                                 [pom]
+- Camunda Platform - Xml Model API                                   [jar]
+- Camunda Platform - ArchUnit                                        [jar]
+- Camunda Platform - BPMN Model API                                  [jar]
+- Camunda Platform - CMMN Model API                                  [jar]
+- Camunda Platform - JUEL                                            [jar]
+- camunda Commons - Root Pom                                         [pom]
+- camunda Commons - Logging                                          [jar]
+- camunda Commons - Utils                                            [jar]
+- camunda Commons - Typed Values                                     [jar]
+- Camunda Platform - DMN Model API                                   [jar]
+- camunda DMN - engine - root                                        [pom]
+- camunda DMN - engine FEEL - API                                    [jar]
+- camunda DMN - engine FEEL - JUEL                                   [jar]
+- camunda DMN - engine FEEL - SCALA                                  [jar]
+- camunda DMN - engine                                               [jar]
+- camunda Commons - Testing                                          [jar]
+- Camunda Test Utils - Testcontainers                                [jar]
+- Camunda Platform - engine                                          [jar]
+- Camunda Platform - engine - Spring 6                               [jar]
+- camunda Spin - root                                                [pom]
+- camunda Spin - core                                                [jar]
+- camunda Spin - Jackson JSON data format                            [jar]
+- camunda Spin - DOM XML data format                                 [jar]
+- Camunda Platform - engine plugins                                  [pom]
+- Camunda Platform - engine plugins - spin                           [jar]
+- Camunda Platform - connect - root                                  [pom]
+- Camunda Platform - connect - core                                  [jar]
+- Camunda Platform - connect - http client                           [jar]
+- Camunda Platform - connect - soap http client                      [jar]
+- Camunda Platform - engine plugins - connect                        [jar]
+- Camunda Platform - Assert - Root                                   [pom]
+- Camunda Platform - Assert                                          [jar]
+- Camunda Platform - Spring Boot Starter - Root Pom                  [pom]
+- Camunda Platform - Spring Boot Starter - Test                      [jar]
+- Camunda Platform - Spring Boot Starter                             [jar]
+- Camunda Platform - Bom Root                                        [pom]
+- Camunda Platform - Bom                                             [pom]
+- Camunda Platform - Core - Internal Dependencies                    [pom]
+- Camunda Platform - engine - REST - Root                            [pom]
+- Camunda Platform - engine - REST Jakarta                           [jar]
+- Camunda Platform - Spring Boot Starter - Rest                      [jar]
+- Camunda Platform - Webapp - Root                                   [pom]
+- Camunda Platform - Webapp - Assembly Jakarta                       [war]
+- Camunda Platform - webapp - webjar                                 [jar]
+- Camunda Platform - Spring Boot Starter - Webapps Core              [jar]
+- Camunda Platform - Spring Boot Starter - Webapps                   [jar]
+
+Reactor summary (50):
+- SUCCESS: Camunda Platform - Root Pom
+- SUCCESS: Camunda Platform - Parent Pom
+- SUCCESS: Camunda Platform - database settings
+- SUCCESS: camunda Model APIs
+- SUCCESS: Camunda Platform - Xml Model API
+- SUCCESS: Camunda Platform - ArchUnit
+- SUCCESS: Camunda Platform - BPMN Model API
+- SUCCESS: Camunda Platform - CMMN Model API
+- SUCCESS: Camunda Platform - JUEL
+- SUCCESS: camunda Commons - Root Pom
+- SUCCESS: camunda Commons - Logging
+- SUCCESS: camunda Commons - Utils
+- SUCCESS: camunda Commons - Typed Values
+- SUCCESS: Camunda Platform - DMN Model API
+- SUCCESS: camunda DMN - engine - root
+- SUCCESS: camunda DMN - engine FEEL - API
+- SUCCESS: camunda DMN - engine FEEL - JUEL
+- SUCCESS: camunda DMN - engine FEEL - SCALA
+- SUCCESS: camunda DMN - engine
+- SUCCESS: camunda Commons - Testing
+- SUCCESS: Camunda Test Utils - Testcontainers
+- SUCCESS: Camunda Platform - engine
+- SUCCESS: Camunda Platform - engine - Spring 6
+- SUCCESS: camunda Spin - root
+- SUCCESS: camunda Spin - core
+- SUCCESS: camunda Spin - Jackson JSON data format
+- SUCCESS: camunda Spin - DOM XML data format
+- SUCCESS: Camunda Platform - engine plugins
+- SUCCESS: Camunda Platform - engine plugins - spin
+- SUCCESS: Camunda Platform - connect - root
+- SUCCESS: Camunda Platform - connect - core
+- SUCCESS: Camunda Platform - connect - http client
+- SUCCESS: Camunda Platform - connect - soap http client
+- SUCCESS: Camunda Platform - engine plugins - connect
+- SUCCESS: Camunda Platform - Assert - Root
+- SUCCESS: Camunda Platform - Assert
+- SUCCESS: Camunda Platform - Spring Boot Starter - Root Pom
+- SUCCESS: Camunda Platform - Spring Boot Starter - Test
+- SUCCESS: Camunda Platform - Spring Boot Starter
+- SUCCESS: Camunda Platform - Bom Root
+- SUCCESS: Camunda Platform - Bom
+- SUCCESS: Camunda Platform - Core - Internal Dependencies
+- SUCCESS: Camunda Platform - engine - REST - Root
+- SUCCESS: Camunda Platform - engine - REST Jakarta
+- SUCCESS: Camunda Platform - Spring Boot Starter - Rest
+- SUCCESS: Camunda Platform - Webapp - Root
+- SUCCESS: Camunda Platform - Webapp - Assembly Jakarta
+- SUCCESS: Camunda Platform - webapp - webjar
+- SUCCESS: Camunda Platform - Spring Boot Starter - Webapps Core
+- SUCCESS: Camunda Platform - Spring Boot Starter - Webapps
+
+Failed modules (0):
+
+Module-level test result lines (32):
+- Tests run: 359, Failures: 0, Errors: 0, Skipped: 0
+- No tests to run.
+- Tests run: 1102, Failures: 0, Errors: 0, Skipped: 7
+- Tests run: 302, Failures: 0, Errors: 0, Skipped: 0
+- No tests to run.
+- Tests run: 18, Failures: 0, Errors: 0, Skipped: 0
+- Tests run: 33, Failures: 0, Errors: 0, Skipped: 0
+- Tests run: 54, Failures: 0, Errors: 0, Skipped: 0
+- Tests run: 288, Failures: 0, Errors: 0, Skipped: 0
+- No tests to run.
+- Tests run: 62, Failures: 0, Errors: 0, Skipped: 0
+- Tests run: 26, Failures: 0, Errors: 0, Skipped: 0
+- Tests run: 388, Failures: 0, Errors: 0, Skipped: 5
+- Tests run: 5, Failures: 0, Errors: 0, Skipped: 0
+- Tests run: 1, Failures: 0, Errors: 0, Skipped: 1
+- Tests run: 15898, Failures: 0, Errors: 0, Skipped: 71
+- Tests run: 75, Failures: 0, Errors: 0, Skipped: 0
+- Tests run: 17, Failures: 0, Errors: 0, Skipped: 0
+- Tests run: 667, Failures: 0, Errors: 0, Skipped: 5
+- Tests run: 650, Failures: 0, Errors: 0, Skipped: 0
+- Tests run: 134, Failures: 0, Errors: 0, Skipped: 1
+- Tests run: 5, Failures: 0, Errors: 0, Skipped: 0
+- Tests run: 64, Failures: 0, Errors: 0, Skipped: 0
+- Tests run: 4, Failures: 0, Errors: 0, Skipped: 0
+- Tests run: 19, Failures: 0, Errors: 0, Skipped: 0
+- Tests run: 548, Failures: 0, Errors: 0, Skipped: 0
+- No tests to run.
+- Tests run: 182, Failures: 0, Errors: 0, Skipped: 0
+- Tests run: 0, Failures: 0, Errors: 0, Skipped: 0
+- Tests run: 669, Failures: 0, Errors: 0, Skipped: 18
+- Tests run: 31, Failures: 0, Errors: 0, Skipped: 0
+- Tests run: 2, Failures: 0, Errors: 0, Skipped: 0
+
+Connect resolution evidence:
+- The only Connect reference in a supported runtime POM is the unchanged optional starter declaration.
+- Optional dependencies do not propagate to the UniBPM downstream dependency path.
+- Connect is absent from both the supported BOM and publication allowlist.
+
+Publication note:
+- Reactor inclusion does not grant publication permission; only the exact 37-entry allowlist does.

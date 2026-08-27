@@ -1,0 +1,192 @@
+UniBPM Maven publication manifest
+Version: 7.24.0-unibpm.1
+Runtime artifacts: 24
+Supporting POM artifacts: 13
+Total artifacts: 37
+Publication executed: NO
+
+01. runtime org.camunda.bpm.springboot:camunda-bpm-spring-boot-starter-rest:jar:-:7.24.0-unibpm.1
+    module: spring-boot-starter/starter-rest
+    output: spring-boot-starter/starter-rest/target/camunda-bpm-spring-boot-starter-rest-7.24.0-unibpm.1.jar
+    reason: Jakarta REST Spring Boot integration
+    consumer path: UniBPM application direct dependency
+02. runtime org.camunda.bpm.springboot:camunda-bpm-spring-boot-starter:jar:-:7.24.0-unibpm.1
+    module: spring-boot-starter/starter
+    output: spring-boot-starter/starter/target/camunda-bpm-spring-boot-starter-7.24.0-unibpm.1.jar
+    reason: Core Spring Boot integration
+    consumer path: starter-rest and starter-webapp transitive dependency
+03. runtime org.camunda.bpm:camunda-engine-spring-6:jar:-:7.24.0-unibpm.1
+    module: engine-spring/core-6
+    output: engine-spring/core-6/target/camunda-engine-spring-6-7.24.0-unibpm.1.jar
+    reason: Spring Framework 6 engine integration
+    consumer path: Spring Boot starter transitive dependency
+04. runtime org.camunda.bpm:camunda-engine:jar:-:7.24.0-unibpm.1
+    module: engine
+    output: engine/target/camunda-engine-7.24.0-unibpm.1.jar
+    reason: Process engine runtime
+    consumer path: Spring engine integration transitive dependency
+05. runtime org.camunda.bpm.model:camunda-bpmn-model:jar:-:7.24.0-unibpm.1
+    module: model-api/bpmn-model
+    output: model-api/bpmn-model/target/camunda-bpmn-model-7.24.0-unibpm.1.jar
+    reason: BPMN model API
+    consumer path: Engine transitive dependency
+06. runtime org.camunda.bpm.model:camunda-xml-model:jar:-:7.24.0-unibpm.1
+    module: model-api/xml-model
+    output: model-api/xml-model/target/camunda-xml-model-7.24.0-unibpm.1.jar
+    reason: XML model foundation
+    consumer path: BPMN CMMN and DMN model transitive dependency
+07. runtime org.camunda.bpm.model:camunda-cmmn-model:jar:-:7.24.0-unibpm.1
+    module: model-api/cmmn-model
+    output: model-api/cmmn-model/target/camunda-cmmn-model-7.24.0-unibpm.1.jar
+    reason: CMMN model API used by engine
+    consumer path: Engine transitive dependency
+08. runtime org.camunda.bpm.juel:camunda-juel:jar:-:7.24.0-unibpm.1
+    module: juel
+    output: juel/target/camunda-juel-7.24.0-unibpm.1.jar
+    reason: Expression language implementation
+    consumer path: Engine transitive dependency
+09. runtime org.camunda.bpm.dmn:camunda-engine-dmn:jar:-:7.24.0-unibpm.1
+    module: engine-dmn/engine
+    output: engine-dmn/engine/target/camunda-engine-dmn-7.24.0-unibpm.1.jar
+    reason: DMN evaluation engine
+    consumer path: Process engine transitive dependency
+10. runtime org.camunda.bpm.model:camunda-dmn-model:jar:-:7.24.0-unibpm.1
+    module: model-api/dmn-model
+    output: model-api/dmn-model/target/camunda-dmn-model-7.24.0-unibpm.1.jar
+    reason: DMN model API
+    consumer path: DMN engine transitive dependency
+11. runtime org.camunda.bpm.dmn:camunda-engine-feel-api:jar:-:7.24.0-unibpm.1
+    module: engine-dmn/feel-api
+    output: engine-dmn/feel-api/target/camunda-engine-feel-api-7.24.0-unibpm.1.jar
+    reason: FEEL integration API
+    consumer path: DMN engine transitive dependency
+12. runtime org.camunda.bpm.dmn:camunda-engine-feel-juel:jar:-:7.24.0-unibpm.1
+    module: engine-dmn/feel-juel
+    output: engine-dmn/feel-juel/target/camunda-engine-feel-juel-7.24.0-unibpm.1.jar
+    reason: JUEL FEEL implementation
+    consumer path: DMN engine transitive dependency
+13. runtime org.camunda.bpm.dmn:camunda-engine-feel-scala:jar:-:7.24.0-unibpm.1
+    module: engine-dmn/feel-scala
+    output: engine-dmn/feel-scala/target/camunda-engine-feel-scala-7.24.0-unibpm.1.jar
+    reason: Scala FEEL implementation
+    consumer path: DMN engine and Spin plugin dependency path
+14. runtime org.camunda.commons:camunda-commons-logging:jar:-:7.24.0-unibpm.1
+    module: commons/logging
+    output: commons/logging/target/camunda-commons-logging-7.24.0-unibpm.1.jar
+    reason: Camunda logging API
+    consumer path: Engine and Webapp transitive dependency
+15. runtime org.camunda.commons:camunda-commons-utils:jar:-:7.24.0-unibpm.1
+    module: commons/utils
+    output: commons/utils/target/camunda-commons-utils-7.24.0-unibpm.1.jar
+    reason: Camunda shared utilities
+    consumer path: Runtime transitive dependency
+16. runtime org.camunda.commons:camunda-commons-typed-values:jar:-:7.24.0-unibpm.1
+    module: commons/typed-values
+    output: commons/typed-values/target/camunda-commons-typed-values-7.24.0-unibpm.1.jar
+    reason: Typed value API
+    consumer path: Engine and Spin transitive dependency
+17. runtime org.camunda.bpm:camunda-engine-rest-core-jakarta:jar:-:7.24.0-unibpm.1
+    module: engine-rest/engine-rest-jakarta
+    output: engine-rest/engine-rest-jakarta/target/camunda-engine-rest-core-jakarta-7.24.0-unibpm.1.jar
+    reason: Jakarta REST implementation
+    consumer path: starter-rest transitive dependency
+18. runtime org.camunda.bpm.springboot:camunda-bpm-spring-boot-starter-webapp:jar:-:7.24.0-unibpm.1
+    module: spring-boot-starter/starter-webapp
+    output: spring-boot-starter/starter-webapp/target/camunda-bpm-spring-boot-starter-webapp-7.24.0-unibpm.1.jar
+    reason: Spring Boot Webapp integration
+    consumer path: UniBPM application direct dependency
+19. runtime org.camunda.bpm.springboot:camunda-bpm-spring-boot-starter-webapp-core:jar:-:7.24.0-unibpm.1
+    module: spring-boot-starter/starter-webapp-core
+    output: spring-boot-starter/starter-webapp-core/target/camunda-bpm-spring-boot-starter-webapp-core-7.24.0-unibpm.1.jar
+    reason: Shared Spring Boot Webapp integration
+    consumer path: starter-webapp transitive dependency
+20. runtime org.camunda.bpm.webapp:camunda-webapp-jakarta:jar:classes:7.24.0-unibpm.1
+    module: webapps/assembly-jakarta
+    output: webapps/assembly-jakarta/target/camunda-webapp-jakarta-classes.jar
+    reason: Jakarta Cockpit Admin and combined Tasklist classes/resources
+    consumer path: starter-webapp-core classifier dependency; main WAR excluded
+21. runtime org.camunda.bpm.webapp:camunda-webapp-webjar:jar:-:7.24.0-unibpm.1
+    module: distro/webjar
+    output: distro/webjar/target/camunda-webapp-webjar-7.24.0-unibpm.1.jar
+    reason: Embedded Camunda Webapp static resources
+    consumer path: starter-webapp required compile dependency; Jakarta WAR is build-only
+22. runtime org.camunda.spin:camunda-spin-dataformat-json-jackson:jar:-:7.24.0-unibpm.1
+    module: spin/dataformat-json-jackson
+    output: spin/dataformat-json-jackson/target/camunda-spin-dataformat-json-jackson-7.24.0-unibpm.1.jar
+    reason: JSON object-variable serialization
+    consumer path: UniBPM application direct dependency
+23. runtime org.camunda.spin:camunda-spin-core:jar:-:7.24.0-unibpm.1
+    module: spin/core
+    output: spin/core/target/camunda-spin-core-7.24.0-unibpm.1.jar
+    reason: Spin serialization core
+    consumer path: Spin JSON transitive dependency
+24. runtime org.camunda.bpm:camunda-engine-plugin-spin:jar:-:7.24.0-unibpm.1
+    module: engine-plugins/spin-plugin
+    output: engine-plugins/spin-plugin/target/camunda-engine-plugin-spin-7.24.0-unibpm.1.jar
+    reason: Registers Spin with the process engine
+    consumer path: UniBPM application direct dependency
+25. supporting-pom org.camunda.bpm:camunda-root:pom:-:7.24.0-unibpm.1
+    module: .
+    output: pom.xml
+    reason: Root of approved parent chains
+    consumer path: Parent of camunda-parent and camunda-bom-root
+26. supporting-pom org.camunda.bpm:camunda-parent:pom:-:7.24.0-unibpm.1
+    module: parent
+    output: parent/pom.xml
+    reason: Shared build and dependency management
+    consumer path: Parent of supported module roots
+27. supporting-pom org.camunda.bpm:camunda-database-settings:pom:-:7.24.0-unibpm.1
+    module: database
+    output: database/pom.xml
+    reason: Database profile settings inherited by runtime modules
+    consumer path: Parent of engine Spring REST Webapp and starter roots
+28. supporting-pom org.camunda.bpm.model:camunda-model-apis:pom:-:7.24.0-unibpm.1
+    module: model-api
+    output: model-api/pom.xml
+    reason: Model API parent
+    consumer path: Parent of BPMN XML CMMN and DMN model artifacts
+29. supporting-pom org.camunda.commons:camunda-commons-root:pom:-:7.24.0-unibpm.1
+    module: commons
+    output: commons/pom.xml
+    reason: Commons parent
+    consumer path: Parent of logging utils and typed-values
+30. supporting-pom org.camunda.bpm.dmn:camunda-engine-dmn-root:pom:-:7.24.0-unibpm.1
+    module: engine-dmn
+    output: engine-dmn/pom.xml
+    reason: DMN parent
+    consumer path: Parent of DMN and FEEL runtime artifacts
+31. supporting-pom org.camunda.bpm:camunda-engine-plugins:pom:-:7.24.0-unibpm.1
+    module: engine-plugins
+    output: engine-plugins/pom.xml
+    reason: Engine plugin parent
+    consumer path: Parent of Spin engine plugin
+32. supporting-pom org.camunda.bpm:camunda-engine-rest-root:pom:-:7.24.0-unibpm.1
+    module: engine-rest
+    output: engine-rest/pom.xml
+    reason: REST parent
+    consumer path: Parent of Jakarta REST runtime artifact
+33. supporting-pom org.camunda.spin:camunda-spin-root:pom:-:7.24.0-unibpm.1
+    module: spin
+    output: spin/pom.xml
+    reason: Spin parent
+    consumer path: Parent of Spin core and JSON artifacts
+34. supporting-pom org.camunda.bpm.springboot.project:camunda-bpm-spring-boot-starter-root:pom:-:7.24.0-unibpm.1
+    module: spring-boot-starter
+    output: spring-boot-starter/pom.xml
+    reason: Spring Boot starter parent
+    consumer path: Parent of REST core and Webapp starters
+35. supporting-pom org.camunda.bpm.webapp:camunda-webapp-root:pom:-:7.24.0-unibpm.1
+    module: webapps
+    output: webapps/pom.xml
+    reason: Jakarta Webapp parent and classes attachment configuration
+    consumer path: Parent of camunda-webapp-jakarta
+36. supporting-pom org.camunda.bpm:camunda-bom-root:pom:-:7.24.0-unibpm.1
+    module: bom
+    output: bom/pom.xml
+    reason: BOM parent
+    consumer path: Parent of UniBPM-supported BOM
+37. supporting-pom org.camunda.bpm:camunda-bom:pom:-:7.24.0-unibpm.1
+    module: bom/camunda-bom
+    output: bom/camunda-bom/pom.xml
+    reason: Consumer-facing supported dependency management
+    consumer path: Imported by UniBPM consumers
