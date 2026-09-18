@@ -43,13 +43,25 @@ receipt.
 
 ## Runner requirements
 
+The six heavy jobs explicitly select the `ci-build` runner tag:
+`fork:checkstyle`, `fork:maven-verify`, `fork:postgresql16`,
+`fork:fresh-consumer`, `fork:sbom`, and `fork:dependency-scan`.
+The other seven jobs inherit `stage` from `.gitlab-ci.yml`, including the
+protected Maven policy and publication jobs. Runner selection uses `tags`;
+the `stage` keyword only determines the pipeline phase.
+
+The `ci-build` runner must be enabled for this project and eligible for the
+branch or MR being built. A runner restricted to protected refs cannot run
+ordinary feature-branch jobs. Apply routing changes in a new pipeline on the
+updated commit; retrying an existing job retains that pipeline's configuration.
+
 Jobs explicitly use the Linux `maven:3.9-eclipse-temurin-17-noble` image and the
 repository Maven Wrapper. The wrapper, not the image's `mvn` command, is the
 authoritative Maven executable and is checked to be version 3.8.8 on Java 17.
 
 Runners require:
 
-- enough CPU, memory, and disk for the accepted 50-project Maven reactor;
+- enough CPU, memory, and disk for the accepted 57-project Maven reactor;
 - network access to the configured third-party Maven repositories, the base
   image's Ubuntu package repositories, the npm registry, Node.js distribution,
   existing upstream GitHub-hosted frontend dependencies, the pinned OSV-Scanner
@@ -74,7 +86,7 @@ violation.
 Normal Maven verification uses a branch-scoped `.m2/repository` cache for
 third-party downloads only. Targets and staged fork artifacts are not cached.
 
-After `fork:maven-verify` succeeds, a helper packages exactly the 24 allowlisted
+After `fork:maven-verify` succeeds, a helper packages exactly the 29 allowlisted
 runtime build outputs and records their SHA-256 values. Downstream fresh-
 consumer and SBOM jobs accept only that exact archive membership and verify
 every digest before restoring it.

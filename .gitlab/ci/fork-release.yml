@@ -74,6 +74,7 @@ fork:release-tooling-tests:
 
 fork:checkstyle:
   extends: .fork-verification
+  tags: [ci-build]
   stage: validate
   script:
     - ./scripts/verify-build-toolchain.sh
@@ -113,6 +114,7 @@ fork:negative-controls:
 
 fork:maven-verify:
   extends: .fork-verification
+  tags: [ci-build]
   stage: test
   script:
     - ./scripts/verify-supported-scope.sh
@@ -131,6 +133,7 @@ fork:maven-verify:
 
 fork:fresh-consumer:
   extends: .fork-verification
+  tags: [ci-build]
   stage: integration
   needs:
     - job: fork:maven-verify
@@ -153,6 +156,7 @@ fork:fresh-consumer:
 
 fork:postgresql16:
   extends: .fork-verification
+  tags: [ci-build]
   stage: integration
   services:
     - name: postgres:16
@@ -182,6 +186,7 @@ fork:postgresql16:
 
 fork:sbom:
   extends: .fork-verification
+  tags: [ci-build]
   stage: security
   needs:
     - job: fork:maven-verify
@@ -204,6 +209,7 @@ fork:sbom:
 
 fork:dependency-scan:
   extends: .fork-verification
+  tags: [ci-build]
   stage: security
   needs:
     - job: fork:sbom
