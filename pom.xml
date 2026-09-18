@@ -11,7 +11,7 @@
 
   <groupId>org.camunda.bpm</groupId>
   <artifactId>camunda-root</artifactId>
-  <version>7.24.0-unibpm.1</version>
+  <version>7.24.0-unibpm.2</version>
   <packaging>pom</packaging>
   <name>Camunda Platform - Root Pom</name>
   <inceptionYear>2013</inceptionYear>
@@ -59,6 +59,7 @@
           any modules that have a dependency to the webapps. See also the referenced POMs,
           they usually define which modules are covered by the distro profile -->
         <module>spring-boot-starter</module>
+        <module>spring-boot-4-starter</module>
 
         <module>quarkus-extension</module>
 
@@ -119,6 +120,7 @@
         <!-- This profile is run in the CI after the webapps were built (platform-ASSEMBLY);
           It should activate any module that has a dependency to the webapps -->
         <module>spring-boot-starter</module>
+        <module>spring-boot-4-starter</module>
 
         <module>distro/license-book</module>
         <module>distro/jboss</module>
@@ -233,6 +235,7 @@
           distro-ce is not used for building the spring boot starter -->
       <modules>
         <module>spring-boot-starter</module>
+        <module>spring-boot-4-starter</module>
       </modules>
     </profile>
 
@@ -266,6 +269,7 @@
       <id>central-sonatype-publish</id>
       <modules>
         <module>spring-boot-starter</module>
+        <module>spring-boot-4-starter</module>
         <module>quarkus-extension</module>
         <module>model-api</module>
 

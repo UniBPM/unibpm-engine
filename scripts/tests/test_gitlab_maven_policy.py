@@ -165,7 +165,7 @@ class GitLabMavenPolicyTest(unittest.TestCase):
         self.assertEqual(CHECK.PolicyState.SAFE_TARGETED_IMMUTABLE, state)
 
     def test_group_safe_on_with_partial_package_coverage_fails(self) -> None:
-        with self.assertRaisesRegex(CHECK.GitLabPolicyError, "only 1 of 37 packages"):
+        with self.assertRaisesRegex(CHECK.GitLabPolicyError, "only 1 of 43 packages"):
             self.check(Response(self.payload(
                 allowed=True,
                 exception=re.escape(self.packages[0]),
@@ -267,7 +267,7 @@ class GitLabMavenPolicyTest(unittest.TestCase):
             self.check(Response(json.dumps(payload).encode("utf-8")))
 
     def test_wrong_package_count_fails_before_request(self) -> None:
-        with self.assertRaisesRegex(CHECK.GitLabPolicyError, "exactly 37"):
+        with self.assertRaisesRegex(CHECK.GitLabPolicyError, "exactly 43"):
             CHECK.check_gitlab_maven_policy(
                 self.url,
                 self.namespace,

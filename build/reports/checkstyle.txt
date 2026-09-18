@@ -1,0 +1,19 @@
+[INFO] Scanning for projects...
+[INFO]
+[INFO] --------------< org.unibpm.verification:fork-java-style >---------------
+[INFO] Building fork-java-style 1
+[INFO]   from pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO]
+[INFO] --- maven-checkstyle-plugin:3.5.0:check (default-cli) @ fork-java-style ---
+[WARNING] File encoding has not been set, using platform encoding UTF-8, i.e. build is platform dependent!
+[INFO] Starting audit...
+Audit done.
+[INFO] You have 0 Checkstyle violations.
+[INFO] ------------------------------------------------------------------------
+[INFO] BUILD SUCCESS
+[INFO] ------------------------------------------------------------------------
+[INFO] Total time:  1.423 s
+[INFO] Finished at: 2026-09-18T10:14:49+03:00
+[INFO] ------------------------------------------------------------------------
+PASS: pinned Checkstyle validated 24 fork-changed Java source files, including tests

@@ -1,0 +1,828 @@
+{
+  "observed_on": "2026-09-17",
+  "fork_branch": "feature/spring-boot-4-assessment",
+  "fork_base_commit": "ab65b56a680956f0bfcc141decbfd6ded055e812",
+  "base_ref": "local development; cached origin/development matches; remote refresh failed for lack of HTTPS credentials",
+  "donors": [
+    {
+      "repository": "https://github.com/cibseven/cibseven",
+      "tag": "v2.2.0",
+      "commit": "834a9874760de8a0107f7c1b32806e37f17fb017",
+      "archive_sha256": "93bee5491cfffc25fb6ee70dbd8d0e9d93bf6eb6fc6eb8479fd31690a9786ba7",
+      "pr": 287,
+      "merge_commit": "0b7235355bd91dcfb7064c562561da1cdfdd9144"
+    },
+    {
+      "repository": "https://github.com/operaton/operaton",
+      "tag": "v2.0.0",
+      "commit": "8757299284149e9cb93954b950170abdc5383a62",
+      "archive_sha256": "b33f0e13e55a64f8032da08ea7b016f7b5c912a192ad32768dc263a652394079",
+      "note": "PR 1683 is closed and unmerged; release snapshot is the source of conclusions"
+    }
+  ],
+  "cibseven_pr287_file_count": 160,
+  "cibseven_pr287_scope_counts": {
+    "distro/run4": 112,
+    "distro/webjar": 1,
+    "engine-spring": 2,
+    "root-parent-bom": 3,
+    "spring-boot-4-starter": 26,
+    "spring-boot-4-starter/starter-client": 3,
+    "spring-boot-4-starter/starter-security": 10,
+    "spring-boot-starter": 3
+  },
+  "spring_core_comparison": {
+    "donor_path_mapping": "local org/camunda -> donor org/cibseven",
+    "donor_content_normalization": "replace bytes org.cibseven with org.camunda; no other normalization",
+    "local_files": 43,
+    "equal": 43,
+    "sha256_of_local_and_normalized_donor": {
+      "engine-spring/core/src/main/java/org/camunda/bpm/engine/spring/ApplicationContextElResolver.java": "19555171c74c46806c229c18732120b7a4e1cacd99025deaeb1ed5dc50f330a1",
+      "engine-spring/core/src/main/java/org/camunda/bpm/engine/spring/ProcessEngineFactoryBean.java": "e87f635d24fe54197f6bef102688936d92d4de9334a200c82b6809424f474b20",
+      "engine-spring/core/src/main/java/org/camunda/bpm/engine/spring/SpringArtifactFactory.java": "45abf9967e72e5face0567cdd75e2d0087e50bb93309dd8013ba8487cdc8409a",
+      "engine-spring/core/src/main/java/org/camunda/bpm/engine/spring/SpringBeansResolverFactory.java": "126a63dc51c7127f551e6e612ed751502e363be226df6b4fa56e61e58b79700a",
+      "engine-spring/core/src/main/java/org/camunda/bpm/engine/spring/SpringConfigurationHelper.java": "b1997663379c879b766101555cff60fde4b6df8d69e6691ee3e3177052ce3fea",
+      "engine-spring/core/src/main/java/org/camunda/bpm/engine/spring/SpringExpressionManager.java": "5ebe1908bae5688c42643482a254218b63c7f06c69e0108f1afc1225088a740a",
+      "engine-spring/core/src/main/java/org/camunda/bpm/engine/spring/SpringProcessEngineConfiguration.java": "70990ef3291f91e57079f00e2af21ce5f8ee95990eb967a18e23846f0e7d5fde",
+      "engine-spring/core/src/main/java/org/camunda/bpm/engine/spring/SpringProcessEnginePlugin.java": "be9204722f74054c7521a0a5c8b205c00b10043a5799900bf0e9944d2bf86149",
+      "engine-spring/core/src/main/java/org/camunda/bpm/engine/spring/SpringProcessEngineServicesConfiguration.java": "b7aac887b86c3bd6c594a85218bf93438b1bc8a4fbe5b6c6f1dbecb9a25e90fb",
+      "engine-spring/core/src/main/java/org/camunda/bpm/engine/spring/SpringTransactionContext.java": "57d6ef3f6399c311769ee9bc4c71d1ef13f30312e2249edc610845d85afc6404",
+      "engine-spring/core/src/main/java/org/camunda/bpm/engine/spring/SpringTransactionContextFactory.java": "24d8fc817b2c0a4feba5c9be649f78423f4d38e4f6c029f2efb5fe5c823c72bd",
+      "engine-spring/core/src/main/java/org/camunda/bpm/engine/spring/SpringTransactionInterceptor.java": "cb93014fafe762c3d18ded5b166a438d026190bcb0a1b0012d860e474faaa6e6",
+      "engine-spring/core/src/main/java/org/camunda/bpm/engine/spring/SpringTransactionsProcessEngineConfiguration.java": "f9fab44e01cf1bb5e34b87d7f230cee0539b8604ad4af06a6150ee79939c5a9c",
+      "engine-spring/core/src/main/java/org/camunda/bpm/engine/spring/annotations/BusinessKey.java": "48747b7dafee2a04e4058c00632aa854449209e322a7eb186583485b203843b8",
+      "engine-spring/core/src/main/java/org/camunda/bpm/engine/spring/annotations/ProcessEngineComponent.java": "da95660dc87c9d485eb24ae4b23125cfbd1272e4126860746b6474048a31e953",
+      "engine-spring/core/src/main/java/org/camunda/bpm/engine/spring/annotations/ProcessId.java": "2f4edcc946ec20d4e1c88d6ea7029512cbf306e7931318189c1568baf61aa0e2",
+      "engine-spring/core/src/main/java/org/camunda/bpm/engine/spring/annotations/ProcessVariable.java": "e91c5da3e2ffe980e0e7ddbe9a8226c1540fd55ebfcb9e341c3ffa9cb895f75f",
+      "engine-spring/core/src/main/java/org/camunda/bpm/engine/spring/annotations/ProcessVariables.java": "dfb1a73dd66d758b423965b8882eac42d69d82dfad18f2827b4ff3e5d98451cc",
+      "engine-spring/core/src/main/java/org/camunda/bpm/engine/spring/annotations/StartProcess.java": "da14bc90c4a982b89f7a9d656871d486b4bff7c53fc5cb90b03c78dfdef98f1e",
+      "engine-spring/core/src/main/java/org/camunda/bpm/engine/spring/annotations/StartTask.java": "3b0771a47df23757a4dd67ceb91af1b21beb84877d5ff2a016aa833a451d4d5b",
+      "engine-spring/core/src/main/java/org/camunda/bpm/engine/spring/annotations/State.java": "ba53cf0d9d8392d3caf46c679ee4143ec5ea49fdc3102fa0c84f9f7f23d29da6",
+      "engine-spring/core/src/main/java/org/camunda/bpm/engine/spring/annotations/StopTask.java": "389f3455ae139f3a9a4ca3a3b6df160ad07958e9ad94f96946bc469cc300e367",
+      "engine-spring/core/src/main/java/org/camunda/bpm/engine/spring/annotations/TaskId.java": "105fd904a4f1240e031ff5c790fbaf3a91775ac21d7f0c13548d8ab91c11afca",
+      "engine-spring/core/src/main/java/org/camunda/bpm/engine/spring/annotations/UserId.java": "9d721b5271cfe9e6de62f177f2c379459e0ed79b81bf450e930e1c31d273c6cf",
+      "engine-spring/core/src/main/java/org/camunda/bpm/engine/spring/application/SpringProcessApplication.java": "ee9e17c1338742aa98cc227fead41dcd7fdd6f5fb329652dc7ae19dc66e2d274",
+      "engine-spring/core/src/main/java/org/camunda/bpm/engine/spring/application/SpringProcessApplicationElResolver.java": "92809bcd284f8b29495fb3ebcc4027b0f7bb2c368c8a246524407abfefe26b08",
+      "engine-spring/core/src/main/java/org/camunda/bpm/engine/spring/application/SpringServletProcessApplication.java": "5f6329c1c4ef1030236f389be2e38484ae3b0fc592cb2478ca547e9c8e5c5096",
+      "engine-spring/core/src/main/java/org/camunda/bpm/engine/spring/components/ActivitiContextUtils.java": "11acd75e1949b3f1707e7994724e321eadc9cf22ae1790dcbeb15b2bfa77c92e",
+      "engine-spring/core/src/main/java/org/camunda/bpm/engine/spring/components/aop/ActivitiStateAnnotationBeanPostProcessor.java": "98e5b24941fb8b74066ac0d9510284f38c05def794deec545db3cf072e56fa65",
+      "engine-spring/core/src/main/java/org/camunda/bpm/engine/spring/components/aop/ProcessStartAnnotationBeanPostProcessor.java": "1732a30dac6513a260bfa9363af8097c584b8cdd6dd7f2337b124d5d3b2cf23a",
+      "engine-spring/core/src/main/java/org/camunda/bpm/engine/spring/components/aop/ProcessStartingMethodInterceptor.java": "2784d318b1cb5b03f91699fb408e8ef71ddcd06005c2386cf2d90885b21a3a21",
+      "engine-spring/core/src/main/java/org/camunda/bpm/engine/spring/components/aop/ProcessStartingPointcutAdvisor.java": "cb1cda81f0ad3c06a3ab32904640b15caa22673c6ad46ddb821c000d7f4ea906",
+      "engine-spring/core/src/main/java/org/camunda/bpm/engine/spring/components/aop/util/MetaAnnotationMatchingPointcut.java": "1371c333aaad8803efb385ebc1f09aa2693fc268ad9132058f601a29926989a2",
+      "engine-spring/core/src/main/java/org/camunda/bpm/engine/spring/components/aop/util/MetaAnnotationMethodMatcher.java": "32b9d6651bca536d0874013236f4d5058c4e4b9ad8a64f5241e54a40ccac8eea",
+      "engine-spring/core/src/main/java/org/camunda/bpm/engine/spring/components/aop/util/Scopifier.java": "e794013f8d4d948a4eb4610643ad81bc26a3b983692f6790bfb32b33cb08177a",
+      "engine-spring/core/src/main/java/org/camunda/bpm/engine/spring/components/config/xml/ActivitiAnnotationDrivenBeanDefinitionParser.java": "a208a17a611631e6742d781d83f15a848ce12744f87cbf8ea77fad473d4ee47a",
+      "engine-spring/core/src/main/java/org/camunda/bpm/engine/spring/components/config/xml/ActivitiNamespaceHandler.java": "e04a3f942d09bd6b24eba83941569c39db778c9345c2d36cae18293db33d86b5",
+      "engine-spring/core/src/main/java/org/camunda/bpm/engine/spring/components/config/xml/StateHandlerAnnotationBeanFactoryPostProcessor.java": "f159386a1eafc9372657edc5fd08d956a7d3e6059b2550d14385925bff00282b",
+      "engine-spring/core/src/main/java/org/camunda/bpm/engine/spring/components/jobexecutor/SpringJobExecutor.java": "67327d659290019f0b2ace08bc64cf45060b42681e46ef26ab1ebf374f27f340",
+      "engine-spring/core/src/main/java/org/camunda/bpm/engine/spring/components/registry/ActivitiStateHandlerRegistration.java": "bb9a8805fc35016a05481d165508453a5f11d35e68996da589b670956784ca76",
+      "engine-spring/core/src/main/java/org/camunda/bpm/engine/spring/components/registry/ActivitiStateHandlerRegistry.java": "0ab5c3b95e3d40c0344f3764d1668569fa1b4f83a834bc3c98b6765557f37455",
+      "engine-spring/core/src/main/java/org/camunda/bpm/engine/spring/components/scope/ProcessScope.java": "d7911adc446bbdd0af4ef331cdaa8d9a75322e4fcaab4955dd282a81253ebcef",
+      "engine-spring/core/src/main/java/org/camunda/bpm/engine/spring/container/ManagedProcessEngineFactoryBean.java": "c057edd2426e29fb99ac4039646337a5cfb39b20fd0346dcdb654840f9e8c60c"
+    }
+  },
+  "probe": {
+    "kind": "single-module exploratory compile and runtime smoke; not a clean build of the fork",
+    "java": "Microsoft OpenJDK 17.0.20",
+    "boot": "4.0.8",
+    "spring_framework": "7.0.9",
+    "source_roots_and_counts": {
+      "engine-spring/core-6/target/generated-sources/java": 43,
+      "spring-boot-starter/starter/src/main/java": 83,
+      "spring-boot-starter/starter-rest/src/main/java": 4,
+      "spring-boot-starter/starter-webapp-core/src/main/java": 11
+    },
+    "changed_production_source_files": [
+      "spring-boot-starter/starter/src/main/java/org/camunda/bpm/spring/boot/starter/CamundaBpmActuatorConfiguration.java",
+      "spring-boot-starter/starter/src/main/java/org/camunda/bpm/spring/boot/starter/CamundaBpmAutoConfiguration.java",
+      "spring-boot-starter/starter/src/main/java/org/camunda/bpm/spring/boot/starter/actuator/JobExecutorHealthIndicator.java",
+      "spring-boot-starter/starter/src/main/java/org/camunda/bpm/spring/boot/starter/actuator/ProcessEngineHealthIndicator.java",
+      "spring-boot-starter/starter-rest/src/main/java/org/camunda/bpm/spring/boot/starter/rest/CamundaBpmRestInitializer.java",
+      "spring-boot-starter/starter-rest/src/main/java/org/camunda/bpm/spring/boot/starter/rest/CamundaBpmRestJerseyAutoConfiguration.java"
+    ],
+    "compilation": "BUILD SUCCESS; 141 production sources; Java release 17; six API adaptations",
+    "runtime_exit_code": 0,
+    "runtime_checks": [
+      "PROBE PASS: engine starts with Boot 4 / Framework 7",
+      "PROBE PASS: Spin JSON roundtrip through database",
+      "PROBE PASS: Spring transaction rollback removes process instance",
+      "PROBE PASS: user task completion and history",
+      "PROBE HTTP: /engine-rest/engine -> 200 bytes=20 finalPath=/engine-rest/engine",
+      "PROBE PASS: HTTP /engine-rest/engine",
+      "PROBE PASS: REST engine JSON",
+      "PROBE HTTP: /engine-rest/version -> 200 bytes=29 finalPath=/engine-rest/version",
+      "PROBE PASS: HTTP /engine-rest/version",
+      "PROBE HTTP: /actuator/health -> 200 bytes=49 finalPath=/actuator/health",
+      "PROBE PASS: HTTP /actuator/health",
+      "PROBE PASS: Actuator health UP",
+      "PROBE HTTP: /camunda/app/admin/default/ -> 200 bytes=3923 finalPath=/camunda/app/admin/default/setup/",
+      "PROBE PASS: HTTP /camunda/app/admin/default/",
+      "PROBE PASS: webapp HTML /camunda/app/admin/default/",
+      "PROBE HTTP: /camunda/app/cockpit/default/ -> 200 bytes=3923 finalPath=/camunda/app/admin/default/setup/",
+      "PROBE PASS: HTTP /camunda/app/cockpit/default/",
+      "PROBE PASS: webapp HTML /camunda/app/cockpit/default/",
+      "PROBE HTTP: /camunda/app/tasklist/default/ -> 200 bytes=3923 finalPath=/camunda/app/admin/default/setup/",
+      "PROBE PASS: HTTP /camunda/app/tasklist/default/",
+      "PROBE PASS: webapp HTML /camunda/app/tasklist/default/",
+      "PROBE COMPLETE"
+    ],
+    "runner_sha256": "ae26a3c158a844082c986651ab87933bda298cb898349904a0472999c716eb73",
+    "runtime_dependencies": [
+      {
+        "group": "org.camunda.bpm",
+        "artifact": "camunda-engine",
+        "version": "7.24.0-unibpm.1"
+      },
+      {
+        "group": "org.camunda.bpm.model",
+        "artifact": "camunda-bpmn-model",
+        "version": "7.24.0-unibpm.1"
+      },
+      {
+        "group": "org.camunda.bpm.model",
+        "artifact": "camunda-xml-model",
+        "version": "7.24.0-unibpm.1"
+      },
+      {
+        "group": "org.camunda.bpm.model",
+        "artifact": "camunda-cmmn-model",
+        "version": "7.24.0-unibpm.1"
+      },
+      {
+        "group": "org.camunda.bpm.juel",
+        "artifact": "camunda-juel",
+        "version": "7.24.0-unibpm.1"
+      },
+      {
+        "group": "org.camunda.bpm.dmn",
+        "artifact": "camunda-engine-dmn",
+        "version": "7.24.0-unibpm.1"
+      },
+      {
+        "group": "org.camunda.bpm.model",
+        "artifact": "camunda-dmn-model",
+        "version": "7.24.0-unibpm.1"
+      },
+      {
+        "group": "org.camunda.bpm.dmn",
+        "artifact": "camunda-engine-feel-api",
+        "version": "7.24.0-unibpm.1"
+      },
+      {
+        "group": "org.camunda.bpm.dmn",
+        "artifact": "camunda-engine-feel-juel",
+        "version": "7.24.0-unibpm.1"
+      },
+      {
+        "group": "org.camunda.bpm.dmn",
+        "artifact": "camunda-engine-feel-scala",
+        "version": "7.24.0-unibpm.1"
+      },
+      {
+        "group": "org.camunda.feel",
+        "artifact": "feel-engine",
+        "version": "1.19.3"
+      },
+      {
+        "group": "com.fasterxml.uuid",
+        "artifact": "java-uuid-generator",
+        "version": "5.1.0"
+      },
+      {
+        "group": "org.camunda.commons",
+        "artifact": "camunda-commons-logging",
+        "version": "7.24.0-unibpm.1"
+      },
+      {
+        "group": "org.slf4j",
+        "artifact": "slf4j-api",
+        "version": "2.0.18"
+      },
+      {
+        "group": "org.camunda.commons",
+        "artifact": "camunda-commons-typed-values",
+        "version": "7.24.0-unibpm.1"
+      },
+      {
+        "group": "org.mybatis",
+        "artifact": "mybatis",
+        "version": "3.5.15"
+      },
+      {
+        "group": "org.springframework",
+        "artifact": "spring-beans",
+        "version": "7.0.9"
+      },
+      {
+        "group": "joda-time",
+        "artifact": "joda-time",
+        "version": "2.12.5"
+      },
+      {
+        "group": "com.google.code.gson",
+        "artifact": "gson",
+        "version": "2.13.2"
+      },
+      {
+        "group": "com.google.errorprone",
+        "artifact": "error_prone_annotations",
+        "version": "2.41.0"
+      },
+      {
+        "group": "com.cronutils",
+        "artifact": "cron-utils",
+        "version": "9.2.1"
+      },
+      {
+        "group": "org.camunda.bpm",
+        "artifact": "camunda-engine-rest-core-jakarta",
+        "version": "7.24.0-unibpm.1"
+      },
+      {
+        "group": "commons-fileupload",
+        "artifact": "commons-fileupload",
+        "version": "1.6.0"
+      },
+      {
+        "group": "commons-io",
+        "artifact": "commons-io",
+        "version": "2.17.0"
+      },
+      {
+        "group": "com.fasterxml.jackson.jakarta.rs",
+        "artifact": "jackson-jakarta-rs-json-provider",
+        "version": "2.21.5"
+      },
+      {
+        "group": "com.fasterxml.jackson.jakarta.rs",
+        "artifact": "jackson-jakarta-rs-base",
+        "version": "2.21.5"
+      },
+      {
+        "group": "com.fasterxml.jackson.module",
+        "artifact": "jackson-module-jakarta-xmlbind-annotations",
+        "version": "2.21.5"
+      },
+      {
+        "group": "com.fasterxml.jackson.core",
+        "artifact": "jackson-databind",
+        "version": "2.21.5"
+      },
+      {
+        "group": "com.fasterxml.jackson.core",
+        "artifact": "jackson-annotations",
+        "version": "2.21"
+      },
+      {
+        "group": "com.fasterxml.jackson.datatype",
+        "artifact": "jackson-datatype-jsr310",
+        "version": "2.21.5"
+      },
+      {
+        "group": "org.camunda.bpm.webapp",
+        "artifact": "camunda-webapp-jakarta",
+        "version": "7.24.0-unibpm.1"
+      },
+      {
+        "group": "org.camunda.bpm.webapp",
+        "artifact": "camunda-webapp-webjar",
+        "version": "7.24.0-unibpm.1"
+      },
+      {
+        "group": "org.camunda.bpm",
+        "artifact": "camunda-engine-plugin-spin",
+        "version": "7.24.0-unibpm.1"
+      },
+      {
+        "group": "org.camunda.spin",
+        "artifact": "camunda-spin-core",
+        "version": "7.24.0-unibpm.1"
+      },
+      {
+        "group": "org.camunda.spin",
+        "artifact": "camunda-spin-dataformat-json-jackson",
+        "version": "7.24.0-unibpm.1"
+      },
+      {
+        "group": "org.camunda.commons",
+        "artifact": "camunda-commons-utils",
+        "version": "7.24.0-unibpm.1"
+      },
+      {
+        "group": "com.fasterxml.jackson.core",
+        "artifact": "jackson-core",
+        "version": "2.21.5"
+      },
+      {
+        "group": "com.jayway.jsonpath",
+        "artifact": "json-path",
+        "version": "2.10.0"
+      },
+      {
+        "group": "net.minidev",
+        "artifact": "json-smart",
+        "version": "2.6.0"
+      },
+      {
+        "group": "net.minidev",
+        "artifact": "accessors-smart",
+        "version": "2.6.0"
+      },
+      {
+        "group": "org.apache.commons",
+        "artifact": "commons-lang3",
+        "version": "3.19.0"
+      },
+      {
+        "group": "org.springframework.boot",
+        "artifact": "spring-boot-starter-webmvc",
+        "version": "4.0.8"
+      },
+      {
+        "group": "org.springframework.boot",
+        "artifact": "spring-boot-starter",
+        "version": "4.0.8"
+      },
+      {
+        "group": "org.springframework.boot",
+        "artifact": "spring-boot-starter-logging",
+        "version": "4.0.8"
+      },
+      {
+        "group": "ch.qos.logback",
+        "artifact": "logback-classic",
+        "version": "1.5.38"
+      },
+      {
+        "group": "ch.qos.logback",
+        "artifact": "logback-core",
+        "version": "1.5.38"
+      },
+      {
+        "group": "org.apache.logging.log4j",
+        "artifact": "log4j-to-slf4j",
+        "version": "2.25.5"
+      },
+      {
+        "group": "org.apache.logging.log4j",
+        "artifact": "log4j-api",
+        "version": "2.25.5"
+      },
+      {
+        "group": "org.slf4j",
+        "artifact": "jul-to-slf4j",
+        "version": "2.0.18"
+      },
+      {
+        "group": "jakarta.annotation",
+        "artifact": "jakarta.annotation-api",
+        "version": "3.0.0"
+      },
+      {
+        "group": "org.yaml",
+        "artifact": "snakeyaml",
+        "version": "2.5"
+      },
+      {
+        "group": "org.springframework.boot",
+        "artifact": "spring-boot-starter-jackson",
+        "version": "4.0.8"
+      },
+      {
+        "group": "org.springframework.boot",
+        "artifact": "spring-boot-jackson",
+        "version": "4.0.8"
+      },
+      {
+        "group": "tools.jackson.core",
+        "artifact": "jackson-databind",
+        "version": "3.1.5"
+      },
+      {
+        "group": "tools.jackson.core",
+        "artifact": "jackson-core",
+        "version": "3.1.5"
+      },
+      {
+        "group": "org.springframework.boot",
+        "artifact": "spring-boot-starter-tomcat",
+        "version": "4.0.8"
+      },
+      {
+        "group": "org.springframework.boot",
+        "artifact": "spring-boot-starter-tomcat-runtime",
+        "version": "4.0.8"
+      },
+      {
+        "group": "org.springframework.boot",
+        "artifact": "spring-boot-web-server",
+        "version": "4.0.8"
+      },
+      {
+        "group": "org.apache.tomcat.embed",
+        "artifact": "tomcat-embed-core",
+        "version": "11.0.24"
+      },
+      {
+        "group": "org.apache.tomcat.embed",
+        "artifact": "tomcat-embed-el",
+        "version": "11.0.24"
+      },
+      {
+        "group": "org.apache.tomcat.embed",
+        "artifact": "tomcat-embed-websocket",
+        "version": "11.0.24"
+      },
+      {
+        "group": "org.springframework.boot",
+        "artifact": "spring-boot-tomcat",
+        "version": "4.0.8"
+      },
+      {
+        "group": "org.springframework.boot",
+        "artifact": "spring-boot-http-converter",
+        "version": "4.0.8"
+      },
+      {
+        "group": "org.springframework.boot",
+        "artifact": "spring-boot-webmvc",
+        "version": "4.0.8"
+      },
+      {
+        "group": "org.springframework.boot",
+        "artifact": "spring-boot-servlet",
+        "version": "4.0.8"
+      },
+      {
+        "group": "org.springframework",
+        "artifact": "spring-webmvc",
+        "version": "7.0.9"
+      },
+      {
+        "group": "org.springframework",
+        "artifact": "spring-aop",
+        "version": "7.0.9"
+      },
+      {
+        "group": "org.springframework",
+        "artifact": "spring-expression",
+        "version": "7.0.9"
+      },
+      {
+        "group": "org.springframework.boot",
+        "artifact": "spring-boot-starter-jersey",
+        "version": "4.0.8"
+      },
+      {
+        "group": "org.springframework.boot",
+        "artifact": "spring-boot-starter-validation",
+        "version": "4.0.8"
+      },
+      {
+        "group": "org.springframework.boot",
+        "artifact": "spring-boot-validation",
+        "version": "4.0.8"
+      },
+      {
+        "group": "org.springframework.boot",
+        "artifact": "spring-boot-jersey",
+        "version": "4.0.8"
+      },
+      {
+        "group": "org.glassfish.jersey.containers",
+        "artifact": "jersey-container-servlet",
+        "version": "4.0.2"
+      },
+      {
+        "group": "org.glassfish.jersey.core",
+        "artifact": "jersey-server",
+        "version": "4.0.2"
+      },
+      {
+        "group": "org.glassfish.jersey.core",
+        "artifact": "jersey-client",
+        "version": "4.0.2"
+      },
+      {
+        "group": "org.glassfish.jersey.ext",
+        "artifact": "jersey-spring6",
+        "version": "4.0.2"
+      },
+      {
+        "group": "org.glassfish.jersey.inject",
+        "artifact": "jersey-hk2",
+        "version": "4.0.2"
+      },
+      {
+        "group": "org.glassfish.hk2",
+        "artifact": "hk2-locator",
+        "version": "4.0.0-M3"
+      },
+      {
+        "group": "org.glassfish.hk2.external",
+        "artifact": "aopalliance-repackaged",
+        "version": "4.0.0-M3"
+      },
+      {
+        "group": "org.javassist",
+        "artifact": "javassist",
+        "version": "3.30.2-GA"
+      },
+      {
+        "group": "jakarta.activation",
+        "artifact": "jakarta.activation-api",
+        "version": "2.1.4"
+      },
+      {
+        "group": "org.glassfish.hk2",
+        "artifact": "hk2",
+        "version": "4.0.0-M3"
+      },
+      {
+        "group": "org.glassfish.hk2",
+        "artifact": "hk2-utils",
+        "version": "4.0.0-M3"
+      },
+      {
+        "group": "org.glassfish.hk2",
+        "artifact": "hk2-api",
+        "version": "4.0.0-M3"
+      },
+      {
+        "group": "org.glassfish.hk2",
+        "artifact": "hk2-core",
+        "version": "4.0.0-M3"
+      },
+      {
+        "group": "org.glassfish.hk2",
+        "artifact": "hk2-runlevel",
+        "version": "4.0.0-M3"
+      },
+      {
+        "group": "org.glassfish.hk2",
+        "artifact": "class-model",
+        "version": "4.0.0-M3"
+      },
+      {
+        "group": "org.ow2.asm",
+        "artifact": "asm-commons",
+        "version": "9.7"
+      },
+      {
+        "group": "org.glassfish.hk2",
+        "artifact": "spring-bridge",
+        "version": "4.0.0-M3"
+      },
+      {
+        "group": "org.glassfish.jersey.media",
+        "artifact": "jersey-media-json-jackson",
+        "version": "4.0.2"
+      },
+      {
+        "group": "org.glassfish.jersey.ext",
+        "artifact": "jersey-entity-filtering",
+        "version": "4.0.2"
+      },
+      {
+        "group": "jakarta.xml.bind",
+        "artifact": "jakarta.xml.bind-api",
+        "version": "4.0.5"
+      },
+      {
+        "group": "org.glassfish.jersey.ext",
+        "artifact": "jersey-bean-validation",
+        "version": "4.0.2"
+      },
+      {
+        "group": "jakarta.inject",
+        "artifact": "jakarta.inject-api",
+        "version": "2.0.1"
+      },
+      {
+        "group": "org.glassfish.jersey.core",
+        "artifact": "jersey-common",
+        "version": "4.0.2"
+      },
+      {
+        "group": "org.glassfish.hk2",
+        "artifact": "osgi-resource-locator",
+        "version": "3.0.0"
+      },
+      {
+        "group": "jakarta.validation",
+        "artifact": "jakarta.validation-api",
+        "version": "3.1.1"
+      },
+      {
+        "group": "org.hibernate.validator",
+        "artifact": "hibernate-validator",
+        "version": "9.0.1.Final"
+      },
+      {
+        "group": "com.fasterxml",
+        "artifact": "classmate",
+        "version": "1.7.3"
+      },
+      {
+        "group": "org.jboss.logging",
+        "artifact": "jboss-logging",
+        "version": "3.6.3.Final"
+      },
+      {
+        "group": "org.glassfish.expressly",
+        "artifact": "expressly",
+        "version": "5.0.0"
+      },
+      {
+        "group": "jakarta.ws.rs",
+        "artifact": "jakarta.ws.rs-api",
+        "version": "4.0.0"
+      },
+      {
+        "group": "org.springframework.boot",
+        "artifact": "spring-boot-starter-actuator",
+        "version": "4.0.8"
+      },
+      {
+        "group": "org.springframework.boot",
+        "artifact": "spring-boot-starter-micrometer-metrics",
+        "version": "4.0.8"
+      },
+      {
+        "group": "org.springframework.boot",
+        "artifact": "spring-boot-micrometer-metrics",
+        "version": "4.0.8"
+      },
+      {
+        "group": "org.springframework.boot",
+        "artifact": "spring-boot-micrometer-observation",
+        "version": "4.0.8"
+      },
+      {
+        "group": "org.springframework.boot",
+        "artifact": "spring-boot-actuator-autoconfigure",
+        "version": "4.0.8"
+      },
+      {
+        "group": "org.springframework.boot",
+        "artifact": "spring-boot-actuator",
+        "version": "4.0.8"
+      },
+      {
+        "group": "org.springframework.boot",
+        "artifact": "spring-boot-health",
+        "version": "4.0.8"
+      },
+      {
+        "group": "io.micrometer",
+        "artifact": "micrometer-observation",
+        "version": "1.16.7"
+      },
+      {
+        "group": "org.jspecify",
+        "artifact": "jspecify",
+        "version": "1.0.1"
+      },
+      {
+        "group": "io.micrometer",
+        "artifact": "micrometer-commons",
+        "version": "1.16.7"
+      },
+      {
+        "group": "io.micrometer",
+        "artifact": "micrometer-jakarta9",
+        "version": "1.16.7"
+      },
+      {
+        "group": "io.micrometer",
+        "artifact": "micrometer-core",
+        "version": "1.16.7"
+      },
+      {
+        "group": "org.hdrhistogram",
+        "artifact": "HdrHistogram",
+        "version": "2.2.2"
+      },
+      {
+        "group": "org.latencyutils",
+        "artifact": "LatencyUtils",
+        "version": "2.0.3"
+      },
+      {
+        "group": "org.springframework.boot",
+        "artifact": "spring-boot-starter-jdbc",
+        "version": "4.0.8"
+      },
+      {
+        "group": "org.springframework.boot",
+        "artifact": "spring-boot-jdbc",
+        "version": "4.0.8"
+      },
+      {
+        "group": "org.springframework.boot",
+        "artifact": "spring-boot-sql",
+        "version": "4.0.8"
+      },
+      {
+        "group": "org.springframework.boot",
+        "artifact": "spring-boot-transaction",
+        "version": "4.0.8"
+      },
+      {
+        "group": "org.springframework.boot",
+        "artifact": "spring-boot-persistence",
+        "version": "4.0.8"
+      },
+      {
+        "group": "com.zaxxer",
+        "artifact": "HikariCP",
+        "version": "7.0.2"
+      },
+      {
+        "group": "org.springframework.boot",
+        "artifact": "spring-boot-jackson2",
+        "version": "4.0.8"
+      },
+      {
+        "group": "org.springframework.boot",
+        "artifact": "spring-boot",
+        "version": "4.0.8"
+      },
+      {
+        "group": "org.springframework",
+        "artifact": "spring-context",
+        "version": "7.0.9"
+      },
+      {
+        "group": "org.springframework",
+        "artifact": "spring-web",
+        "version": "7.0.9"
+      },
+      {
+        "group": "com.fasterxml.jackson.datatype",
+        "artifact": "jackson-datatype-jdk8",
+        "version": "2.21.5"
+      },
+      {
+        "group": "com.fasterxml.jackson.module",
+        "artifact": "jackson-module-parameter-names",
+        "version": "2.21.5"
+      },
+      {
+        "group": "org.springframework.boot",
+        "artifact": "spring-boot-autoconfigure",
+        "version": "4.0.8"
+      },
+      {
+        "group": "org.springframework",
+        "artifact": "spring-orm",
+        "version": "7.0.9"
+      },
+      {
+        "group": "org.springframework",
+        "artifact": "spring-core",
+        "version": "7.0.9"
+      },
+      {
+        "group": "commons-logging",
+        "artifact": "commons-logging",
+        "version": "1.3.6"
+      },
+      {
+        "group": "org.springframework",
+        "artifact": "spring-jdbc",
+        "version": "7.0.9"
+      },
+      {
+        "group": "org.springframework",
+        "artifact": "spring-tx",
+        "version": "7.0.9"
+      },
+      {
+        "group": "jakarta.persistence",
+        "artifact": "jakarta.persistence-api",
+        "version": "3.2.0"
+      },
+      {
+        "group": "jakarta.transaction",
+        "artifact": "jakarta.transaction-api",
+        "version": "2.0.1"
+      },
+      {
+        "group": "com.h2database",
+        "artifact": "h2",
+        "version": "2.4.240"
+      }
+    ],
+    "limitations": [
+      "Existing cached fork JARs and existing transformed Jakarta sources; no clean rebuild/provenance proof for those binaries.",
+      "Separate temporary Maven repository; existing user Maven cache read as a file repository.",
+      "Optional Connect 7.24.0 upstream used for compilation only with provided scope; absent at runtime.",
+      "Multiple starter resources combined in one module; actual packaging and publication closure untested.",
+      "Fresh in-memory H2; HTTP on loopback/random port; job executor disabled; no production database.",
+      "All three Webapp entry URLs redirect to /camunda/app/admin/default/setup/ and return setup HTML; actual UI interaction/login untested.",
+      "No PostgreSQL, JPA, async jobs, security integration, load, full browser test or consumer Jib validation."
+    ]
+  }
+}

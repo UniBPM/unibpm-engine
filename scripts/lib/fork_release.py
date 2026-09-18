@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Deterministic release checks for the first UniBPM Camunda fork release."""
+"""Deterministic release checks for the UniBPM Camunda fork."""
 
 from __future__ import annotations
 
@@ -16,7 +16,7 @@ from pathlib import Path
 
 BASE_REF = "upstream/7.24"
 BASE_VERSION = "7.24.0"
-FORK_VERSION = "7.24.0-unibpm.1"
+FORK_VERSION = "7.24.0-unibpm.2"
 NS = {"m": "http://maven.apache.org/POM/4.0.0"}
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -45,6 +45,11 @@ RUNTIME_ARTIFACTS = [
     ("org.camunda.spin", "camunda-spin-dataformat-json-jackson", "jar", ""),
     ("org.camunda.spin", "camunda-spin-core", "jar", ""),
     ("org.camunda.bpm", "camunda-engine-plugin-spin", "jar", ""),
+    ("org.camunda.bpm", "camunda-engine-spring-7", "jar", ""),
+    ("org.camunda.bpm.springboot", "camunda-bpm-spring-boot-starter-4", "jar", ""),
+    ("org.camunda.bpm.springboot", "camunda-bpm-spring-boot-starter-4-rest", "jar", ""),
+    ("org.camunda.bpm.springboot", "camunda-bpm-spring-boot-starter-4-webapp-core", "jar", ""),
+    ("org.camunda.bpm.springboot", "camunda-bpm-spring-boot-starter-4-webapp", "jar", ""),
 ]
 
 SUPPORTING_ARTIFACTS = [
@@ -61,7 +66,16 @@ SUPPORTING_ARTIFACTS = [
     ("org.camunda.bpm.webapp", "camunda-webapp-root", "pom", ""),
     ("org.camunda.bpm", "camunda-bom-root", "pom", ""),
     ("org.camunda.bpm", "camunda-bom", "pom", ""),
+    ("org.camunda.bpm.springboot.project", "camunda-bpm-spring-boot-4-starter-root", "pom", ""),
 ]
+
+BOOT4_POMS = {
+    "engine-spring/core-7/pom.xml",
+    "spring-boot-4-starter/pom.xml",
+    *{f"spring-boot-4-starter/{module}/pom.xml" for module in (
+        "starter", "starter-rest", "starter-webapp-core", "starter-webapp", "starter-test",
+    )},
+}
 
 UNSUPPORTED_PATTERN = re.compile(
     r"(?:connect|cdi|javaee|ejb|wildfly|jboss|tomcat|quarkus|camunda-run|"
@@ -116,7 +130,7 @@ def pom_paths(ref: str | None = None) -> list[str]:
     if ref:
         output = git("ls-tree", "-r", "--name-only", ref)
     else:
-        output = git("ls-files", "--", "*pom.xml")
+        output = git("ls-files", "--cached", "--others", "--exclude-standard", "--", "*pom.xml")
     return sorted(line for line in output.splitlines() if line.endswith("pom.xml"))
 
 
@@ -228,7 +242,7 @@ def verify_version() -> None:
 def version_report() -> None:
     baseline = pom_roots(BASE_REF)
     current = pom_roots()
-    changed = [p for p in pom_paths() if read_at(p, BASE_REF) != read_at(p)]
+    changed = [p for p in pom_paths() if p not in baseline or read_at(p, BASE_REF) != read_at(p)]
     lines = [
         "UniBPM fork version change report",
         f"Baseline: {BASE_REF} ({BASE_VERSION})",
@@ -239,6 +253,9 @@ def version_report() -> None:
     ]
     property_changes: list[str] = []
     for path in changed:
+        if path not in baseline:
+            lines.append(f"- {path} (new module: {pom_identity(current[path])})")
+            continue
         before, after = baseline[path], current[path]
         details: list[str] = []
         for label, xpath in (("project.version", "m:version"), ("parent.version", "m:parent/m:version")):
@@ -270,7 +287,7 @@ def version_report() -> None:
     print(f"Wrote {output.relative_to(ROOT)}")
 
 
-def third_party_snapshot(ref: str | None) -> tuple[dict[str, set[str]], dict[str, set[str]]]:
+def third_party_snapshot(ref: str | None, exclude_paths: set[str] | None = None) -> tuple[dict[str, set[str]], dict[str, set[str]]]:
     roots = pom_roots(ref)
     internal = internal_coordinates(pom_roots(BASE_REF))
     properties: dict[str, set[str]] = defaultdict(set)
@@ -307,6 +324,8 @@ def third_party_snapshot(ref: str | None) -> tuple[dict[str, set[str]], dict[str
 
     expression = re.compile(r"^\$\{([^}]+)}$")
     for path, root in roots.items():
+        if path in (exclude_paths or set()):
+            continue
         for element in root.findall("m:properties/*", NS):
             name = local_name(element.tag)
             if "version" in name.lower():
@@ -327,10 +346,44 @@ def third_party_snapshot(ref: str | None) -> tuple[dict[str, set[str]], dict[str
     return properties, coordinates
 
 
+def verify_consumer_tomcat(tree: str, boot_major: str) -> None:
+    """Check selected versions, including optional Tomcat modules when present."""
+    expected = {"3": "10.1.44", "4": "11.0.25"}[boot_major]
+    resolved = set()
+    for line in tree.splitlines():
+        if "omitted for" in line:
+            continue
+        match = re.search(r"(org\.apache\.tomcat(?:\.embed)?):([^: ]+):jar:([^: ]+):", line)
+        if match:
+            group, artifact, version = match.groups()
+            if version != expected:
+                raise ValueError(f"unexpected Boot {boot_major} Tomcat dependency: {line.strip()}; expected {expected}")
+            resolved.add((group, artifact))
+    required = {("org.apache.tomcat.embed", "tomcat-embed-" + name) for name in ("core", "el", "websocket")}
+    if not required <= resolved:
+        raise ValueError(f"required embedded Tomcat dependencies are missing: {sorted(required - resolved)}")
+
+
 def verify_third_party(write_report: bool = True) -> None:
     before_props, before_coords = third_party_snapshot(BASE_REF)
-    after_props, after_coords = third_party_snapshot(None)
+    after_props, after_coords = third_party_snapshot(None, BOOT4_POMS)
     errors: list[str] = []
+    if after_props.pop("version.spring-boot4", set()) != {"4.0.8"}:
+        errors.append("the isolated Spring Boot 4 version must be exactly 4.0.8")
+    # Only these new modules may use the reviewed Boot 4 dependency declarations.
+    # The old modules still undergo the original upstream dependency comparison.
+    policy = json.loads((ROOT / "ci/spring-boot-4-dependencies.json").read_text(encoding="utf-8"))
+    if set(policy) != BOOT4_POMS:
+        errors.append("Boot 4 dependency policy must cover exactly the approved new modules")
+    roots = pom_roots()
+    internal = internal_coordinates(roots)
+    for path in sorted(BOOT4_POMS):
+        if path not in roots:
+            errors.append(f"missing Boot 4 module: {path}")
+            continue
+        actual = boot4_dependency_declarations(roots[path], internal)
+        if actual != policy.get(path):
+            errors.append(f"unapproved Boot 4 dependency declarations in {path}")
     for name in sorted(set(before_props) | set(after_props)):
         if before_props.get(name, set()) != after_props.get(name, set()):
             errors.append(f"version property {name}: {sorted(before_props.get(name, set()))} -> {sorted(after_props.get(name, set()))}")
@@ -347,10 +400,22 @@ def verify_third_party(write_report: bool = True) -> None:
             f"Baseline: {BASE_REF}\n"
             f"Compared version properties: {len(before_props)}\n"
             f"Compared explicitly versioned external coordinates: {len(before_coords)}\n"
-            "Changed third-party versions: 0\n",
+            "Existing-module third-party version changes: 0\n"
+            "Boot 4 modules: exact ci/spring-boot-4-dependencies.json policy verified\n",
             encoding="utf-8",
         )
-    print("PASS: no third-party dependency or plugin version changed")
+    print("PASS: existing third-party versions unchanged; isolated Boot 4 declarations match the approved policy")
+
+
+def boot4_dependency_declarations(root: ET.Element, internal: set[tuple[str, str]]) -> dict:
+    return {
+        "properties": {local_name(e.tag): (e.text or "").strip() for e in root.findall("m:properties/*", NS)},
+        "externalDeclarations": [
+            list(record) for record in dependency_records(root)
+            if record[:2] not in internal and not record[0].startswith("org.camunda.")
+            and record[0] not in {"${project.groupId}"}
+        ],
+    }
 
 
 def direct_dependency_management(root: ET.Element) -> list[tuple[str, str, str, str, str]]:
@@ -391,7 +456,7 @@ def verify_bom() -> None:
         "Unsupported entries: 0",
         "Enterprise entries: 0",
         "All fork versions: ${project.version}",
-        "Third-party version changes: 0",
+        "Existing third-party versions unchanged; isolated Boot 4 dependency policy verified",
         "",
         "Managed coordinates:",
     ]
@@ -539,7 +604,7 @@ def effective_model_helpers(roots: dict[str, ET.Element]):
 def validate_allowlist(rows: list[dict[str, str]]) -> None:
     errors: list[str] = []
     current_roots = pom_roots()
-    baseline_internal = internal_coordinates(pom_roots(BASE_REF))
+    baseline_internal = internal_coordinates(pom_roots(BASE_REF)) | internal_coordinates(current_roots)
     effective_properties, effective_management = effective_model_helpers(current_roots)
     allowed_exact = {
         (row["group_id"], row["artifact_id"], row["packaging"], "" if row["classifier"] == "-" else row["classifier"])
@@ -551,7 +616,7 @@ def validate_allowlist(rows: list[dict[str, str]]) -> None:
     if actual_runtime != RUNTIME_ARTIFACTS:
         errors.append(f"runtime allowlist does not exactly match the approved ordered {len(RUNTIME_ARTIFACTS)}-coordinate list")
     if actual_support != SUPPORTING_ARTIFACTS:
-        errors.append("supporting POM allowlist does not exactly match the approved ordered 13-coordinate list")
+        errors.append(f"supporting POM allowlist does not exactly match the approved ordered {len(SUPPORTING_ARTIFACTS)}-coordinate list")
     expected_total = len(RUNTIME_ARTIFACTS) + len(SUPPORTING_ARTIFACTS)
     if len(rows) != expected_total:
         errors.append(f"allowlist has {len(rows)} entries, expected {expected_total}")
@@ -713,6 +778,8 @@ def verify_supported_static() -> None:
         ":camunda-engine-plugin-spin",
         ":camunda-spin-dataformat-json-jackson",
         ":camunda-bpmn-model",
+        ":camunda-bpm-spring-boot-starter-4-rest",
+        ":camunda-bpm-spring-boot-starter-4-webapp",
     ]
     roots_path = ROOT / "ci/maven-verify-roots.txt"
     actual_roots = [line for line in roots_path.read_text(encoding="utf-8").splitlines() if line and not line.startswith("#")]
@@ -747,7 +814,7 @@ def verify_supported_static() -> None:
             artifact = child_text(dependency, "artifactId")
             if "connect" not in f"{group}:{artifact}".lower():
                 continue
-            allowed = module_path == "spring-boot-starter/starter" and child_text(dependency, "optional", "false") == "true"
+            allowed = module_path in {"spring-boot-starter/starter", "spring-boot-4-starter/starter"} and child_text(dependency, "optional", "false") == "true"
             if not allowed:
                 errors.append(f"non-optional Connect dependency in supported runtime POM {module_path}: {group}:{artifact}")
     if errors:
@@ -756,7 +823,9 @@ def verify_supported_static() -> None:
 
 
 def files_at(ref: str | None, suffix: str | None = None) -> list[str]:
-    paths = git("ls-tree", "-r", "--name-only", ref).splitlines() if ref else git("ls-files").splitlines()
+    paths = git("ls-tree", "-r", "--name-only", ref).splitlines() if ref else git(
+        "ls-files", "--cached", "--others", "--exclude-standard"
+    ).splitlines()
     return sorted(path for path in paths if suffix is None or path.endswith(suffix))
 
 
@@ -950,10 +1019,29 @@ def compare_git_grep(label: str, pattern: str, pathspecs: list[str], extractor, 
 
 def verify_java_packages() -> None:
     package = re.compile(r"(?m)^\s*package\s+([A-Za-z_][\w.]*)\s*;")
+    baseline = set(files_at(BASE_REF, ".java"))
     compare_git_grep(
         "Java package declarations", r"^[[:space:]]*package[[:space:]]+[A-Za-z_][A-Za-z0-9_.]*[[:space:]]*;",
-        ["*.java"], lambda line: package.findall(line)
+        ["*.java"], lambda line: package.findall(line), path_filter=lambda path: path in baseline
     )
+    errors = []
+    for path in sorted(set(files_at(None, ".java")) - baseline):
+        original = path.replace("spring-boot-4-starter/", "spring-boot-starter/", 1)
+        if path.startswith("spring-boot-4-starter/") and original in baseline:
+            expected = package.findall(read_at(original, BASE_REF))
+        elif path in {
+            "spring-boot-4-starter/starter-webapp/src/test/java/org/unibpm/verification/BootRuntimeSmokeTest.java",
+            "spring-boot-4-starter/starter-webapp/src/test/java/org/unibpm/verification/CoreRuntimeSmokeTest.java",
+        }:
+            expected = ["org.unibpm.verification"]
+        else:
+            errors.append(f"unapproved new Java source: {path}")
+            continue
+        if package.findall(read_at(path)) != expected:
+            errors.append(f"new Boot 4 source changed its Java package: {path}")
+    if errors:
+        fail(errors)
+    print("PASS: new Boot 4 overrides preserve original packages; verification fixture is test-only")
 
 
 def verify_xml_namespaces() -> None:

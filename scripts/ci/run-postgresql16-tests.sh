@@ -50,6 +50,18 @@ database_url="jdbc:postgresql://${PGHOST}:${PGPORT:-5432}/${PGDATABASE}"
   -Ddatabase.password= \
   -Duser.timezone=Europe/Berlin
 
+# Exercise the published integration stack as well as the unchanged engine SQL.
+./mvnw --batch-mode --no-transfer-progress \
+  -pl :camunda-bpm-spring-boot-starter-4-webapp \
+  -am verify \
+  -Dtest=BootRuntimeSmokeTest \
+  -Dsurefire.failIfNoSpecifiedTests=false \
+  -DskipITs=true \
+  -Dverification.jdbc.url="$database_url" \
+  -Dverification.jdbc.user="${PGUSER}" \
+  -Dverification.jdbc.password= \
+  -Duser.timezone=Europe/Berlin
+
 mkdir -p build/reports
 cat > build/reports/postgresql16.txt <<EOF
 UniBPM PostgreSQL 16 engine verification
@@ -59,6 +71,7 @@ PostgreSQL server_version_num: $server_version_num
 Service: ephemeral GitLab CI postgres:16
 Database: temporary CI database
 Engine profile: database,postgresql
+Boot 4 integration: engine, transactions, jobs, REST, Spin JSON and Webapp login verified
 Java requirement: validated Java major 17
 Production database accessed: NO
 PostgreSQL JDBC dependency changed: NO

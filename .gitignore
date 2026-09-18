@@ -30,5 +30,8 @@ build/reports/publication-inputs.json
 build/reports/publication-inputs.tar.gz
 build/reports/unibpm-release-sbom.cdx.json
 build/reports/unibpm-release-sbom.cdx.json.sha256
+build/reports/unibpm-release-sbom-boot*.cdx.json
+build/reports/publication-consumer-*/
+**/__pycache__/
 
 *.DS_Store

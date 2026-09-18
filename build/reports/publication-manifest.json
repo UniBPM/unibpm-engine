@@ -4,229 +4,229 @@
       "artifact_id": "camunda-bpm-spring-boot-starter-rest",
       "classifier": "-",
       "consumer_dependency_path": "UniBPM application direct dependency",
-      "expected_output": "spring-boot-starter/starter-rest/target/camunda-bpm-spring-boot-starter-rest-7.24.0-unibpm.1.jar",
+      "expected_output": "spring-boot-starter/starter-rest/target/camunda-bpm-spring-boot-starter-rest-7.24.0-unibpm.2.jar",
       "group_id": "org.camunda.bpm.springboot",
       "kind": "runtime",
       "module_path": "spring-boot-starter/starter-rest",
       "packaging": "jar",
       "publication_reason": "Jakarta REST Spring Boot integration",
-      "version": "7.24.0-unibpm.1"
+      "version": "7.24.0-unibpm.2"
     },
     {
       "artifact_id": "camunda-bpm-spring-boot-starter",
       "classifier": "-",
       "consumer_dependency_path": "starter-rest and starter-webapp transitive dependency",
-      "expected_output": "spring-boot-starter/starter/target/camunda-bpm-spring-boot-starter-7.24.0-unibpm.1.jar",
+      "expected_output": "spring-boot-starter/starter/target/camunda-bpm-spring-boot-starter-7.24.0-unibpm.2.jar",
       "group_id": "org.camunda.bpm.springboot",
       "kind": "runtime",
       "module_path": "spring-boot-starter/starter",
       "packaging": "jar",
       "publication_reason": "Core Spring Boot integration",
-      "version": "7.24.0-unibpm.1"
+      "version": "7.24.0-unibpm.2"
     },
     {
       "artifact_id": "camunda-engine-spring-6",
       "classifier": "-",
       "consumer_dependency_path": "Spring Boot starter transitive dependency",
-      "expected_output": "engine-spring/core-6/target/camunda-engine-spring-6-7.24.0-unibpm.1.jar",
+      "expected_output": "engine-spring/core-6/target/camunda-engine-spring-6-7.24.0-unibpm.2.jar",
       "group_id": "org.camunda.bpm",
       "kind": "runtime",
       "module_path": "engine-spring/core-6",
       "packaging": "jar",
       "publication_reason": "Spring Framework 6 engine integration",
-      "version": "7.24.0-unibpm.1"
+      "version": "7.24.0-unibpm.2"
     },
     {
       "artifact_id": "camunda-engine",
       "classifier": "-",
       "consumer_dependency_path": "Spring engine integration transitive dependency",
-      "expected_output": "engine/target/camunda-engine-7.24.0-unibpm.1.jar",
+      "expected_output": "engine/target/camunda-engine-7.24.0-unibpm.2.jar",
       "group_id": "org.camunda.bpm",
       "kind": "runtime",
       "module_path": "engine",
       "packaging": "jar",
       "publication_reason": "Process engine runtime",
-      "version": "7.24.0-unibpm.1"
+      "version": "7.24.0-unibpm.2"
     },
     {
       "artifact_id": "camunda-bpmn-model",
       "classifier": "-",
       "consumer_dependency_path": "Engine transitive dependency",
-      "expected_output": "model-api/bpmn-model/target/camunda-bpmn-model-7.24.0-unibpm.1.jar",
+      "expected_output": "model-api/bpmn-model/target/camunda-bpmn-model-7.24.0-unibpm.2.jar",
       "group_id": "org.camunda.bpm.model",
       "kind": "runtime",
       "module_path": "model-api/bpmn-model",
       "packaging": "jar",
       "publication_reason": "BPMN model API",
-      "version": "7.24.0-unibpm.1"
+      "version": "7.24.0-unibpm.2"
     },
     {
       "artifact_id": "camunda-xml-model",
       "classifier": "-",
       "consumer_dependency_path": "BPMN CMMN and DMN model transitive dependency",
-      "expected_output": "model-api/xml-model/target/camunda-xml-model-7.24.0-unibpm.1.jar",
+      "expected_output": "model-api/xml-model/target/camunda-xml-model-7.24.0-unibpm.2.jar",
       "group_id": "org.camunda.bpm.model",
       "kind": "runtime",
       "module_path": "model-api/xml-model",
       "packaging": "jar",
       "publication_reason": "XML model foundation",
-      "version": "7.24.0-unibpm.1"
+      "version": "7.24.0-unibpm.2"
     },
     {
       "artifact_id": "camunda-cmmn-model",
       "classifier": "-",
       "consumer_dependency_path": "Engine transitive dependency",
-      "expected_output": "model-api/cmmn-model/target/camunda-cmmn-model-7.24.0-unibpm.1.jar",
+      "expected_output": "model-api/cmmn-model/target/camunda-cmmn-model-7.24.0-unibpm.2.jar",
       "group_id": "org.camunda.bpm.model",
       "kind": "runtime",
       "module_path": "model-api/cmmn-model",
       "packaging": "jar",
       "publication_reason": "CMMN model API used by engine",
-      "version": "7.24.0-unibpm.1"
+      "version": "7.24.0-unibpm.2"
     },
     {
       "artifact_id": "camunda-juel",
       "classifier": "-",
       "consumer_dependency_path": "Engine transitive dependency",
-      "expected_output": "juel/target/camunda-juel-7.24.0-unibpm.1.jar",
+      "expected_output": "juel/target/camunda-juel-7.24.0-unibpm.2.jar",
       "group_id": "org.camunda.bpm.juel",
       "kind": "runtime",
       "module_path": "juel",
       "packaging": "jar",
       "publication_reason": "Expression language implementation",
-      "version": "7.24.0-unibpm.1"
+      "version": "7.24.0-unibpm.2"
     },
     {
       "artifact_id": "camunda-engine-dmn",
       "classifier": "-",
       "consumer_dependency_path": "Process engine transitive dependency",
-      "expected_output": "engine-dmn/engine/target/camunda-engine-dmn-7.24.0-unibpm.1.jar",
+      "expected_output": "engine-dmn/engine/target/camunda-engine-dmn-7.24.0-unibpm.2.jar",
       "group_id": "org.camunda.bpm.dmn",
       "kind": "runtime",
       "module_path": "engine-dmn/engine",
       "packaging": "jar",
       "publication_reason": "DMN evaluation engine",
-      "version": "7.24.0-unibpm.1"
+      "version": "7.24.0-unibpm.2"
     },
     {
       "artifact_id": "camunda-dmn-model",
       "classifier": "-",
       "consumer_dependency_path": "DMN engine transitive dependency",
-      "expected_output": "model-api/dmn-model/target/camunda-dmn-model-7.24.0-unibpm.1.jar",
+      "expected_output": "model-api/dmn-model/target/camunda-dmn-model-7.24.0-unibpm.2.jar",
       "group_id": "org.camunda.bpm.model",
       "kind": "runtime",
       "module_path": "model-api/dmn-model",
       "packaging": "jar",
       "publication_reason": "DMN model API",
-      "version": "7.24.0-unibpm.1"
+      "version": "7.24.0-unibpm.2"
     },
     {
       "artifact_id": "camunda-engine-feel-api",
       "classifier": "-",
       "consumer_dependency_path": "DMN engine transitive dependency",
-      "expected_output": "engine-dmn/feel-api/target/camunda-engine-feel-api-7.24.0-unibpm.1.jar",
+      "expected_output": "engine-dmn/feel-api/target/camunda-engine-feel-api-7.24.0-unibpm.2.jar",
       "group_id": "org.camunda.bpm.dmn",
       "kind": "runtime",
       "module_path": "engine-dmn/feel-api",
       "packaging": "jar",
       "publication_reason": "FEEL integration API",
-      "version": "7.24.0-unibpm.1"
+      "version": "7.24.0-unibpm.2"
     },
     {
       "artifact_id": "camunda-engine-feel-juel",
       "classifier": "-",
       "consumer_dependency_path": "DMN engine transitive dependency",
-      "expected_output": "engine-dmn/feel-juel/target/camunda-engine-feel-juel-7.24.0-unibpm.1.jar",
+      "expected_output": "engine-dmn/feel-juel/target/camunda-engine-feel-juel-7.24.0-unibpm.2.jar",
       "group_id": "org.camunda.bpm.dmn",
       "kind": "runtime",
       "module_path": "engine-dmn/feel-juel",
       "packaging": "jar",
       "publication_reason": "JUEL FEEL implementation",
-      "version": "7.24.0-unibpm.1"
+      "version": "7.24.0-unibpm.2"
     },
     {
       "artifact_id": "camunda-engine-feel-scala",
       "classifier": "-",
       "consumer_dependency_path": "DMN engine and Spin plugin dependency path",
-      "expected_output": "engine-dmn/feel-scala/target/camunda-engine-feel-scala-7.24.0-unibpm.1.jar",
+      "expected_output": "engine-dmn/feel-scala/target/camunda-engine-feel-scala-7.24.0-unibpm.2.jar",
       "group_id": "org.camunda.bpm.dmn",
       "kind": "runtime",
       "module_path": "engine-dmn/feel-scala",
       "packaging": "jar",
       "publication_reason": "Scala FEEL implementation",
-      "version": "7.24.0-unibpm.1"
+      "version": "7.24.0-unibpm.2"
     },
     {
       "artifact_id": "camunda-commons-logging",
       "classifier": "-",
       "consumer_dependency_path": "Engine and Webapp transitive dependency",
-      "expected_output": "commons/logging/target/camunda-commons-logging-7.24.0-unibpm.1.jar",
+      "expected_output": "commons/logging/target/camunda-commons-logging-7.24.0-unibpm.2.jar",
       "group_id": "org.camunda.commons",
       "kind": "runtime",
       "module_path": "commons/logging",
       "packaging": "jar",
       "publication_reason": "Camunda logging API",
-      "version": "7.24.0-unibpm.1"
+      "version": "7.24.0-unibpm.2"
     },
     {
       "artifact_id": "camunda-commons-utils",
       "classifier": "-",
       "consumer_dependency_path": "Runtime transitive dependency",
-      "expected_output": "commons/utils/target/camunda-commons-utils-7.24.0-unibpm.1.jar",
+      "expected_output": "commons/utils/target/camunda-commons-utils-7.24.0-unibpm.2.jar",
       "group_id": "org.camunda.commons",
       "kind": "runtime",
       "module_path": "commons/utils",
       "packaging": "jar",
       "publication_reason": "Camunda shared utilities",
-      "version": "7.24.0-unibpm.1"
+      "version": "7.24.0-unibpm.2"
     },
     {
       "artifact_id": "camunda-commons-typed-values",
       "classifier": "-",
       "consumer_dependency_path": "Engine and Spin transitive dependency",
-      "expected_output": "commons/typed-values/target/camunda-commons-typed-values-7.24.0-unibpm.1.jar",
+      "expected_output": "commons/typed-values/target/camunda-commons-typed-values-7.24.0-unibpm.2.jar",
       "group_id": "org.camunda.commons",
       "kind": "runtime",
       "module_path": "commons/typed-values",
       "packaging": "jar",
       "publication_reason": "Typed value API",
-      "version": "7.24.0-unibpm.1"
+      "version": "7.24.0-unibpm.2"
     },
     {
       "artifact_id": "camunda-engine-rest-core-jakarta",
       "classifier": "-",
       "consumer_dependency_path": "starter-rest transitive dependency",
-      "expected_output": "engine-rest/engine-rest-jakarta/target/camunda-engine-rest-core-jakarta-7.24.0-unibpm.1.jar",
+      "expected_output": "engine-rest/engine-rest-jakarta/target/camunda-engine-rest-core-jakarta-7.24.0-unibpm.2.jar",
       "group_id": "org.camunda.bpm",
       "kind": "runtime",
       "module_path": "engine-rest/engine-rest-jakarta",
       "packaging": "jar",
       "publication_reason": "Jakarta REST implementation",
-      "version": "7.24.0-unibpm.1"
+      "version": "7.24.0-unibpm.2"
     },
     {
       "artifact_id": "camunda-bpm-spring-boot-starter-webapp",
       "classifier": "-",
       "consumer_dependency_path": "UniBPM application direct dependency",
-      "expected_output": "spring-boot-starter/starter-webapp/target/camunda-bpm-spring-boot-starter-webapp-7.24.0-unibpm.1.jar",
+      "expected_output": "spring-boot-starter/starter-webapp/target/camunda-bpm-spring-boot-starter-webapp-7.24.0-unibpm.2.jar",
       "group_id": "org.camunda.bpm.springboot",
       "kind": "runtime",
       "module_path": "spring-boot-starter/starter-webapp",
       "packaging": "jar",
       "publication_reason": "Spring Boot Webapp integration",
-      "version": "7.24.0-unibpm.1"
+      "version": "7.24.0-unibpm.2"
     },
     {
       "artifact_id": "camunda-bpm-spring-boot-starter-webapp-core",
       "classifier": "-",
       "consumer_dependency_path": "starter-webapp transitive dependency",
-      "expected_output": "spring-boot-starter/starter-webapp-core/target/camunda-bpm-spring-boot-starter-webapp-core-7.24.0-unibpm.1.jar",
+      "expected_output": "spring-boot-starter/starter-webapp-core/target/camunda-bpm-spring-boot-starter-webapp-core-7.24.0-unibpm.2.jar",
       "group_id": "org.camunda.bpm.springboot",
       "kind": "runtime",
       "module_path": "spring-boot-starter/starter-webapp-core",
       "packaging": "jar",
       "publication_reason": "Shared Spring Boot Webapp integration",
-      "version": "7.24.0-unibpm.1"
+      "version": "7.24.0-unibpm.2"
     },
     {
       "artifact_id": "camunda-webapp-jakarta",
@@ -238,55 +238,115 @@
       "module_path": "webapps/assembly-jakarta",
       "packaging": "jar",
       "publication_reason": "Jakarta Cockpit Admin and combined Tasklist classes/resources",
-      "version": "7.24.0-unibpm.1"
+      "version": "7.24.0-unibpm.2"
     },
     {
       "artifact_id": "camunda-webapp-webjar",
       "classifier": "-",
       "consumer_dependency_path": "starter-webapp required compile dependency; Jakarta WAR is build-only",
-      "expected_output": "distro/webjar/target/camunda-webapp-webjar-7.24.0-unibpm.1.jar",
+      "expected_output": "distro/webjar/target/camunda-webapp-webjar-7.24.0-unibpm.2.jar",
       "group_id": "org.camunda.bpm.webapp",
       "kind": "runtime",
       "module_path": "distro/webjar",
       "packaging": "jar",
       "publication_reason": "Embedded Camunda Webapp static resources",
-      "version": "7.24.0-unibpm.1"
+      "version": "7.24.0-unibpm.2"
     },
     {
       "artifact_id": "camunda-spin-dataformat-json-jackson",
       "classifier": "-",
       "consumer_dependency_path": "UniBPM application direct dependency",
-      "expected_output": "spin/dataformat-json-jackson/target/camunda-spin-dataformat-json-jackson-7.24.0-unibpm.1.jar",
+      "expected_output": "spin/dataformat-json-jackson/target/camunda-spin-dataformat-json-jackson-7.24.0-unibpm.2.jar",
       "group_id": "org.camunda.spin",
       "kind": "runtime",
       "module_path": "spin/dataformat-json-jackson",
       "packaging": "jar",
       "publication_reason": "JSON object-variable serialization",
-      "version": "7.24.0-unibpm.1"
+      "version": "7.24.0-unibpm.2"
     },
     {
       "artifact_id": "camunda-spin-core",
       "classifier": "-",
       "consumer_dependency_path": "Spin JSON transitive dependency",
-      "expected_output": "spin/core/target/camunda-spin-core-7.24.0-unibpm.1.jar",
+      "expected_output": "spin/core/target/camunda-spin-core-7.24.0-unibpm.2.jar",
       "group_id": "org.camunda.spin",
       "kind": "runtime",
       "module_path": "spin/core",
       "packaging": "jar",
       "publication_reason": "Spin serialization core",
-      "version": "7.24.0-unibpm.1"
+      "version": "7.24.0-unibpm.2"
     },
     {
       "artifact_id": "camunda-engine-plugin-spin",
       "classifier": "-",
       "consumer_dependency_path": "UniBPM application direct dependency",
-      "expected_output": "engine-plugins/spin-plugin/target/camunda-engine-plugin-spin-7.24.0-unibpm.1.jar",
+      "expected_output": "engine-plugins/spin-plugin/target/camunda-engine-plugin-spin-7.24.0-unibpm.2.jar",
       "group_id": "org.camunda.bpm",
       "kind": "runtime",
       "module_path": "engine-plugins/spin-plugin",
       "packaging": "jar",
       "publication_reason": "Registers Spin with the process engine",
-      "version": "7.24.0-unibpm.1"
+      "version": "7.24.0-unibpm.2"
+    },
+    {
+      "artifact_id": "camunda-engine-spring-7",
+      "classifier": "-",
+      "consumer_dependency_path": "Boot 4 consumer; separate classpath from Boot 3",
+      "expected_output": "engine-spring/core-7/target/camunda-engine-spring-7-7.24.0-unibpm.2.jar",
+      "group_id": "org.camunda.bpm",
+      "kind": "runtime",
+      "module_path": "engine-spring/core-7",
+      "packaging": "jar",
+      "publication_reason": "Spring Boot 4 integration",
+      "version": "7.24.0-unibpm.2"
+    },
+    {
+      "artifact_id": "camunda-bpm-spring-boot-starter-4",
+      "classifier": "-",
+      "consumer_dependency_path": "Boot 4 consumer; separate classpath from Boot 3",
+      "expected_output": "spring-boot-4-starter/starter/target/camunda-bpm-spring-boot-starter-4-7.24.0-unibpm.2.jar",
+      "group_id": "org.camunda.bpm.springboot",
+      "kind": "runtime",
+      "module_path": "spring-boot-4-starter/starter",
+      "packaging": "jar",
+      "publication_reason": "Spring Boot 4 integration",
+      "version": "7.24.0-unibpm.2"
+    },
+    {
+      "artifact_id": "camunda-bpm-spring-boot-starter-4-rest",
+      "classifier": "-",
+      "consumer_dependency_path": "Boot 4 consumer; separate classpath from Boot 3",
+      "expected_output": "spring-boot-4-starter/starter-rest/target/camunda-bpm-spring-boot-starter-4-rest-7.24.0-unibpm.2.jar",
+      "group_id": "org.camunda.bpm.springboot",
+      "kind": "runtime",
+      "module_path": "spring-boot-4-starter/starter-rest",
+      "packaging": "jar",
+      "publication_reason": "Spring Boot 4 integration",
+      "version": "7.24.0-unibpm.2"
+    },
+    {
+      "artifact_id": "camunda-bpm-spring-boot-starter-4-webapp-core",
+      "classifier": "-",
+      "consumer_dependency_path": "Boot 4 consumer; separate classpath from Boot 3",
+      "expected_output": "spring-boot-4-starter/starter-webapp-core/target/camunda-bpm-spring-boot-starter-4-webapp-core-7.24.0-unibpm.2.jar",
+      "group_id": "org.camunda.bpm.springboot",
+      "kind": "runtime",
+      "module_path": "spring-boot-4-starter/starter-webapp-core",
+      "packaging": "jar",
+      "publication_reason": "Spring Boot 4 integration",
+      "version": "7.24.0-unibpm.2"
+    },
+    {
+      "artifact_id": "camunda-bpm-spring-boot-starter-4-webapp",
+      "classifier": "-",
+      "consumer_dependency_path": "Boot 4 consumer; separate classpath from Boot 3",
+      "expected_output": "spring-boot-4-starter/starter-webapp/target/camunda-bpm-spring-boot-starter-4-webapp-7.24.0-unibpm.2.jar",
+      "group_id": "org.camunda.bpm.springboot",
+      "kind": "runtime",
+      "module_path": "spring-boot-4-starter/starter-webapp",
+      "packaging": "jar",
+      "publication_reason": "Spring Boot 4 integration",
+      "version": "7.24.0-unibpm.2"
     },
     {
       "artifact_id": "camunda-root",
@@ -298,7 +358,7 @@
       "module_path": ".",
       "packaging": "pom",
       "publication_reason": "Root of approved parent chains",
-      "version": "7.24.0-unibpm.1"
+      "version": "7.24.0-unibpm.2"
     },
     {
       "artifact_id": "camunda-parent",
@@ -310,7 +370,7 @@
       "module_path": "parent",
       "packaging": "pom",
       "publication_reason": "Shared build and dependency management",
-      "version": "7.24.0-unibpm.1"
+      "version": "7.24.0-unibpm.2"
     },
     {
       "artifact_id": "camunda-database-settings",
@@ -322,7 +382,7 @@
       "module_path": "database",
       "packaging": "pom",
       "publication_reason": "Database profile settings inherited by runtime modules",
-      "version": "7.24.0-unibpm.1"
+      "version": "7.24.0-unibpm.2"
     },
     {
       "artifact_id": "camunda-model-apis",
@@ -334,7 +394,7 @@
       "module_path": "model-api",
       "packaging": "pom",
       "publication_reason": "Model API parent",
-      "version": "7.24.0-unibpm.1"
+      "version": "7.24.0-unibpm.2"
     },
     {
       "artifact_id": "camunda-commons-root",
@@ -346,7 +406,7 @@
       "module_path": "commons",
       "packaging": "pom",
       "publication_reason": "Commons parent",
-      "version": "7.24.0-unibpm.1"
+      "version": "7.24.0-unibpm.2"
     },
     {
       "artifact_id": "camunda-engine-dmn-root",
@@ -358,7 +418,7 @@
       "module_path": "engine-dmn",
       "packaging": "pom",
       "publication_reason": "DMN parent",
-      "version": "7.24.0-unibpm.1"
+      "version": "7.24.0-unibpm.2"
     },
     {
       "artifact_id": "camunda-engine-plugins",
@@ -370,7 +430,7 @@
       "module_path": "engine-plugins",
       "packaging": "pom",
       "publication_reason": "Engine plugin parent",
-      "version": "7.24.0-unibpm.1"
+      "version": "7.24.0-unibpm.2"
     },
     {
       "artifact_id": "camunda-engine-rest-root",
@@ -382,7 +442,7 @@
       "module_path": "engine-rest",
       "packaging": "pom",
       "publication_reason": "REST parent",
-      "version": "7.24.0-unibpm.1"
+      "version": "7.24.0-unibpm.2"
     },
     {
       "artifact_id": "camunda-spin-root",
@@ -394,7 +454,7 @@
       "module_path": "spin",
       "packaging": "pom",
       "publication_reason": "Spin parent",
-      "version": "7.24.0-unibpm.1"
+      "version": "7.24.0-unibpm.2"
     },
     {
       "artifact_id": "camunda-bpm-spring-boot-starter-root",
@@ -406,7 +466,7 @@
       "module_path": "spring-boot-starter",
       "packaging": "pom",
       "publication_reason": "Spring Boot starter parent",
-      "version": "7.24.0-unibpm.1"
+      "version": "7.24.0-unibpm.2"
     },
     {
       "artifact_id": "camunda-webapp-root",
@@ -418,7 +478,7 @@
       "module_path": "webapps",
       "packaging": "pom",
       "publication_reason": "Jakarta Webapp parent and classes attachment configuration",
-      "version": "7.24.0-unibpm.1"
+      "version": "7.24.0-unibpm.2"
     },
     {
       "artifact_id": "camunda-bom-root",
@@ -430,7 +490,7 @@
       "module_path": "bom",
       "packaging": "pom",
       "publication_reason": "BOM parent",
-      "version": "7.24.0-unibpm.1"
+      "version": "7.24.0-unibpm.2"
     },
     {
       "artifact_id": "camunda-bom",
@@ -442,13 +502,25 @@
       "module_path": "bom/camunda-bom",
       "packaging": "pom",
       "publication_reason": "Consumer-facing supported dependency management",
-      "version": "7.24.0-unibpm.1"
+      "version": "7.24.0-unibpm.2"
+    },
+    {
+      "artifact_id": "camunda-bpm-spring-boot-4-starter-root",
+      "classifier": "-",
+      "consumer_dependency_path": "Parent of Boot 4 starters",
+      "expected_output": "spring-boot-4-starter/pom.xml",
+      "group_id": "org.camunda.bpm.springboot.project",
+      "kind": "supporting-pom",
+      "module_path": "spring-boot-4-starter",
+      "packaging": "pom",
+      "publication_reason": "Spring Boot 4 dependency management",
+      "version": "7.24.0-unibpm.2"
     }
   ],
-  "forkVersion": "7.24.0-unibpm.1",
+  "forkVersion": "7.24.0-unibpm.2",
   "publicationExecuted": false,
-  "runtimeArtifactCount": 24,
+  "runtimeArtifactCount": 29,
   "schemaVersion": 1,
-  "supportingPomArtifactCount": 13,
-  "totalArtifactCount": 37
+  "supportingPomArtifactCount": 14,
+  "totalArtifactCount": 43
 }

@@ -1,0 +1,9 @@
+<?xml version="1.0"?>
+<!DOCTYPE suppressions PUBLIC
+  "-//Checkstyle//DTD SuppressionFilter Configuration 1.2//EN"
+  "https://checkstyle.org/dtds/suppressions_1_2.dtd">
+<suppressions>
+  <!-- Preserve upstream class names and Maven Failsafe's *IT convention. -->
+  <suppress checks="AbbreviationAsWordInName" files="[/\\]src[/\\]test[/\\]java[/\\].*IT\.java$"
+            message=".*name '[A-Za-z0-9]+IT'.*" />
+</suppressions>

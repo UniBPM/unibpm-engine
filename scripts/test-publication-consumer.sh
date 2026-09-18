@@ -7,7 +7,7 @@ cd "$repo_root"
 ./scripts/verify-build-toolchain.sh
 ./scripts/verify-publication-manifest.sh
 
-fork_version="7.24.0-unibpm.1"
+fork_version="7.24.0-unibpm.2"
 allowlist="ci/maven-publication-allowlist.txt"
 audit_root="$(mktemp -d "${TMPDIR:-/tmp}/unibpm-publication-consumer.XXXXXX")"
 staging_repo="$audit_root/repository"
@@ -72,8 +72,8 @@ for directory in repository.rglob(version):
     if directory.is_dir():
         parts = directory.relative_to(repository).parts
         actual.add((".".join(parts[:-2]), parts[-2]))
-if len(rows) != 37 or len(expected) != 37:
-    raise SystemExit(f"expected 37 unique allowlist coordinates, got rows={len(rows)} unique={len(expected)}")
+if len(rows) != 43 or len(expected) != 43:
+    raise SystemExit(f"expected 43 unique allowlist coordinates, got rows={len(rows)} unique={len(expected)}")
 if actual != expected:
     raise SystemExit(f"staging coordinate mismatch: missing={sorted(expected-actual)} extra={sorted(actual-expected)}")
 if any(path.suffix == ".war" for path in repository.rglob("*.war")):
@@ -82,23 +82,58 @@ webjar = repository / "org/camunda/bpm/webapp/camunda-webapp-webjar" / version /
 classes = repository / "org/camunda/bpm/webapp/camunda-webapp-jakarta" / version / f"camunda-webapp-jakarta-{version}-classes.jar"
 if not webjar.is_file() or not classes.is_file():
     raise SystemExit("required Webjar or Jakarta classes classifier is missing from staging")
-print("PASS: local staging contains exactly 37 allowlisted coordinates and no WAR")
+print("PASS: local staging contains exactly 43 allowlisted coordinates and no WAR")
 PY
 
+for boot_major in 3 4; do
+consumer_dir="$audit_root/consumer-$boot_major"
+fresh_m2="$audit_root/consumer-m2-$boot_major"
+tree_file="$audit_root/dependency-tree-$boot_major.txt"
+mkdir -p "$consumer_dir" "$fresh_m2"
 consumer_pom="$consumer_dir/pom.xml"
-python3 - "$consumer_pom" "$repository_url" "$fork_version" <<'PY'
+python3 - "$consumer_pom" "$repository_url" "$fork_version" "$boot_major" <<'PY'
 from pathlib import Path
 import sys
+import xml.etree.ElementTree as ET
 
 path, repository_url, version = Path(sys.argv[1]), sys.argv[2], sys.argv[3]
+boot_major = sys.argv[4]
+boot_version = "4.0.8" if boot_major == "4" else "3.5.5"
+starter_suffix = "-4" if boot_major == "4" else ""
+tomcat_management = ""
+if boot_major == "4":
+    ns = {"m": "http://maven.apache.org/POM/4.0.0"}
+    starter = ET.parse("spring-boot-4-starter/pom.xml").getroot()
+    tomcat_version = starter.findtext("m:properties/m:version.tomcat-boot4", namespaces=ns)
+    for dependency in starter.findall("m:dependencyManagement/m:dependencies/m:dependency", ns):
+        group = dependency.findtext("m:groupId", namespaces=ns)
+        if group not in {"org.apache.tomcat", "org.apache.tomcat.embed"}:
+            continue
+        artifact = dependency.findtext("m:artifactId", namespaces=ns)
+        tomcat_management += f'''      <dependency>
+        <groupId>{group}</groupId>
+        <artifactId>{artifact}</artifactId>
+        <version>{tomcat_version}</version>
+      </dependency>
+'''
 path.write_text(f'''<?xml version="1.0" encoding="UTF-8"?>
 <project xmlns="http://maven.apache.org/POM/4.0.0"
          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
   <modelVersion>4.0.0</modelVersion>
   <groupId>audit.consumer</groupId>
-  <artifactId>unibpm-publication-consumer-smoke</artifactId>
+  <artifactId>unibpm-publication-consumer-smoke-{boot_major}</artifactId>
   <version>1.0.0</version>
+  <licenses>
+    <license>
+      <name>Apache License, Version 2.0</name>
+      <url>https://www.apache.org/licenses/LICENSE-2.0.txt</url>
+    </license>
+  </licenses>
+  <properties>
+    <maven.compiler.release>17</maven.compiler.release>
+    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+  </properties>
   <repositories>
     <repository>
       <id>unibpm-local-publication-audit</id>
@@ -109,6 +144,14 @@ path.write_text(f'''<?xml version="1.0" encoding="UTF-8"?>
   </repositories>
   <dependencyManagement>
     <dependencies>
+{tomcat_management}\
+      <dependency>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-dependencies</artifactId>
+        <version>{boot_version}</version>
+        <type>pom</type>
+        <scope>import</scope>
+      </dependency>
       <dependency>
         <groupId>org.camunda.bpm</groupId>
         <artifactId>camunda-bom</artifactId>
@@ -121,11 +164,11 @@ path.write_text(f'''<?xml version="1.0" encoding="UTF-8"?>
   <dependencies>
     <dependency>
       <groupId>org.camunda.bpm.springboot</groupId>
-      <artifactId>camunda-bpm-spring-boot-starter-rest</artifactId>
+      <artifactId>camunda-bpm-spring-boot-starter{starter_suffix}-rest</artifactId>
     </dependency>
     <dependency>
       <groupId>org.camunda.bpm.springboot</groupId>
-      <artifactId>camunda-bpm-spring-boot-starter-webapp</artifactId>
+      <artifactId>camunda-bpm-spring-boot-starter{starter_suffix}-webapp</artifactId>
     </dependency>
     <dependency>
       <groupId>org.camunda.spin</groupId>
@@ -139,10 +182,52 @@ path.write_text(f'''<?xml version="1.0" encoding="UTF-8"?>
       <groupId>org.camunda.bpm.model</groupId>
       <artifactId>camunda-bpmn-model</artifactId>
     </dependency>
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-jdbc</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-actuator</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>com.h2database</groupId>
+      <artifactId>h2</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>junit</groupId>
+      <artifactId>junit</artifactId>
+      <scope>test</scope>
+    </dependency>
   </dependencies>
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-compiler-plugin</artifactId>
+        <version>3.14.1</version>
+      </plugin>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-surefire-plugin</artifactId>
+        <version>3.5.6</version>
+        <configuration>
+          <failIfNoTests>true</failIfNoTests>
+          <systemPropertyVariables>
+            <verification.boot.major>{boot_major}</verification.boot.major>
+          </systemPropertyVariables>
+        </configuration>
+      </plugin>
+    </plugins>
+  </build>
 </project>
 ''', encoding="utf-8")
 PY
+
+mkdir -p "$consumer_dir/src/test/java/org/unibpm/verification"
+cp spring-boot-4-starter/starter-webapp/src/test/java/org/unibpm/verification/BootRuntimeSmokeTest.java \
+  "$consumer_dir/src/test/java/org/unibpm/verification/"
 
 consumer_settings="$consumer_dir/settings.xml"
 python3 - "$consumer_settings" "$repository_url" <<'PY'
@@ -184,9 +269,12 @@ consumer_maven=(
 "${consumer_maven[@]}" dependency:tree -Dverbose -DoutputFile="$tree_file"
 "${consumer_maven[@]}" dependency:go-offline
 "${consumer_maven[@]}" test
+mkdir -p "build/reports/publication-consumer-$boot_major"
+cp "$consumer_dir"/target/surefire-reports/TEST-*.xml "build/reports/publication-consumer-$boot_major/"
+cp "$tree_file" "build/reports/publication-consumer-$boot_major/dependency-tree.txt"
 
 if [[ "${UNIBPM_GENERATE_SBOM:-false}" == "true" ]]; then
-  sbom_name="unibpm-release-sbom"
+  sbom_name="unibpm-release-sbom-boot$boot_major"
   sbom_log="$audit_root/cyclonedx.log"
   set +e
   "${consumer_maven[@]}" \
@@ -209,24 +297,32 @@ if [[ "${UNIBPM_GENERATE_SBOM:-false}" == "true" ]]; then
     exit 1
   fi
   sbom_source="$consumer_dir/target/$sbom_name.json"
-  sbom_destination="build/reports/unibpm-release-sbom.cdx.json"
+  sbom_destination="build/reports/unibpm-release-sbom-boot$boot_major.cdx.json"
   [[ -s "$sbom_source" ]] || { echo "ERROR: CycloneDX JSON SBOM output is missing" >&2; exit 1; }
   cp "$sbom_source" "$sbom_destination"
-  python3 scripts/ci/verify_release_sbom.py "$sbom_destination"
+
 fi
 
-python3 - "$tree_file" "$fork_version" <<'PY'
+python3 - "$tree_file" "$fork_version" "$boot_major" <<'PY'
 from pathlib import Path
 import re
 import sys
 
 tree = Path(sys.argv[1]).read_text(encoding="utf-8")
 version = sys.argv[2]
+boot_major = sys.argv[3]
+sys.path.insert(0, str(Path("scripts/lib").resolve()))
+from fork_release import verify_consumer_tomcat
+try:
+    verify_consumer_tomcat(tree, boot_major)
+except ValueError as error:
+    raise SystemExit(str(error)) from error
+spring_major = "7" if boot_major == "4" else "6"
 required = [
     f"org.camunda.bpm.webapp:camunda-webapp-webjar:jar:{version}",
     f"org.camunda.bpm.webapp:camunda-webapp-jakarta:jar:classes:{version}",
     f"org.camunda.bpm:camunda-engine-rest-core-jakarta:jar:{version}",
-    f"org.camunda.bpm:camunda-engine-spring-6:jar:{version}",
+    f"org.camunda.bpm:camunda-engine-spring-{spring_major}:jar:{version}",
     f"org.camunda.spin:camunda-spin-dataformat-json-jackson:jar:{version}",
 ]
 missing = [coordinate for coordinate in required if coordinate not in tree]
@@ -234,6 +330,11 @@ if missing:
     raise SystemExit(f"required consumer dependency paths are missing: {missing}")
 
 for raw in tree.splitlines():
+    if "omitted for" in raw:
+        continue
+    spring = re.search(r"org.springframework:spring-[^:]+:jar:([^:]+):", raw)
+    if spring and not spring.group(1).startswith(spring_major + "."):
+        raise SystemExit(f"mixed Spring Framework versions: {raw}")
     marker = raw.find("org.camunda.")
     if marker < 0:
         continue
@@ -259,11 +360,59 @@ for raw in tree.splitlines():
 print("PASS: fresh consumer resolved the required fork surface at one fork version with no excluded module")
 PY
 
+# Resolve the minimal starter separately so optional web/JPA/Actuator/Spin APIs
+# cannot hide missing-class or JDBC autoconfiguration failures.
+core_consumer_dir="$audit_root/core-consumer-$boot_major"
+mkdir -p "$core_consumer_dir/src/test/java/org/unibpm/verification"
+cp spring-boot-4-starter/starter-webapp/src/test/java/org/unibpm/verification/CoreRuntimeSmokeTest.java \
+  "$core_consumer_dir/src/test/java/org/unibpm/verification/"
+python3 - "$consumer_pom" "$core_consumer_dir/pom.xml" "$boot_major" <<'PYCORE'
+from pathlib import Path
+import sys
+import xml.etree.ElementTree as ET
+
+ns = "http://maven.apache.org/POM/4.0.0"
+ET.register_namespace("", ns)
+q = lambda name: "{" + ns + "}" + name
+root = ET.parse(sys.argv[1]).getroot()
+root.find(q("artifactId")).text += "-core"
+dependencies = root.find(q("dependencies"))
+dependencies.clear()
+major = sys.argv[3]
+entries = [("org.camunda.bpm.springboot", "camunda-bpm-spring-boot-starter" + ("-4" if major == "4" else ""), None),
+           ("com.h2database", "h2", "test"), ("junit", "junit", "test")]
+# Boot 3's existing contract leaves JDBC starter selection to the application.
+if major == "3":
+    entries.append(("org.springframework.boot", "spring-boot-starter-jdbc", None))
+for group, artifact, scope in entries:
+    dep = ET.SubElement(dependencies, q("dependency"))
+    ET.SubElement(dep, q("groupId")).text = group
+    ET.SubElement(dep, q("artifactId")).text = artifact
+    if scope:
+        ET.SubElement(dep, q("scope")).text = scope
+ET.indent(root, space="  ")
+ET.ElementTree(root).write(sys.argv[2], encoding="utf-8", xml_declaration=True)
+PYCORE
+./mvnw --batch-mode --no-transfer-progress --settings "$consumer_settings" \
+  -f "$core_consumer_dir/pom.xml" -Dmaven.repo.local="$fresh_m2" \
+  test -Dverification.core.only=true
+cp "$core_consumer_dir"/target/surefire-reports/TEST-*.xml "build/reports/publication-consumer-$boot_major/"
+
+done
+
+if [[ "${UNIBPM_GENERATE_SBOM:-false}" == "true" ]]; then
+  python3 scripts/ci/merge_release_sboms.py \
+    build/reports/unibpm-release-sbom-boot3.cdx.json \
+    build/reports/unibpm-release-sbom-boot4.cdx.json \
+    build/reports/unibpm-release-sbom.cdx.json
+  python3 scripts/ci/verify_release_sbom.py build/reports/unibpm-release-sbom.cdx.json
+fi
+
 cat > build/reports/publication-consumer-smoke.txt <<'EOF'
 UniBPM publication consumer smoke test
 Result: SUCCESS
-Fork version: 7.24.0-unibpm.1
-Staged publication coordinates: 37
+Fork version: 7.24.0-unibpm.2
+Staged publication coordinates: 43
 Fresh Maven dependency cache: YES
 dependency:tree: SUCCESS
 dependency:go-offline: SUCCESS
@@ -271,7 +420,10 @@ test: SUCCESS
 Webjar resolved: YES
 Jakarta Webapp classes classifier resolved: YES
 Jakarta REST resolved: YES
-Spring 6 resolved: YES
+Boot 3 / Spring 6 and Boot 4 / Spring 7 verified separately: YES
+Tomcat versions: Boot 3 = 10.1.44; Boot 4 = 11.0.25
+Engine, Spin JSON, rollback, REQUIRES_NEW, jobs, REST, health and Webapp login: SUCCESS
+Core starter without web, JPA, Actuator or Spin: SUCCESS
 Spin JSON resolved: YES
 Excluded fork modules resolved: NO
 Fork-owned 7.24.0 runtime artifacts resolved: NO

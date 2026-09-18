@@ -1,0 +1,84 @@
+# ADR: separate Spring Boot 4 integration
+
+Status: accepted for implementation on 2026-09-18.
+Target fork release: `7.24.0-unibpm.2`.
+
+## Context
+
+UniBPM needs Spring Boot 4 for its embedded engine application. The existing
+Boot 3 users must remain supported. The upstream baseline and the engine's
+database, REST and serialization contracts remain Camunda 7.24.0.
+
+This decision extends ADR-8037-MODULE-SCOPE for the second fork release. Its
+source retention, immutable upstream baseline, publication controls and
+excluded integrations remain in force.
+
+## Decision
+
+Add `camunda-engine-spring-7` and four separate starters:
+`camunda-bpm-spring-boot-starter-4`, `…-4-rest`, `…-4-webapp-core`, `…-4-webapp`.
+Their parent is `camunda-bpm-spring-boot-4-starter-root`.
+The resulting publication is exactly 29 runtime artifacts and 14 supporting
+POMs. The Boot 4 test helper is build-only. No Run, security starter, External
+Task client, Connect, CDI, XML Spin or application-server distribution is added.
+
+Boot 4 uses 4.0.8 dependency management, including Framework 7.0.9 and Jackson
+2 compatibility through `spring-boot-jackson2`. Jakarta EE 11 supplies APIs
+not managed by Boot. Boot 3 keeps its existing 3.5.5 / Framework 6.2.10 baseline.
+Consumers select exactly one starter line and import the matching Spring Boot
+BOM before the UniBPM BOM. Both lines continue to expose `org.camunda.*` APIs.
+
+Until the chosen Boot BOM includes the security fixes in Tomcat 11.0.25,
+the Boot 4 starter parent explicitly manages all seven Boot-managed Tomcat
+coordinates at that version. Applications importing Boot's BOM must apply
+the same explicit overrides from the [consumer guide](SPRING-BOOT-4-MIGRATION.md);
+transitive starter dependency management cannot override an application's BOM.
+The shared fork BOM and Boot 3 dependency management remain unchanged.
+Publication consumers verify resolved Tomcat versions for both lines.
+
+Spring 7 reuses the existing Spring engine source with the existing Jakarta
+transformer. Boot 4 reuses shared starter production/test source, excluding
+the explicitly maintained overrides for relocated APIs. The public CIB seven
+[PR #287](https://github.com/cibseven/cibseven/pull/287) and release v2.2.0
+informed this structure. New overrides are derived from this fork's own
+Camunda source; the CIB frontend and Enterprise implementation are not imported.
+Original source license headers are retained.
+
+The old-module third-party version check remains unchanged. The only added
+parent version property is the pinned Boot 4 version; new-module dependency
+declarations must exactly match `ci/spring-boot-4-dependencies.json`. Changes
+to that file require review alongside the corresponding POM changes. This
+policy governs explicit declarations; dependency trees and runtime tests
+verify the effective classpath supplied by the imported BOMs.
+
+New fork-owned modules participate in the same parent/dependency publication
+closure checks as legacy modules. The package compatibility gate preserves
+all baseline packages and checks new overrides against their original source.
+SQL resources, BPMN/DMN namespaces and REST contracts remain unchanged.
+
+## Verification and release
+
+The verification reactor includes both starter lines. Boot 4 runs existing
+unit and integration tests, with adaptations for moved Boot APIs, test HTTP
+client configuration, error properties and JSON field order.
+
+Publication verification stages only the 43 allowlisted coordinates and uses
+separate empty Maven caches for Boot 3 and Boot 4 applications. Both execute
+the same application test: engine startup, Spin JSON persistence, transaction
+rollback and REQUIRES_NEW, async job execution, task history, REST, health,
+Webapp HTML and authenticated login. A missing test fails the build. Separate minimal consumers check startup
+without web, JPA, Actuator or Spin classes.
+
+The release SBOM is the union of separately resolved deployment variants;
+it is not the classpath of one application. Dependency scanning therefore sees
+both Framework lines and their dependencies. The component identities and
+dependency references are checked during the merge.
+
+The PostgreSQL 16 CI job retains the engine persistence suite and additionally
+executes the Boot 4 application test against its ephemeral database. The
+application's actual security extensions, deployment environment and Jib image
+remain consumer-repository acceptance work.
+
+Release version 1 must not be overwritten. Publishing version 2 remains a
+manual protected-development action. This implementation does not publish
+artifacts, create a release tag or change production deployments.

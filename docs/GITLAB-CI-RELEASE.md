@@ -1,8 +1,8 @@
 # GitLab CI and protected release runbook
 
 This runbook applies to the `reunico/unibpm-engine` fork release prepared by
-task 8037. The pipeline verifies the accepted 24-runtime-artifact, 13-supporting-
-POM, 37-coordinate Maven surface. It does not broaden that surface or turn the
+task 8037. The pipeline verifies the accepted 29-runtime-artifact, 14-supporting-
+POM, 43-coordinate Maven surface. It does not broaden that surface or turn the
 retained upstream modules into supported UniBPM products.
 
 ## Pipeline behavior
@@ -37,7 +37,7 @@ It is never started automatically on a `development` commit.
 An exact tag matching `^7\.24\.0-unibpm\.[0-9]+$` runs the same read-only
 verification set. Tag pipelines contain neither Maven policy nor Maven
 publication jobs and therefore cannot overwrite the artifacts published before
-consumer migration. The final `7.24.0-unibpm.1` tag is created later, after dev
+consumer migration. The final `7.24.0-unibpm.2` tag is created later, after dev
 and stage verification, on the exact commit recorded by the publication
 receipt.
 
@@ -82,8 +82,8 @@ every digest before restoring it.
 `fork:fresh-consumer` then uses temporary staging, bootstrap, and consumer Maven
 repositories created by `scripts/test-publication-consumer.sh`. Its cache is
 disabled, so the shared runner cache cannot provide any fork artifact. The
-temporary consumer verifies all 37 publication coordinates, the complete
-24-coordinate runtime graph, the Webjar-to-Jakarta-classes path, and the absence
+temporary consumer verifies all 43 publication coordinates, the complete
+29-coordinate runtime inventory across separate Boot 3 and Boot 4 applications, the Webjar-to-Jakarta-classes path, and the absence
 of excluded fork modules or upstream fork versions.
 
 ## PostgreSQL 16 gate
@@ -104,8 +104,8 @@ service is not such a claim.
 ## SBOM and dependency-scan scope
 
 `fork:sbom` generates CycloneDX 1.6 JSON with the CycloneDX Maven plugin from
-the isolated accepted consumer graph. It validates that all 24 supported fork
-runtime coordinates are present at `7.24.0-unibpm.1`, the Jakarta Webapp entry
+the separately resolved Boot 3 and Boot 4 consumer graphs. Their merged SBOM is a release inventory, not one application classpath. It validates that all 29 supported fork
+runtime coordinates are present at `7.24.0-unibpm.2`, the Jakarta Webapp entry
 is the `classes` classifier, and no extra or forbidden fork module appears.
 The SBOM and its SHA-256 are retained as job artifacts and are not uploaded.
 The same job requires every component to have license metadata and requires the
@@ -114,7 +114,7 @@ new, prohibited, or stale-approved labels fail closed and the compliance report
 is retained with the SBOM.
 
 This artifact is the **FORK PUBLICATION DEPENDENCY-EXPOSURE SBOM**. It describes
-the synthetic consumer, all 24 supported runtime fork artifacts, and their
+the synthetic consumers, all 29 supported runtime fork artifacts, and their
 direct/transitive Maven dependency closure without test scope or the Maven
 plugin graph. Retained source modules such as WildFly, Java EE, Quarkus,
 Camunda Run, and QA utilities are not presented as the supported UniBPM product
@@ -244,7 +244,7 @@ checksum, and the Docker scope decision. A manually executed publication job
 also retains normalized publication checksums, the append-only progress report,
 and JSON/text publication receipts. The receipt records the exact fork version,
 source commit/ref, pipeline, repository URL, publication-manifest SHA-256,
-37-coordinate count, and publication time. It contains no credentials and must
+43-coordinate count, and publication time. It contains no credentials and must
 be preserved for the later GitLab Release. Credentials, settings files, private
 keys, and environment dumps are never archived.
 
@@ -255,10 +255,10 @@ Before step 1, merge only after the MR pipeline/review succeeds; protect
 read-only `GITLAB_API_TOKEN`; and require the protected `development` pipeline,
 including `fork:dependency-scan`, to pass.
 
-1. Manually publish the 37 Maven artifacts from the protected `development`
+1. Manually publish the 43 Maven artifacts from the protected `development`
    commit.
 2. Preserve the publication receipt and its exact source SHA.
-3. Switch the separate UniBPM consumer BOM/version to `7.24.0-unibpm.1`.
+3. Switch the separate UniBPM consumer BOM/version to `7.24.0-unibpm.2`.
 4. Verify the consumer dependency tree.
 5. Build the consumer.
 6. Verify PostgreSQL 16 and Camunda schema invariance.
@@ -266,7 +266,7 @@ including `fork:dependency-scan`, to pass.
 8. Update the existing Compose/Helm deployment definitions.
 9. Deploy and smoke-test dev.
 10. Deploy and smoke-test stage.
-11. Create final tag `7.24.0-unibpm.1` on the exact published fork commit.
+11. Create final tag `7.24.0-unibpm.2` on the exact published fork commit.
 12. Prepare the GitLab Release and attach/preserve the release evidence.
 
 Steps 3-12 are not performed by this change. In particular, consumer migration,
