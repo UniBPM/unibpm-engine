@@ -2,10 +2,10 @@
 
 ## Supported runtime artifacts
 
-The authoritative ordered list is the 24 `runtime` entries in `ci/maven-publication-allowlist.txt`. It covers:
+The authoritative ordered list is the 29 `runtime` entries in `ci/maven-publication-allowlist.txt`. It covers:
 
-- Spring Boot core, REST, and Webapp starters;
-- Spring Framework 6 engine integration and the process engine;
+- Spring Boot 3 and Boot 4 core, REST, and Webapp starters;
+- Spring Framework 6 and 7 engine integration and the process engine;
 - BPMN, CMMN, DMN, and XML model APIs;
 - JUEL, DMN, JUEL FEEL, and Scala FEEL;
 - Commons logging, utilities, and typed values;
@@ -15,7 +15,7 @@ The authoritative ordered list is the 24 `runtime` entries in `ci/maven-publicat
 
 ## Supporting POMs
 
-Thirteen parent/BOM POMs are published solely to make the runtime artifacts and supported BOM resolvable: `camunda-root`, `camunda-parent`, `camunda-database-settings`, `camunda-model-apis`, `camunda-commons-root`, `camunda-engine-dmn-root`, `camunda-engine-plugins`, `camunda-engine-rest-root`, `camunda-spin-root`, `camunda-bpm-spring-boot-starter-root`, `camunda-webapp-root`, `camunda-bom-root`, and `camunda-bom`.
+Fourteen parent/BOM POMs are published solely to make the runtime artifacts and supported BOM resolvable: `camunda-root`, `camunda-parent`, `camunda-database-settings`, `camunda-model-apis`, `camunda-commons-root`, `camunda-engine-dmn-root`, `camunda-engine-plugins`, `camunda-engine-rest-root`, `camunda-spin-root`, `camunda-bpm-spring-boot-starter-root`, `camunda-webapp-root`, `camunda-bom-root`, `camunda-bom`, and `camunda-bpm-spring-boot-4-starter-root`.
 
 ## Kept in source, not published
 
@@ -25,4 +25,4 @@ No module or source directory is removed for the first fork release. `scripts/co
 
 ## Verification roots
 
-The supported build starts from the six selectors in `ci/maven-verify-roots.txt` and runs `clean verify` with Java 17, the Maven 3.8.8 Wrapper, tests enabled, and the `Europe/Berlin` timezone. Maven may expand the reactor through `-am`; publication remains independently allowlisted.
+The supported build starts from the eight selectors in `ci/maven-verify-roots.txt` and runs `clean verify` with Java 17, the Maven 3.8.8 Wrapper, tests enabled, and the `Europe/Berlin` timezone. Maven may expand the reactor through `-am`; publication remains independently allowlisted.

@@ -6,7 +6,7 @@ set +x
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$repo_root"
 
-fork_version="7.24.0-unibpm.1"
+fork_version="7.24.0-unibpm.2"
 release_branch="${CI_COMMIT_BRANCH:-}"
 release_tag="${CI_COMMIT_TAG:-}"
 protected_ref="${CI_COMMIT_REF_PROTECTED:-false}"
@@ -171,6 +171,7 @@ publication_order=(
   'org.camunda.bpm:camunda-engine-rest-root:pom:-'
   'org.camunda.spin:camunda-spin-root:pom:-'
   'org.camunda.bpm.springboot.project:camunda-bpm-spring-boot-starter-root:pom:-'
+  'org.camunda.bpm.springboot.project:camunda-bpm-spring-boot-4-starter-root:pom:-'
   'org.camunda.bpm.webapp:camunda-webapp-root:pom:-'
   'org.camunda.bpm:camunda-bom-root:pom:-'
   'org.camunda.bpm.model:camunda-xml-model:jar:-'
@@ -197,11 +198,16 @@ publication_order=(
   'org.camunda.bpm.springboot:camunda-bpm-spring-boot-starter-rest:jar:-'
   'org.camunda.bpm.springboot:camunda-bpm-spring-boot-starter-webapp-core:jar:-'
   'org.camunda.bpm.springboot:camunda-bpm-spring-boot-starter-webapp:jar:-'
+  'org.camunda.bpm:camunda-engine-spring-7:jar:-'
+  'org.camunda.bpm.springboot:camunda-bpm-spring-boot-starter-4:jar:-'
+  'org.camunda.bpm.springboot:camunda-bpm-spring-boot-starter-4-rest:jar:-'
+  'org.camunda.bpm.springboot:camunda-bpm-spring-boot-starter-4-webapp-core:jar:-'
+  'org.camunda.bpm.springboot:camunda-bpm-spring-boot-starter-4-webapp:jar:-'
   'org.camunda.bpm:camunda-bom:pom:-'
 )
 
-if [[ "${#publication_order[@]}" -ne 37 ]]; then
-  echo "ERROR: publication order must contain exactly 37 entries" >&2
+if [[ "${#publication_order[@]}" -ne 43 ]]; then
+  echo "ERROR: publication order must contain exactly 43 entries" >&2
   exit 1
 fi
 
@@ -255,7 +261,7 @@ elif [[ "$(head -n 1 "$progress_report")" != "$progress_header" ]]; then
   echo "ERROR: existing publication progress report has an unexpected format" >&2
   exit 1
 fi
-progress "RUN_STARTED" "-" "LOCAL_VALIDATED" "37 coordinates built, checksummed, and consumer-tested"
+progress "RUN_STARTED" "-" "LOCAL_VALIDATED" "43 coordinates built, checksummed, and consumer-tested"
 
 # Preflight every primary file and POM before uploading any coordinate.
 states=()
@@ -314,7 +320,7 @@ case "$policy_result" in
     ;;
 esac
 printf '%s\n' "$policy_result"
-progress "POLICY_VERIFIED" "-" "$policy_mode" "GitLab server rejects duplicates for all 37 release packages"
+progress "POLICY_VERIFIED" "-" "$policy_mode" "GitLab server rejects duplicates for all 43 release packages"
 
 # Create credentials only after every local and server-side release gate has
 # passed. The file references GitLab's ephemeral CI_JOB_TOKEN environment
@@ -370,8 +376,8 @@ python3 scripts/ci/write_maven_publication_receipt.py \
   --git-ref "$release_branch" \
   --pipeline-id "$ci_pipeline_id" \
   --pipeline-url "$ci_pipeline_url" \
-  --coordinate-count 37 \
+  --coordinate-count 43 \
   --json-output build/reports/maven-publication-receipt.json \
   --text-output build/reports/maven-publication-receipt.txt
-progress "RUN_COMPLETED" "-" "SUCCESS" "all 37 coordinates are remotely identical and receipt is written"
-echo "Published or safely resumed and verified exactly 37 allowlisted Maven coordinates for $fork_version"
+progress "RUN_COMPLETED" "-" "SUCCESS" "all 43 coordinates are remotely identical and receipt is written"
+echo "Published or safely resumed and verified exactly 43 allowlisted Maven coordinates for $fork_version"

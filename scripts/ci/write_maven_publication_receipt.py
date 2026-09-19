@@ -45,7 +45,7 @@ def parse_args() -> argparse.Namespace:
 
 def main() -> int:
     arguments = parse_args()
-    if arguments.fork_version != "7.24.0-unibpm.1":
+    if arguments.fork_version != "7.24.0-unibpm.2":
         raise SystemExit("ERROR: receipt fork version is not the approved first release version")
     if not re.fullmatch(r"[0-9a-f]{40}", arguments.git_commit_sha):
         raise SystemExit("ERROR: receipt Git commit SHA is invalid")
@@ -53,8 +53,8 @@ def main() -> int:
         raise SystemExit("ERROR: receipt Git ref must be development")
     if not arguments.pipeline_id.isdigit():
         raise SystemExit("ERROR: receipt pipeline ID must be numeric")
-    if arguments.coordinate_count != 37:
-        raise SystemExit("ERROR: receipt must describe exactly 37 coordinates")
+    if arguments.coordinate_count != 43:
+        raise SystemExit("ERROR: receipt must describe exactly 43 coordinates")
     if not arguments.manifest.is_file() or arguments.manifest.stat().st_size == 0:
         raise SystemExit("ERROR: publication manifest is absent")
 
@@ -101,7 +101,7 @@ def main() -> int:
         ]
     )
     arguments.text_output.write_text("\n".join(lines) + "\n", encoding="utf-8")
-    print("PASS: wrote non-secret Maven publication receipt for 37 verified coordinates")
+    print("PASS: wrote non-secret Maven publication receipt for 43 verified coordinates")
     return 0
 
 

@@ -14,6 +14,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+
 package org.camunda.connect.httpclient;
 
 import static com.github.tomakehurst.wiremock.client.WireMock.aResponse;
@@ -23,11 +24,10 @@ import static com.github.tomakehurst.wiremock.client.WireMock.getRequestedFor;
 import static com.github.tomakehurst.wiremock.client.WireMock.urlEqualTo;
 import static com.github.tomakehurst.wiremock.client.WireMock.verify;
 
-import java.util.HashSet;
-import java.util.Set;
-
 import com.github.tomakehurst.wiremock.core.WireMockConfiguration;
 import com.github.tomakehurst.wiremock.junit.WireMockRule;
+import java.util.HashSet;
+import java.util.Set;
 import org.apache.hc.core5.http.HttpHeaders;
 import org.camunda.connect.httpclient.impl.HttpConnectorImpl;
 import org.junit.After;
@@ -36,17 +36,16 @@ import org.junit.Rule;
 import org.junit.Test;
 
 /**
- * Since Apache HTTP client makes it extremely hard to test the proper configuration
- * of a http client, this is more of an integration test that checks that a
- * system property is respected
+ * Since Apache HTTP client makes it extremely hard to test the proper configuration of a http
+ * client, this is more of an integration test that checks that a system property is respected.
  *
  * @author Thorben Lindhauer
  */
 public class HttpConnectorSystemPropertiesTest {
 
   @Rule
-  public WireMockRule wireMockRule = new WireMockRule(
-      WireMockConfiguration.wireMockConfig().dynamicPort());
+  public WireMockRule wireMockRule =
+      new WireMockRule(WireMockConfiguration.wireMockConfig().dynamicPort());
 
   protected Set<String> updatedSystemProperties;
 
@@ -56,6 +55,7 @@ public class HttpConnectorSystemPropertiesTest {
     wireMockRule.stubFor(get(urlEqualTo("/")).willReturn(aResponse().withStatus(200)));
   }
 
+  /** Restores system properties changed by the test. */
   @After
   public void clearCustomSystemProperties() {
     for (String property : updatedSystemProperties) {
@@ -63,13 +63,16 @@ public class HttpConnectorSystemPropertiesTest {
     }
   }
 
+  /** Sets a previously unset property and records it for cleanup. */
   public void setSystemProperty(String property, String value) {
     if (!System.getProperties().containsKey(property)) {
       updatedSystemProperties.add(property);
       System.setProperty(property, value);
     } else {
-      throw new RuntimeException("Cannot perform test: System property "
-          + property + " is already set. Will not attempt to overwrite this property.");
+      throw new RuntimeException(
+          "Cannot perform test: System property "
+              + property
+              + " is already set. Will not attempt to overwrite this property.");
     }
   }
 
@@ -85,6 +88,5 @@ public class HttpConnectorSystemPropertiesTest {
 
     // then
     verify(getRequestedFor(urlEqualTo("/")).withHeader(HttpHeaders.USER_AGENT, equalTo("foo")));
-
   }
 }

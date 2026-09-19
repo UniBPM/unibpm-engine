@@ -1,0 +1,376 @@
+{
+  "outcome": "fixed",
+  "scope": "Boot4 starter build and consumers using documented Tomcat overrides; Boot3 is preserved",
+  "vendorSource": "https://tomcat.apache.org/security-11.html#Fixed_in_Apache_Tomcat_11.0.25",
+  "remediatedCves": [
+    "CVE-2026-65905",
+    "CVE-2026-65182",
+    "CVE-2026-68525"
+  ],
+  "scanSummary": [
+    "FORK PUBLICATION DEPENDENCY-EXPOSURE SBOM dependency scan",
+    "Scanner: OSV-Scanner",
+    "Version: 2.4.0",
+    "Scan time: 2026-09-18T09:13:47Z",
+    "SBOM: build/reports/unibpm-release-sbom.cdx.json",
+    "Components scanned: 235",
+    "Critical: 8",
+    "High: 20",
+    "Medium: 19",
+    "Low: 8",
+    "Unknown: 0",
+    "Policy: REPORT_ONLY_FOR_FINDINGS",
+    "Scanner operational failures fail closed: YES"
+  ],
+  "rawResultSha256": "bd55bc5f3151cdaca9a10f2e172f31ccbe815f5816bec3c9c5a9c3676eef8a8e",
+  "sbomSha256": "deb86cc25b5f2fb6ab561246552e4aa38497fc4d2777b6f813d39e6b58e3e34a",
+  "countsByBootVariant": {
+    "3": {
+      "Critical": 8,
+      "High": 20,
+      "Medium": 19,
+      "Low": 8,
+      "Unknown": 0
+    },
+    "4": {
+      "Critical": 0,
+      "High": 0,
+      "Medium": 0,
+      "Low": 0,
+      "Unknown": 0
+    }
+  },
+  "remainingFindingsExactlyMatchPreviousBoot3": true,
+  "remainingPackages": [
+    {
+      "package": {
+        "name": "org.apache.commons:commons-lang3",
+        "version": "3.17.0",
+        "ecosystem": "Maven"
+      },
+      "bootVariants": [
+        3
+      ],
+      "advisoryIds": [
+        "GHSA-j288-q9x7-2f5v"
+      ]
+    },
+    {
+      "package": {
+        "name": "com.fasterxml.jackson.core:jackson-core",
+        "version": "2.19.2",
+        "ecosystem": "Maven"
+      },
+      "bootVariants": [
+        3
+      ],
+      "advisoryIds": [
+        "GHSA-72hv-8253-57qq",
+        "GHSA-r7wm-3cxj-wff9"
+      ]
+    },
+    {
+      "package": {
+        "name": "com.fasterxml.jackson.core:jackson-databind",
+        "version": "2.19.2",
+        "ecosystem": "Maven"
+      },
+      "bootVariants": [
+        3
+      ],
+      "advisoryIds": [
+        "GHSA-3pjw-73gf-8qr5",
+        "GHSA-5jmj-h7xm-6q6v",
+        "GHSA-hgj6-7826-r7m5",
+        "GHSA-j3rv-43j4-c7qm",
+        "GHSA-rmj7-2vxq-3g9f"
+      ]
+    },
+    {
+      "package": {
+        "name": "org.apache.logging.log4j:log4j-api",
+        "version": "2.24.3",
+        "ecosystem": "Maven"
+      },
+      "bootVariants": [
+        3
+      ],
+      "advisoryIds": [
+        "GHSA-qv9r-c865-cp47"
+      ]
+    },
+    {
+      "package": {
+        "name": "ch.qos.logback:logback-core",
+        "version": "1.5.18",
+        "ecosystem": "Maven"
+      },
+      "bootVariants": [
+        3
+      ],
+      "advisoryIds": [
+        "GHSA-25qh-j22f-pwp8",
+        "GHSA-jhq6-gfmj-v8fx",
+        "GHSA-p47f-322f-whfh",
+        "GHSA-qqpg-mvqg-649v"
+      ]
+    },
+    {
+      "package": {
+        "name": "io.micrometer:micrometer-core",
+        "version": "1.15.3",
+        "ecosystem": "Maven"
+      },
+      "bootVariants": [
+        3
+      ],
+      "advisoryIds": [
+        "GHSA-g3pr-3p32-fp23",
+        "GHSA-w737-wx49-qj23"
+      ]
+    },
+    {
+      "package": {
+        "name": "org.springframework.boot:spring-boot",
+        "version": "3.5.5",
+        "ecosystem": "Maven"
+      },
+      "bootVariants": [
+        3
+      ],
+      "advisoryIds": [
+        "GHSA-wwpq-f5c3-7hvx"
+      ]
+    },
+    {
+      "package": {
+        "name": "org.springframework.boot:spring-boot-autoconfigure",
+        "version": "3.5.5",
+        "ecosystem": "Maven"
+      },
+      "bootVariants": [
+        3
+      ],
+      "advisoryIds": [
+        "GHSA-ggg2-9786-hwc8"
+      ]
+    },
+    {
+      "package": {
+        "name": "org.springframework.boot:spring-boot-starter-actuator",
+        "version": "3.5.5",
+        "ecosystem": "Maven"
+      },
+      "bootVariants": [
+        3
+      ],
+      "advisoryIds": [
+        "GHSA-8hfc-fq58-r658",
+        "GHSA-mgvc-8q2h-5pgc"
+      ]
+    },
+    {
+      "package": {
+        "name": "org.springframework:spring-core",
+        "version": "6.2.10",
+        "ecosystem": "Maven"
+      },
+      "bootVariants": [
+        3
+      ],
+      "advisoryIds": [
+        "GHSA-659m-px2c-25wj",
+        "GHSA-jmp9-x22r-554x"
+      ]
+    },
+    {
+      "package": {
+        "name": "org.springframework:spring-expression",
+        "version": "6.2.10",
+        "ecosystem": "Maven"
+      },
+      "bootVariants": [
+        3
+      ],
+      "advisoryIds": [
+        "GHSA-9f52-rjqv-25qv",
+        "GHSA-r5w3-xv2f-j59q",
+        "GHSA-wxpp-56q6-5pcg"
+      ]
+    },
+    {
+      "package": {
+        "name": "org.springframework:spring-web",
+        "version": "6.2.10",
+        "ecosystem": "Maven"
+      },
+      "bootVariants": [
+        3
+      ],
+      "advisoryIds": [
+        "GHSA-7m2p-62gw-p8qq"
+      ]
+    },
+    {
+      "package": {
+        "name": "org.springframework:spring-webmvc",
+        "version": "6.2.10",
+        "ecosystem": "Maven"
+      },
+      "bootVariants": [
+        3
+      ],
+      "advisoryIds": [
+        "GHSA-3chg-m5w7-qfv5",
+        "GHSA-4773-3jfm-qmx3",
+        "GHSA-6hcq-hmm3-jj3c",
+        "GHSA-6p4f-wcwh-5vvm",
+        "GHSA-72pg-x5f8-j25j",
+        "GHSA-957g-f97v-vppc",
+        "GHSA-cjpg-rgq5-fr37",
+        "GHSA-h3qp-gqrc-q736",
+        "GHSA-mq64-j8f9-9gcj",
+        "GHSA-wg35-8jpf-2xv3",
+        "GHSA-x23c-287f-qqv5"
+      ]
+    },
+    {
+      "package": {
+        "name": "org.apache.tomcat.embed:tomcat-embed-core",
+        "version": "10.1.44",
+        "ecosystem": "Maven"
+      },
+      "bootVariants": [
+        3
+      ],
+      "advisoryIds": [
+        "GHSA-563x-q5rq-57qp",
+        "GHSA-5m62-pw8w-7w9f",
+        "GHSA-5mp6-jrq3-r938",
+        "GHSA-9m3c-qcxr-9x87",
+        "GHSA-9m89-8frq-c98c",
+        "GHSA-9xv2-5v5q-p794",
+        "GHSA-fpj8-gq4v-p354",
+        "GHSA-fv25-8xcx-gqjc",
+        "GHSA-gcx9-497g-6cp6",
+        "GHSA-gx5v-xp9w-j4cg",
+        "GHSA-h3x4-894j-xpx5",
+        "GHSA-h6fc-48rj-7qqh",
+        "GHSA-hgrr-935x-pq79",
+        "GHSA-mgp5-rv84-w37q",
+        "GHSA-r29c-68gh-xp6x",
+        "GHSA-rv64-5gf8-9qq8",
+        "GHSA-vfww-5hm6-hx2j",
+        "GHSA-wmwf-9ccg-fff5",
+        "GHSA-x4m4-345f-5h5g"
+      ]
+    }
+  ],
+  "validation": {
+    "shellSyntax": "PASS",
+    "releaseToolingTests": {
+      "result": "PASS",
+      "tests": 88
+    },
+    "boot4StarterTests": {
+      "result": "PASS",
+      "cases": 333,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "command": "./mvnw -pl :camunda-bpm-spring-boot-4-starter-root,:camunda-bpm-spring-boot-starter-4-test,:camunda-bpm-spring-boot-starter-4,:camunda-bpm-spring-boot-starter-4-rest,:camunda-bpm-spring-boot-starter-4-webapp-core,:camunda-bpm-spring-boot-starter-4-webapp clean verify -Duser.timezone=Europe/Berlin"
+    },
+    "tomcatAlignment": {
+      "starterManaged": {
+        "org.apache.tomcat:tomcat-annotations-api": "11.0.25",
+        "org.apache.tomcat:tomcat-jdbc": "11.0.25",
+        "org.apache.tomcat:tomcat-jsp-api": "11.0.25",
+        "org.apache.tomcat.embed:tomcat-embed-core": "11.0.25",
+        "org.apache.tomcat.embed:tomcat-embed-el": "11.0.25",
+        "org.apache.tomcat.embed:tomcat-embed-jasper": "11.0.25",
+        "org.apache.tomcat.embed:tomcat-embed-websocket": "11.0.25"
+      },
+      "documentedConsumerResolved": {
+        "org.apache.tomcat:tomcat-annotations-api": "11.0.25",
+        "org.apache.tomcat:tomcat-jdbc": "11.0.25",
+        "org.apache.tomcat:tomcat-juli": "11.0.25",
+        "org.apache.tomcat:tomcat-jsp-api": "11.0.25",
+        "org.apache.tomcat:tomcat-el-api": "11.0.25",
+        "org.apache.tomcat:tomcat-servlet-api": "11.0.25",
+        "org.apache.tomcat.embed:tomcat-embed-core": "11.0.25",
+        "org.apache.tomcat.embed:tomcat-embed-el": "11.0.25",
+        "org.apache.tomcat.embed:tomcat-embed-jasper": "11.0.25",
+        "org.apache.tomcat.embed:tomcat-embed-websocket": "11.0.25"
+      }
+    },
+    "postgresqlRuntime": {
+      "testcases": 1,
+      "failures": 0,
+      "errors": 0,
+      "jdbcUrl": "jdbc:postgresql://127.0.0.1:53314/review_engine",
+      "tomcatVersion": "11.0.25",
+      "postgresqlVersion": "16.9 (Debian 16.9-1.pgdg130+1)"
+    },
+    "compatibility": {
+      "databaseResources": 607,
+      "restContracts": 554,
+      "retainedBaselineModules": 181,
+      "oldModuleThirdPartyChanges": 0,
+      "result": "PASS"
+    },
+    "independentPatchReview": {
+      "result": "No actionable bypass or regression found",
+      "boot3GeneratedConsumerPom": "byte-identical to pre-fix",
+      "boundary": "Applications importing Boot 4.0.8 must apply documented Tomcat overrides; application dependency management retains authority."
+    },
+    "publicationConsumers": {
+      "result": "PASS",
+      "stagedCoordinates": 43,
+      "emptyMavenCaches": true,
+      "fullAndMinimalBoot3AndBoot4": true
+    },
+    "sbomDelta": {
+      "3": {
+        "components": 122,
+        "removed": [],
+        "added": [],
+        "beforeSha256": "f2c68b1a7a11a65acfe618711c24f3d9d35bf13cb77ae503f053e60efcef8aae",
+        "afterSha256": "1f3c38c6b3dd74aca65658f4035f4b97cd7ec4945280461369e2a0546938fd93"
+      },
+      "4": {
+        "components": 142,
+        "removed": [
+          "pkg:maven/org.apache.tomcat.embed/tomcat-embed-core@11.0.24?type=jar",
+          "pkg:maven/org.apache.tomcat.embed/tomcat-embed-el@11.0.24?type=jar",
+          "pkg:maven/org.apache.tomcat.embed/tomcat-embed-websocket@11.0.24?type=jar"
+        ],
+        "added": [
+          "pkg:maven/org.apache.tomcat.embed/tomcat-embed-core@11.0.25?type=jar",
+          "pkg:maven/org.apache.tomcat.embed/tomcat-embed-el@11.0.25?type=jar",
+          "pkg:maven/org.apache.tomcat.embed/tomcat-embed-websocket@11.0.25?type=jar"
+        ],
+        "beforeSha256": "5e1f85194e71195615b0a3f77ce80979eb4f1b05c69775ac36a10b98af6f91a6",
+        "afterSha256": "5a1abf68b0e7adbfd89c64d64190b14aebbec4b5d516f8a810ae8c0a370d1140"
+      }
+    },
+    "licenses": {
+      "components": 235,
+      "approvedLabels": 18,
+      "result": "PASS"
+    },
+    "securityTrigger": {
+      "before": "New guard rejects the actual prior consumer dependency tree with Tomcat 11.0.24",
+      "after": "All resolved Boot4 Tomcat artifacts are 11.0.25; same guard passes; zero OSV findings in Boot4 variant",
+      "exploitReproduction": "Not performed; version and vendor-advisory checks are the focused substitute for conditional container configurations."
+    }
+  },
+  "changedInputSha256": {
+    "spring-boot-4-starter/pom.xml": "b5b50ec0037de8acd8d32e68d5c4b02f335394c3fadf2484e90939108cd59703",
+    "ci/spring-boot-4-dependencies.json": "43489b4bca61c956d1749b39b5ec4f5de14ab5125a3aa2f491bc24f23908307c",
+    "scripts/lib/fork_release.py": "6b7af4888feab65e8230b46ad20109e5321c4c83f4b6f4fe79fdade9052ad97d",
+    "scripts/test-publication-consumer.sh": "80486b449e852a4a808294e6631c689527e16be7f93797c8e2e723f4d80db36d",
+    "scripts/tests/test_boot4_release.py": "2c28869395603ddecd2d56d581e98ea710da86837ea853b350e12dfe723a6013",
+    "docs/ADR-SPRING-BOOT-4.md": "d7965ee08a221db9e54c5e11701a93f6c762b1ce976f7a1c909f226bda5ca49b",
+    "docs/SPRING-BOOT-4-MIGRATION.md": "99f3533591115c2ea4c2788cb5d0049ce3795c948208cb4c9e60906301a00cc9"
+  }
+}

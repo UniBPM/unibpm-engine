@@ -125,7 +125,7 @@ class MavenJobTokenAuthTest(unittest.TestCase):
                 "CI_JOB_TOKEN": SENTINEL,
                 "CI_COMMIT_REF_PROTECTED": "true",
                 "CI_COMMIT_BRANCH": "development",
-                "CI_COMMIT_TAG": "7.24.0-unibpm.1",
+                "CI_COMMIT_TAG": "7.24.0-unibpm.2",
             }
         )
         result = subprocess.run(
@@ -146,7 +146,7 @@ class MavenJobTokenAuthTest(unittest.TestCase):
             manifest = directory / "publication-manifest.json"
             json_output = directory / "receipt.json"
             text_output = directory / "receipt.txt"
-            manifest.write_text('{"totalArtifactCount": 37}\n', encoding="utf-8")
+            manifest.write_text('{"totalArtifactCount": 43}\n', encoding="utf-8")
             environment = os.environ.copy()
             environment["CI_JOB_TOKEN"] = SENTINEL
             result = subprocess.run(
@@ -158,7 +158,7 @@ class MavenJobTokenAuthTest(unittest.TestCase):
                     "--repository-url",
                     "https://gitlab.example/api/v4/projects/14/packages/maven",
                     "--fork-version",
-                    "7.24.0-unibpm.1",
+                    "7.24.0-unibpm.2",
                     "--git-commit-sha",
                     "a" * 40,
                     "--git-ref",
@@ -168,7 +168,7 @@ class MavenJobTokenAuthTest(unittest.TestCase):
                     "--pipeline-url",
                     "https://gitlab.example/reunico/unibpm-engine/-/pipelines/8037",
                     "--coordinate-count",
-                    "37",
+                    "43",
                     "--json-output",
                     str(json_output),
                     "--text-output",
@@ -185,11 +185,11 @@ class MavenJobTokenAuthTest(unittest.TestCase):
                 encoding="utf-8"
             ) + text_output.read_text(encoding="utf-8")
 
-        self.assertEqual("7.24.0-unibpm.1", receipt["forkVersion"])
+        self.assertEqual("7.24.0-unibpm.2", receipt["forkVersion"])
         self.assertEqual("a" * 40, receipt["gitCommitSha"])
         self.assertEqual("development", receipt["gitRef"])
         self.assertEqual("8037", receipt["pipelineId"])
-        self.assertEqual(37, receipt["publishedCoordinateCount"])
+        self.assertEqual(43, receipt["publishedCoordinateCount"])
         self.assertRegex(receipt["publicationManifestSha256"], r"^[0-9a-f]{64}$")
         self.assertNotIn(SENTINEL, all_output)
 

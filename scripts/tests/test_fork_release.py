@@ -168,7 +168,7 @@ class ForkReleaseValidationTest(unittest.TestCase):
             FORK_RELEASE.validate_allowlist(rows)
         message = stderr.getvalue()
         self.assertIn("requires non-allowlisted fork dependency", message)
-        self.assertIn("camunda-webapp-webjar:jar:-:7.24.0-unibpm.1", message)
+        self.assertIn("camunda-webapp-webjar:jar:-:7.24.0-unibpm.2", message)
 
     def test_database_inventory_contains_previous_blind_spot(self) -> None:
         inventory = FORK_RELEASE.database_resource_paths(None)

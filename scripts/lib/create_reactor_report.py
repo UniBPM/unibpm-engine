@@ -58,7 +58,7 @@ def main() -> None:
     for line in log.splitlines():
         # Surefire emits one line per test class and one aggregate line per module.
         # Keep the aggregate lines so the tracked report stays complete and reviewable.
-        aggregate = re.search(r"Tests run: \d+", line) and " - in " not in line
+        aggregate = re.search(r"Tests run: \d+", line) and not re.search(r"\s-{1,2} in\s", line)
         if aggregate or "No tests to run" in line:
             normalized = re.sub(r"^\[(INFO|WARNING|ERROR)\]\s*", "", line).strip()
             test_lines.append(normalized)
@@ -108,12 +108,12 @@ def main() -> None:
     lines.extend([
         "",
         "Connect resolution evidence:",
-        "- The only Connect reference in a supported runtime POM is the unchanged optional starter declaration.",
+        "- Both starter lines declare Connect as optional; it remains outside the runtime closure.",
         "- Optional dependencies do not propagate to the UniBPM downstream dependency path.",
         "- Connect is absent from both the supported BOM and publication allowlist.",
         "",
         "Publication note:",
-        "- Reactor inclusion does not grant publication permission; only the exact 37-entry allowlist does.",
+        "- Reactor inclusion does not grant publication permission; only the exact 43-entry allowlist does.",
     ])
     output = ROOT / "build/reports/verification-reactor.txt"
     output.parent.mkdir(parents=True, exist_ok=True)

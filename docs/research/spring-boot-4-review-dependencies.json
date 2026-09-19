@@ -1,0 +1,926 @@
+{
+  "scanner": "OSV-Scanner 2.4.0",
+  "scanSummary": [
+    "FORK PUBLICATION DEPENDENCY-EXPOSURE SBOM dependency scan",
+    "Scanner: OSV-Scanner",
+    "Version: 2.4.0",
+    "Scan time: 2026-09-18T07:38:06Z",
+    "SBOM: build/reports/unibpm-release-sbom.cdx.json",
+    "Components scanned: 235",
+    "Critical: 11",
+    "High: 20",
+    "Medium: 19",
+    "Low: 8",
+    "Unknown: 0",
+    "Policy: REPORT_ONLY_FOR_FINDINGS",
+    "Scanner operational failures fail closed: YES"
+  ],
+  "sbomSha256": "046bd03c3c245d3349f08a00f1bd9c706aae1d4067bd05491f722d93ba10f55d",
+  "rawResultSha256": "129b89977b9b08d32abf5f43e645e528d79e3dbc3214ef918b54ed4594ddc492",
+  "interpretation": "Version matches in a Maven release inventory; not proof of exploitability in a deployed application. No dependency changes were applied during the review.",
+  "boot4TomcatPrimarySource": "https://tomcat.apache.org/security-11.html#Fixed_in_Apache_Tomcat_11.0.25",
+  "boot4TomcatFixedVersion": "11.0.25",
+  "boot4TomcatVendorSeverity": {
+    "CVE-2026-65905": "Low",
+    "CVE-2026-65182": "Important",
+    "CVE-2026-68525": "Low"
+  },
+  "packages": [
+    {
+      "package": {
+        "name": "org.apache.commons:commons-lang3",
+        "version": "3.17.0",
+        "ecosystem": "Maven"
+      },
+      "bootVariants": [
+        3
+      ],
+      "findings": [
+        {
+          "ids": [
+            "GHSA-j288-q9x7-2f5v"
+          ],
+          "scannerMaxSeverity": "6.5",
+          "summaries": [
+            "Apache Commons Lang is vulnerable to Uncontrolled Recursion when processing long inputs"
+          ],
+          "aliases": [
+            "CVE-2025-48924"
+          ]
+        }
+      ]
+    },
+    {
+      "package": {
+        "name": "com.fasterxml.jackson.core:jackson-core",
+        "version": "2.19.2",
+        "ecosystem": "Maven"
+      },
+      "bootVariants": [
+        3
+      ],
+      "findings": [
+        {
+          "ids": [
+            "GHSA-72hv-8253-57qq"
+          ],
+          "scannerMaxSeverity": "6.9",
+          "summaries": [
+            "jackson-core: Number Length Constraint Bypass in Async Parser Leads to Potential DoS Condition"
+          ],
+          "aliases": [
+            "CVE-2026-18401"
+          ]
+        },
+        {
+          "ids": [
+            "GHSA-r7wm-3cxj-wff9"
+          ],
+          "scannerMaxSeverity": "8.7",
+          "summaries": [
+            "jackson-core: Async parser maxNumberLength bypass via chunked digit accumulation (incomplete fix for GHSA-72hv-8253-57qq)"
+          ],
+          "aliases": []
+        }
+      ]
+    },
+    {
+      "package": {
+        "name": "com.fasterxml.jackson.core:jackson-databind",
+        "version": "2.19.2",
+        "ecosystem": "Maven"
+      },
+      "bootVariants": [
+        3
+      ],
+      "findings": [
+        {
+          "ids": [
+            "GHSA-3pjw-73gf-8qr5"
+          ],
+          "scannerMaxSeverity": "6.5",
+          "summaries": [
+            "jackson-databind: @JsonIgnore on a Record property is bypassed with a PropertyNamingStrategy"
+          ],
+          "aliases": [
+            "CVE-2026-59888"
+          ]
+        },
+        {
+          "ids": [
+            "GHSA-5jmj-h7xm-6q6v"
+          ],
+          "scannerMaxSeverity": "5.3",
+          "summaries": [
+            "jackson-databind has case-insensitive deserialization bypasses per-property @JsonIgnoreProperties"
+          ],
+          "aliases": [
+            "CVE-2026-54515"
+          ]
+        },
+        {
+          "ids": [
+            "GHSA-hgj6-7826-r7m5"
+          ],
+          "scannerMaxSeverity": "5.3",
+          "summaries": [
+            "jackson-databind: InetSocketAddress deserialization triggers eager DNS resolution (SSRF)"
+          ],
+          "aliases": [
+            "CVE-2026-54514"
+          ]
+        },
+        {
+          "ids": [
+            "GHSA-j3rv-43j4-c7qm"
+          ],
+          "scannerMaxSeverity": "8.1",
+          "summaries": [
+            "jackson-databind has a PolymorphicTypeValidator bypass via generic type parameters that allows arbitrary class instantiation"
+          ],
+          "aliases": [
+            "CVE-2026-54512"
+          ]
+        },
+        {
+          "ids": [
+            "GHSA-rmj7-2vxq-3g9f"
+          ],
+          "scannerMaxSeverity": "8.1",
+          "summaries": [
+            "jackson-databind has an array subtype allowlist bypass in BasicPolymorphicTypeValidator (allowIfSubTypeIsArray)"
+          ],
+          "aliases": [
+            "CVE-2026-54513"
+          ]
+        }
+      ]
+    },
+    {
+      "package": {
+        "name": "org.apache.logging.log4j:log4j-api",
+        "version": "2.24.3",
+        "ecosystem": "Maven"
+      },
+      "bootVariants": [
+        3
+      ],
+      "findings": [
+        {
+          "ids": [
+            "GHSA-qv9r-c865-cp47"
+          ],
+          "scannerMaxSeverity": "6.3",
+          "summaries": [
+            "Apache Log4j API: Improper encoding of non-finite floating-point values during MapMessage JSON serialization"
+          ],
+          "aliases": [
+            "CVE-2026-49844"
+          ]
+        }
+      ]
+    },
+    {
+      "package": {
+        "name": "ch.qos.logback:logback-core",
+        "version": "1.5.18",
+        "ecosystem": "Maven"
+      },
+      "bootVariants": [
+        3
+      ],
+      "findings": [
+        {
+          "ids": [
+            "GHSA-25qh-j22f-pwp8"
+          ],
+          "scannerMaxSeverity": "5.9",
+          "summaries": [
+            "QOS.CH logback-core is vulnerable to Arbitrary Code Execution through file processing"
+          ],
+          "aliases": [
+            "CVE-2025-11226"
+          ]
+        },
+        {
+          "ids": [
+            "GHSA-jhq6-gfmj-v8fx"
+          ],
+          "scannerMaxSeverity": "2.9",
+          "summaries": [
+            "Logback vulnerable to Object Injection through HardenedObjectInputStream modules"
+          ],
+          "aliases": [
+            "CVE-2026-10532"
+          ]
+        },
+        {
+          "ids": [
+            "GHSA-p47f-322f-whfh"
+          ],
+          "scannerMaxSeverity": "1.2",
+          "summaries": [
+            "QOS.CH Sarl logback logback-core has a deserialization of untrusted data vulnerability"
+          ],
+          "aliases": [
+            "CVE-2026-9828"
+          ]
+        },
+        {
+          "ids": [
+            "GHSA-qqpg-mvqg-649v"
+          ],
+          "scannerMaxSeverity": "1.8",
+          "summaries": [
+            "Logback allows an attacker to instantiate classes already present on the class path"
+          ],
+          "aliases": [
+            "CVE-2026-1225"
+          ]
+        }
+      ]
+    },
+    {
+      "package": {
+        "name": "io.micrometer:micrometer-core",
+        "version": "1.15.3",
+        "ecosystem": "Maven"
+      },
+      "bootVariants": [
+        3
+      ],
+      "findings": [
+        {
+          "ids": [
+            "GHSA-g3pr-3p32-fp23"
+          ],
+          "scannerMaxSeverity": "7.5",
+          "summaries": [
+            "Micrometer HTTP server instrumentations DoS"
+          ],
+          "aliases": [
+            "CVE-2026-40984"
+          ]
+        },
+        {
+          "ids": [
+            "GHSA-w737-wx49-qj23"
+          ],
+          "scannerMaxSeverity": "7.5",
+          "summaries": [
+            "Micrometer gRPC server instrumentation DoS"
+          ],
+          "aliases": [
+            "CVE-2026-40983"
+          ]
+        }
+      ]
+    },
+    {
+      "package": {
+        "name": "org.springframework.boot:spring-boot",
+        "version": "3.5.5",
+        "ecosystem": "Maven"
+      },
+      "bootVariants": [
+        3
+      ],
+      "findings": [
+        {
+          "ids": [
+            "GHSA-wwpq-f5c3-7hvx"
+          ],
+          "scannerMaxSeverity": "7.0",
+          "summaries": [
+            "Spring Boot accepts predictable temp directory without ownership verification"
+          ],
+          "aliases": [
+            "CVE-2026-40973"
+          ]
+        }
+      ]
+    },
+    {
+      "package": {
+        "name": "org.springframework.boot:spring-boot-autoconfigure",
+        "version": "3.5.5",
+        "ecosystem": "Maven"
+      },
+      "bootVariants": [
+        3
+      ],
+      "findings": [
+        {
+          "ids": [
+            "GHSA-ggg2-9786-hwc8"
+          ],
+          "scannerMaxSeverity": "5.3",
+          "summaries": [
+            "Spring Boot: Predictable Temp Directory in Artemis Auto-configuration"
+          ],
+          "aliases": [
+            "CVE-2026-41001"
+          ]
+        }
+      ]
+    },
+    {
+      "package": {
+        "name": "org.springframework.boot:spring-boot-starter-actuator",
+        "version": "3.5.5",
+        "ecosystem": "Maven"
+      },
+      "bootVariants": [
+        3
+      ],
+      "findings": [
+        {
+          "ids": [
+            "GHSA-8hfc-fq58-r658"
+          ],
+          "scannerMaxSeverity": "8.2",
+          "summaries": [
+            "Spring Boot has an Authentication Bypass under Actuator Health groups paths"
+          ],
+          "aliases": [
+            "CVE-2026-22731"
+          ]
+        },
+        {
+          "ids": [
+            "GHSA-mgvc-8q2h-5pgc"
+          ],
+          "scannerMaxSeverity": "8.2",
+          "summaries": [
+            "Spring Boot has an Authentication Bypass under Actuator CloudFoundry endpoints"
+          ],
+          "aliases": [
+            "CVE-2026-22733"
+          ]
+        }
+      ]
+    },
+    {
+      "package": {
+        "name": "org.springframework:spring-core",
+        "version": "6.2.10",
+        "ecosystem": "Maven"
+      },
+      "bootVariants": [
+        3
+      ],
+      "findings": [
+        {
+          "ids": [
+            "GHSA-659m-px2c-25wj"
+          ],
+          "scannerMaxSeverity": "3.7",
+          "summaries": [
+            "Spring Framework Denial of Service via AntPathMatcher"
+          ],
+          "aliases": [
+            "CVE-2026-41848"
+          ]
+        },
+        {
+          "ids": [
+            "GHSA-jmp9-x22r-554x"
+          ],
+          "scannerMaxSeverity": "7.5",
+          "summaries": [
+            "Spring Framework annotation detection mechanism may result in improper authorization"
+          ],
+          "aliases": [
+            "CVE-2025-41249"
+          ]
+        }
+      ]
+    },
+    {
+      "package": {
+        "name": "org.springframework:spring-expression",
+        "version": "6.2.10",
+        "ecosystem": "Maven"
+      },
+      "bootVariants": [
+        3
+      ],
+      "findings": [
+        {
+          "ids": [
+            "GHSA-9f52-rjqv-25qv"
+          ],
+          "scannerMaxSeverity": "3.7",
+          "summaries": [
+            "Spring Framework Arbitrary Method Invocation in SpEL Expressions"
+          ],
+          "aliases": [
+            "CVE-2026-41852"
+          ]
+        },
+        {
+          "ids": [
+            "GHSA-r5w3-xv2f-j59q"
+          ],
+          "scannerMaxSeverity": "7.5",
+          "summaries": [
+            "Spring Framework Algorithmic Denial of Service via SpEL Expressions"
+          ],
+          "aliases": [
+            "CVE-2026-41850"
+          ]
+        },
+        {
+          "ids": [
+            "GHSA-wxpp-56q6-5pcg"
+          ],
+          "scannerMaxSeverity": "5.3",
+          "summaries": [
+            "Spring Framework Denial of Service via Unbounded Cache in SpEL"
+          ],
+          "aliases": [
+            "CVE-2026-41851"
+          ]
+        }
+      ]
+    },
+    {
+      "package": {
+        "name": "org.springframework:spring-web",
+        "version": "6.2.10",
+        "ecosystem": "Maven"
+      },
+      "bootVariants": [
+        3
+      ],
+      "findings": [
+        {
+          "ids": [
+            "GHSA-7m2p-62gw-p8qq"
+          ],
+          "scannerMaxSeverity": "4.2",
+          "summaries": [
+            "Spring Framework Server-Side Request Forgery via UriComponentsBuilder"
+          ],
+          "aliases": [
+            "CVE-2026-41854"
+          ]
+        }
+      ]
+    },
+    {
+      "package": {
+        "name": "org.springframework:spring-webmvc",
+        "version": "6.2.10",
+        "ecosystem": "Maven"
+      },
+      "bootVariants": [
+        3
+      ],
+      "findings": [
+        {
+          "ids": [
+            "GHSA-3chg-m5w7-qfv5"
+          ],
+          "scannerMaxSeverity": "7.1",
+          "summaries": [
+            "Spring Framework Cross-site Scripting via JavaScriptUtils"
+          ],
+          "aliases": [
+            "CVE-2026-41845"
+          ]
+        },
+        {
+          "ids": [
+            "GHSA-4773-3jfm-qmx3"
+          ],
+          "scannerMaxSeverity": "5.9",
+          "summaries": [
+            "Spring Framework Improper Path Limitation with Script View Templates"
+          ],
+          "aliases": [
+            "CVE-2026-22737"
+          ]
+        },
+        {
+          "ids": [
+            "GHSA-6hcq-hmm3-jj3c"
+          ],
+          "scannerMaxSeverity": "2.6",
+          "summaries": [
+            "Spring MVC and WebFlux has Server Sent Event stream corruption"
+          ],
+          "aliases": [
+            "CVE-2026-22735"
+          ]
+        },
+        {
+          "ids": [
+            "GHSA-6p4f-wcwh-5vvm"
+          ],
+          "scannerMaxSeverity": "5.3",
+          "summaries": [
+            "Spring MVC and WebFlux applications are vulnerable to Denial of Service attacks when resolving static resources"
+          ],
+          "aliases": [
+            "CVE-2026-22745"
+          ]
+        },
+        {
+          "ids": [
+            "GHSA-72pg-x5f8-j25j"
+          ],
+          "scannerMaxSeverity": "5.9",
+          "summaries": [
+            "Spring Framework Path Traversal via Versioned Static Resources in Spring MVC and WebFlux"
+          ],
+          "aliases": [
+            "CVE-2026-41843"
+          ]
+        },
+        {
+          "ids": [
+            "GHSA-957g-f97v-vppc"
+          ],
+          "scannerMaxSeverity": "5.9",
+          "summaries": [
+            "Spring Framework Cross-site Scripting via JSP Form Tags"
+          ],
+          "aliases": [
+            "CVE-2026-41846"
+          ]
+        },
+        {
+          "ids": [
+            "GHSA-cjpg-rgq5-fr37"
+          ],
+          "scannerMaxSeverity": "5.3",
+          "summaries": [
+            "Spring Framework Multipart Request Smuggling in Spring MVC and WebFlux"
+          ],
+          "aliases": [
+            "CVE-2026-41853"
+          ]
+        },
+        {
+          "ids": [
+            "GHSA-h3qp-gqrc-q736"
+          ],
+          "scannerMaxSeverity": "4.2",
+          "summaries": [
+            "Spring Framework Open Redirect in Spring MVC and WebFlux"
+          ],
+          "aliases": [
+            "CVE-2026-41844"
+          ]
+        },
+        {
+          "ids": [
+            "GHSA-mq64-j8f9-9gcj"
+          ],
+          "scannerMaxSeverity": "5.9",
+          "summaries": [
+            "Spring Framework Information Disclosure via Static Resource Cache in Spring MVC and WebFlux"
+          ],
+          "aliases": [
+            "CVE-2026-41841"
+          ]
+        },
+        {
+          "ids": [
+            "GHSA-wg35-8jpf-2xv3"
+          ],
+          "scannerMaxSeverity": "3.1",
+          "summaries": [
+            "Spring MVC and WebFlux applications are vulnerable to cache poisoning when resolving static resources."
+          ],
+          "aliases": [
+            "CVE-2026-22741"
+          ]
+        },
+        {
+          "ids": [
+            "GHSA-x23c-287f-qqv5"
+          ],
+          "scannerMaxSeverity": "7.5",
+          "summaries": [
+            "Spring Framework Denial of Service via Versioned Resources in Spring MVC and WebFlux"
+          ],
+          "aliases": [
+            "CVE-2026-41842"
+          ]
+        }
+      ]
+    },
+    {
+      "package": {
+        "name": "org.apache.tomcat.embed:tomcat-embed-core",
+        "version": "10.1.44",
+        "ecosystem": "Maven"
+      },
+      "bootVariants": [
+        3
+      ],
+      "findings": [
+        {
+          "ids": [
+            "GHSA-563x-q5rq-57qp"
+          ],
+          "scannerMaxSeverity": "7.5",
+          "summaries": [
+            "Apache Tomcat has an HTTP Request/Response Smuggling vulnerability"
+          ],
+          "aliases": [
+            "BIT-tomcat-2026-24880",
+            "CVE-2026-24880"
+          ]
+        },
+        {
+          "ids": [
+            "GHSA-5m62-pw8w-7w9f"
+          ],
+          "scannerMaxSeverity": "9.1",
+          "summaries": [
+            "Apache Tomcat - Security constraints not correctly applied"
+          ],
+          "aliases": [
+            "BIT-tomcat-2026-43515",
+            "CVE-2026-43515"
+          ]
+        },
+        {
+          "ids": [
+            "GHSA-5mp6-jrq3-r938"
+          ],
+          "scannerMaxSeverity": "7.5",
+          "summaries": [
+            "Apache Tomcat: LockOutRealm treats user names as case-sensitive"
+          ],
+          "aliases": [
+            "BIT-tomcat-2026-43513",
+            "CVE-2026-43513"
+          ]
+        },
+        {
+          "ids": [
+            "GHSA-9m3c-qcxr-9x87"
+          ],
+          "scannerMaxSeverity": "6.9",
+          "summaries": [
+            "Apache Tomcat has an Open Redirect vulnerability"
+          ],
+          "aliases": [
+            "BIT-tomcat-2026-25854",
+            "CVE-2026-25854"
+          ]
+        },
+        {
+          "ids": [
+            "GHSA-9m89-8frq-c98c"
+          ],
+          "scannerMaxSeverity": "3.7",
+          "summaries": [
+            "Apache Tomcat - AJP secret compared in non-constant time"
+          ],
+          "aliases": [
+            "BIT-tomcat-2026-43514",
+            "CVE-2026-43514"
+          ]
+        },
+        {
+          "ids": [
+            "GHSA-9xv2-5v5q-p794"
+          ],
+          "scannerMaxSeverity": "9.8",
+          "summaries": [
+            "Apache Tomcat's DIGEST authenticator has an Authentication Bypass by Capture-replay vulnerability"
+          ],
+          "aliases": [
+            "BIT-tomcat-2026-65905",
+            "CVE-2026-65905"
+          ]
+        },
+        {
+          "ids": [
+            "GHSA-fpj8-gq4v-p354"
+          ],
+          "scannerMaxSeverity": "9.1",
+          "summaries": [
+            "Apache Tomcat - Client certificate verification bypass"
+          ],
+          "aliases": [
+            "BIT-tomcat-2025-66614",
+            "CVE-2025-66614"
+          ]
+        },
+        {
+          "ids": [
+            "GHSA-fv25-8xcx-gqjc"
+          ],
+          "scannerMaxSeverity": "7.3",
+          "summaries": [
+            "Apache Tomcat - WebSocket authentication header exposure"
+          ],
+          "aliases": [
+            "BIT-tomcat-2026-42498",
+            "CVE-2026-42498"
+          ]
+        },
+        {
+          "ids": [
+            "GHSA-gcx9-497g-6cp6"
+          ],
+          "scannerMaxSeverity": "9.1",
+          "summaries": [
+            "Apache Tomcat has an Improper Access Control, Incorrect Authorization vulnerability"
+          ],
+          "aliases": [
+            "BIT-tomcat-2026-65182",
+            "CVE-2026-65182"
+          ]
+        },
+        {
+          "ids": [
+            "GHSA-gx5v-xp9w-j4cg"
+          ],
+          "scannerMaxSeverity": "7.5",
+          "summaries": [
+            "Apache Tomcat: Unbounded read in WebDAV LOCK and  PROPFIND handling"
+          ],
+          "aliases": [
+            "BIT-tomcat-2026-41284",
+            "CVE-2026-41284"
+          ]
+        },
+        {
+          "ids": [
+            "GHSA-h3x4-894j-xpx5"
+          ],
+          "scannerMaxSeverity": "9.1",
+          "summaries": [
+            "Apache Tomcat's FORM authentication process has an Incorrect Authorization vulnerability"
+          ],
+          "aliases": [
+            "BIT-tomcat-2026-68525",
+            "CVE-2026-68525"
+          ]
+        },
+        {
+          "ids": [
+            "GHSA-h6fc-48rj-7qqh"
+          ],
+          "scannerMaxSeverity": "9.8",
+          "summaries": [
+            "Apache Tomcat - Digest authenticator will authenticate any unknown user"
+          ],
+          "aliases": [
+            "BIT-tomcat-2026-43512",
+            "CVE-2026-43512"
+          ]
+        },
+        {
+          "ids": [
+            "GHSA-hgrr-935x-pq79"
+          ],
+          "scannerMaxSeverity": "5.3",
+          "summaries": [
+            "Apache Tomcat Vulnerable to Improper Resource Shutdown or Release"
+          ],
+          "aliases": [
+            "BIT-tomcat-2025-61795",
+            "CVE-2025-61795"
+          ]
+        },
+        {
+          "ids": [
+            "GHSA-mgp5-rv84-w37q"
+          ],
+          "scannerMaxSeverity": "7.5",
+          "summaries": [
+            "Apache Tomcat has an Improper Input Validation vulnerability"
+          ],
+          "aliases": [
+            "BIT-tomcat-2026-24734",
+            "CVE-2026-24734"
+          ]
+        },
+        {
+          "ids": [
+            "GHSA-r29c-68gh-xp6x"
+          ],
+          "scannerMaxSeverity": "9.8",
+          "summaries": [
+            "Apache Tomcat - HTTP/2 request headers not validated"
+          ],
+          "aliases": [
+            "BIT-tomcat-2026-41293",
+            "CVE-2026-41293"
+          ]
+        },
+        {
+          "ids": [
+            "GHSA-rv64-5gf8-9qq8"
+          ],
+          "scannerMaxSeverity": "7.5",
+          "summaries": [
+            "Apache Tomcat has an Improper Encoding or Escaping of Output vulnerability in the JsonAccessLogValve"
+          ],
+          "aliases": [
+            "BIT-tomcat-2026-34483",
+            "CVE-2026-34483"
+          ]
+        },
+        {
+          "ids": [
+            "GHSA-vfww-5hm6-hx2j"
+          ],
+          "scannerMaxSeverity": "9.6",
+          "summaries": [
+            "Apache Tomcat Vulnerable to Improper Neutralization of Escape, Meta, or Control Sequences"
+          ],
+          "aliases": [
+            "BIT-tomcat-2025-55754",
+            "CVE-2025-55754"
+          ]
+        },
+        {
+          "ids": [
+            "GHSA-wmwf-9ccg-fff5"
+          ],
+          "scannerMaxSeverity": "7.7",
+          "summaries": [
+            "Apache Tomcat Vulnerable to Relative Path Traversal"
+          ],
+          "aliases": [
+            "BIT-tomcat-2025-55752",
+            "CVE-2025-55752"
+          ]
+        },
+        {
+          "ids": [
+            "GHSA-x4m4-345f-5h5g"
+          ],
+          "scannerMaxSeverity": "7.5",
+          "summaries": [
+            "Apache Tomcat vulnerable to Insertion of Sensitive Information into Log File"
+          ],
+          "aliases": [
+            "BIT-tomcat-2026-34487",
+            "CVE-2026-34487"
+          ]
+        }
+      ]
+    },
+    {
+      "package": {
+        "name": "org.apache.tomcat.embed:tomcat-embed-core",
+        "version": "11.0.24",
+        "ecosystem": "Maven"
+      },
+      "bootVariants": [
+        4
+      ],
+      "findings": [
+        {
+          "ids": [
+            "GHSA-9xv2-5v5q-p794"
+          ],
+          "scannerMaxSeverity": "9.8",
+          "summaries": [
+            "Apache Tomcat's DIGEST authenticator has an Authentication Bypass by Capture-replay vulnerability"
+          ],
+          "aliases": [
+            "BIT-tomcat-2026-65905",
+            "CVE-2026-65905"
+          ]
+        },
+        {
+          "ids": [
+            "GHSA-gcx9-497g-6cp6"
+          ],
+          "scannerMaxSeverity": "9.1",
+          "summaries": [
+            "Apache Tomcat has an Improper Access Control, Incorrect Authorization vulnerability"
+          ],
+          "aliases": [
+            "BIT-tomcat-2026-65182",
+            "CVE-2026-65182"
+          ]
+        },
+        {
+          "ids": [
+            "GHSA-h3x4-894j-xpx5"
+          ],
+          "scannerMaxSeverity": "9.1",
+          "summaries": [
+            "Apache Tomcat's FORM authentication process has an Incorrect Authorization vulnerability"
+          ],
+          "aliases": [
+            "BIT-tomcat-2026-68525",
+            "CVE-2026-68525"
+          ]
+        }
+      ]
+    }
+  ]
+}

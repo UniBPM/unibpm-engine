@@ -14,6 +14,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+
 package org.camunda.connect.httpclient;
 
 import static com.github.tomakehurst.wiremock.client.WireMock.aResponse;
@@ -22,12 +23,11 @@ import static com.github.tomakehurst.wiremock.client.WireMock.urlEqualTo;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.Assert.fail;
 
+import com.github.tomakehurst.wiremock.core.WireMockConfiguration;
+import com.github.tomakehurst.wiremock.junit.WireMockRule;
 import java.net.SocketTimeoutException;
 import java.util.ArrayList;
 import java.util.Map;
-
-import com.github.tomakehurst.wiremock.core.WireMockConfiguration;
-import com.github.tomakehurst.wiremock.junit.WireMockRule;
 import org.apache.hc.client5.http.classic.HttpClient;
 import org.apache.hc.client5.http.config.RequestConfig;
 import org.apache.hc.core5.http.HttpHost;
@@ -41,13 +41,14 @@ import org.junit.Rule;
 import org.junit.Test;
 import org.mockito.internal.util.reflection.Whitebox;
 
+/** Checks custom Apache HTTP request configuration. */
 public class HttpRequestConfigTest {
 
   public static final String EXAMPLE_URL = "http://camunda.org/example";
 
   @Rule
-  public WireMockRule wireMockRule = new WireMockRule(
-          WireMockConfiguration.wireMockConfig().dynamicPort());
+  public WireMockRule wireMockRule =
+      new WireMockRule(WireMockConfiguration.wireMockConfig().dynamicPort());
 
   protected HttpConnector connector;
 
@@ -59,8 +60,10 @@ public class HttpRequestConfigTest {
   @Test
   public void shouldParseAuthenticationEnabled() {
     // given
-    HttpRequest request = connector.createRequest()
-        .configOption(RequestConfigOption.AUTHENTICATION_ENABLED.getName(), false);
+    HttpRequest request =
+        connector
+            .createRequest()
+            .configOption(RequestConfigOption.AUTHENTICATION_ENABLED.getName(), false);
     Map<String, Object> configOptions = request.getConfigOptions();
 
     RequestConfig.Builder configBuilder = RequestConfig.custom();
@@ -76,8 +79,10 @@ public class HttpRequestConfigTest {
   @Test
   public void shouldParseCircularRedirectsAllowed() {
     // given
-    HttpRequest request = connector.createRequest()
-        .configOption(RequestConfigOption.CIRCULAR_REDIRECTS_ALLOWED.getName(), true);
+    HttpRequest request =
+        connector
+            .createRequest()
+            .configOption(RequestConfigOption.CIRCULAR_REDIRECTS_ALLOWED.getName(), true);
     Map<String, Object> configOptions = request.getConfigOptions();
 
     RequestConfig.Builder configBuilder = RequestConfig.custom();
@@ -93,8 +98,10 @@ public class HttpRequestConfigTest {
   @Test
   public void shouldParseConnectTimeout() {
     // given
-    HttpRequest request = connector.createRequest()
-        .configOption(RequestConfigOption.CONNECTION_TIMEOUT.getName(), Timeout.ofSeconds(10));
+    HttpRequest request =
+        connector
+            .createRequest()
+            .configOption(RequestConfigOption.CONNECTION_TIMEOUT.getName(), Timeout.ofSeconds(10));
     Map<String, Object> configOptions = request.getConfigOptions();
 
     RequestConfig.Builder configBuilder = RequestConfig.custom();
@@ -110,8 +117,11 @@ public class HttpRequestConfigTest {
   @Test
   public void shouldParseConnectionRequestTimeout() {
     // given
-    HttpRequest request = connector.createRequest()
-        .configOption(RequestConfigOption.CONNECTION_REQUEST_TIMEOUT.getName(), Timeout.ofSeconds(10));
+    HttpRequest request =
+        connector
+            .createRequest()
+            .configOption(
+                RequestConfigOption.CONNECTION_REQUEST_TIMEOUT.getName(), Timeout.ofSeconds(10));
     Map<String, Object> configOptions = request.getConfigOptions();
 
     RequestConfig.Builder configBuilder = RequestConfig.custom();
@@ -127,8 +137,10 @@ public class HttpRequestConfigTest {
   @Test
   public void shouldParseContentCompressionEnabled() {
     // given
-    HttpRequest request = connector.createRequest()
-        .configOption(RequestConfigOption.CONTENT_COMPRESSION_ENABLED.getName(), false);
+    HttpRequest request =
+        connector
+            .createRequest()
+            .configOption(RequestConfigOption.CONTENT_COMPRESSION_ENABLED.getName(), false);
     Map<String, Object> configOptions = request.getConfigOptions();
 
     RequestConfig.Builder configBuilder = RequestConfig.custom();
@@ -144,8 +156,8 @@ public class HttpRequestConfigTest {
   @Test
   public void shouldParseCookieSpec() {
     // given
-    HttpRequest request = connector.createRequest()
-        .configOption(RequestConfigOption.COOKIE_SPEC.getName(), "test");
+    HttpRequest request =
+        connector.createRequest().configOption(RequestConfigOption.COOKIE_SPEC.getName(), "test");
     Map<String, Object> configOptions = request.getConfigOptions();
 
     RequestConfig.Builder configBuilder = RequestConfig.custom();
@@ -161,8 +173,8 @@ public class HttpRequestConfigTest {
   @Test
   public void shouldParseMaxRedirects() {
     // given
-    HttpRequest request = connector.createRequest()
-        .configOption(RequestConfigOption.MAX_REDIRECTS.getName(), -2);
+    HttpRequest request =
+        connector.createRequest().configOption(RequestConfigOption.MAX_REDIRECTS.getName(), -2);
     Map<String, Object> configOptions = request.getConfigOptions();
 
     RequestConfig.Builder configBuilder = RequestConfig.custom();
@@ -179,8 +191,8 @@ public class HttpRequestConfigTest {
   public void shouldParseProxy() {
     // given
     HttpHost testHost = new HttpHost("test");
-    HttpRequest request = connector.createRequest()
-        .configOption(RequestConfigOption.PROXY.getName(), testHost);
+    HttpRequest request =
+        connector.createRequest().configOption(RequestConfigOption.PROXY.getName(), testHost);
     Map<String, Object> configOptions = request.getConfigOptions();
 
     RequestConfig.Builder configBuilder = RequestConfig.custom();
@@ -197,8 +209,10 @@ public class HttpRequestConfigTest {
   public void shouldParseProxyPreferredAuthSchemes() {
     // given
     ArrayList<String> testArray = new ArrayList<>();
-    HttpRequest request = connector.createRequest()
-        .configOption(RequestConfigOption.PROXY_PREFERRED_AUTH_SCHEMES.getName(), testArray);
+    HttpRequest request =
+        connector
+            .createRequest()
+            .configOption(RequestConfigOption.PROXY_PREFERRED_AUTH_SCHEMES.getName(), testArray);
     Map<String, Object> configOptions = request.getConfigOptions();
 
     RequestConfig.Builder configBuilder = RequestConfig.custom();
@@ -214,8 +228,10 @@ public class HttpRequestConfigTest {
   @Test
   public void shouldParseRedirectsEnabled() {
     // given
-    HttpRequest request = connector.createRequest()
-        .configOption(RequestConfigOption.REDIRECTS_ENABLED.getName(), false);
+    HttpRequest request =
+        connector
+            .createRequest()
+            .configOption(RequestConfigOption.REDIRECTS_ENABLED.getName(), false);
     Map<String, Object> configOptions = request.getConfigOptions();
 
     RequestConfig.Builder configBuilder = RequestConfig.custom();
@@ -232,8 +248,10 @@ public class HttpRequestConfigTest {
   public void shouldParseTargetPreferredAuthSchemes() {
     // given
     ArrayList<String> testArray = new ArrayList<>();
-    HttpRequest request = connector.createRequest()
-        .configOption(RequestConfigOption.TARGET_PREFERRED_AUTH_SCHEMES.getName(), testArray);
+    HttpRequest request =
+        connector
+            .createRequest()
+            .configOption(RequestConfigOption.TARGET_PREFERRED_AUTH_SCHEMES.getName(), testArray);
     Map<String, Object> configOptions = request.getConfigOptions();
 
     RequestConfig.Builder configBuilder = RequestConfig.custom();
@@ -249,8 +267,11 @@ public class HttpRequestConfigTest {
   @Test
   public void shouldParseConnectionKeepAlive() {
     // given
-    HttpRequest request = connector.createRequest()
-        .configOption(RequestConfigOption.CONNECTION_KEEP_ALIVE.getName(), Timeout.ofSeconds(10));
+    HttpRequest request =
+        connector
+            .createRequest()
+            .configOption(
+                RequestConfigOption.CONNECTION_KEEP_ALIVE.getName(), Timeout.ofSeconds(10));
     Map<String, Object> configOptions = request.getConfigOptions();
 
     RequestConfig.Builder configBuilder = RequestConfig.custom();
@@ -266,7 +287,9 @@ public class HttpRequestConfigTest {
   @Test
   public void shouldParseExpectContinueEnabled() {
     // given
-    HttpRequest request = connector.createRequest()
+    HttpRequest request =
+        connector
+            .createRequest()
             .configOption(RequestConfigOption.EXPECT_CONTINUE_ENABLED.getName(), true);
     Map<String, Object> configOptions = request.getConfigOptions();
 
@@ -283,7 +306,9 @@ public class HttpRequestConfigTest {
   @Test
   public void shouldParseHardCancellationEnabled() {
     // given
-    HttpRequest request = connector.createRequest()
+    HttpRequest request =
+        connector
+            .createRequest()
             .configOption(RequestConfigOption.HARD_CANCELLATION_ENABLED.getName(), true);
     Map<String, Object> configOptions = request.getConfigOptions();
 
@@ -300,7 +325,9 @@ public class HttpRequestConfigTest {
   @Test
   public void shouldParseResponseTimeout() {
     // given
-    HttpRequest request = connector.createRequest()
+    HttpRequest request =
+        connector
+            .createRequest()
             .configOption(RequestConfigOption.RESPONSE_TIMEOUT.getName(), Timeout.ofSeconds(10));
     Map<String, Object> configOptions = request.getConfigOptions();
 
@@ -318,9 +345,13 @@ public class HttpRequestConfigTest {
   public void shouldNotChangeDefaultConfig() {
     // given
     HttpClient client = (HttpClient) Whitebox.getInternalState(connector, "httpClient");
-    connector.createRequest().url(EXAMPLE_URL).get()
+    connector
+        .createRequest()
+        .url(EXAMPLE_URL)
+        .get()
         .configOption(RequestConfigOption.CONNECTION_TIMEOUT.getName(), Timeout.ofSeconds(10))
-        .configOption(RequestConfigOption.CONNECTION_REQUEST_TIMEOUT.getName(), Timeout.ofSeconds(10))
+        .configOption(
+            RequestConfigOption.CONNECTION_REQUEST_TIMEOUT.getName(), Timeout.ofSeconds(10))
         .configOption(RequestConfigOption.CONNECTION_KEEP_ALIVE.getName(), Timeout.ofSeconds(10))
         .configOption(RequestConfigOption.MAX_REDIRECTS.getName(), 0)
         .execute();
@@ -339,10 +370,14 @@ public class HttpRequestConfigTest {
   public void shouldThrowTimeoutException() {
     try {
       // given
-      wireMockRule.stubFor(get(urlEqualTo("/")).willReturn(aResponse().withFixedDelay(1000).withStatus(200)));
+      wireMockRule.stubFor(
+          get(urlEqualTo("/")).willReturn(aResponse().withFixedDelay(1000).withStatus(200)));
 
       // when
-      connector.createRequest().url("http://localhost:" + wireMockRule.port()).get()
+      connector
+          .createRequest()
+          .url("http://localhost:" + wireMockRule.port())
+          .get()
           .configOption(RequestConfigOption.RESPONSE_TIMEOUT.getName(), Timeout.ofMilliseconds(100))
           .execute();
       fail("No exception thrown");
@@ -357,15 +392,23 @@ public class HttpRequestConfigTest {
   public void shouldThrowClassCastExceptionStringToTimeout() {
     try {
       // when
-      connector.createRequest().url(EXAMPLE_URL).get()
+      connector
+          .createRequest()
+          .url(EXAMPLE_URL)
+          .get()
           .configOption(RequestConfigOption.CONNECTION_TIMEOUT.getName(), "0")
           .execute();
       fail("No exception thrown");
     } catch (ConnectorRequestException e) {
       // then
-      assertThat(e).hasMessageContaining("Invalid value for request configuration option: " + RequestConfigOption.CONNECTION_TIMEOUT.getName());
+      assertThat(e)
+          .hasMessageContaining(
+              "Invalid value for request configuration option: "
+                  + RequestConfigOption.CONNECTION_TIMEOUT.getName());
       assertThat(e).hasCauseInstanceOf(ClassCastException.class);
-      assertThat(e.getCause()).hasMessageContaining("java.lang.String cannot be cast to class org.apache.hc.core5.util.Timeout");
+      assertThat(e.getCause())
+          .hasMessageContaining(
+              "java.lang.String cannot be cast to class org.apache.hc.core5.util.Timeout");
     }
   }
 
@@ -373,15 +416,22 @@ public class HttpRequestConfigTest {
   public void shouldThrowClassCastExceptionStringToBoolean() {
     try {
       // when
-      connector.createRequest().url(EXAMPLE_URL).get()
+      connector
+          .createRequest()
+          .url(EXAMPLE_URL)
+          .get()
           .configOption(RequestConfigOption.AUTHENTICATION_ENABLED.getName(), "true")
           .execute();
       fail("No exception thrown");
     } catch (ConnectorRequestException e) {
       // then
-      assertThat(e).hasMessageContaining("Invalid value for request configuration option: " + RequestConfigOption.AUTHENTICATION_ENABLED.getName());
+      assertThat(e)
+          .hasMessageContaining(
+              "Invalid value for request configuration option: "
+                  + RequestConfigOption.AUTHENTICATION_ENABLED.getName());
       assertThat(e).hasCauseInstanceOf(ClassCastException.class);
-      assertThat(e.getCause()).hasMessageContaining("java.lang.String cannot be cast to class java.lang.Boolean");
+      assertThat(e.getCause())
+          .hasMessageContaining("java.lang.String cannot be cast to class java.lang.Boolean");
     }
   }
 
@@ -389,15 +439,23 @@ public class HttpRequestConfigTest {
   public void shouldThrowClassCastExceptionStringToHttpHost() {
     try {
       // when
-      connector.createRequest().url(EXAMPLE_URL).get()
+      connector
+          .createRequest()
+          .url(EXAMPLE_URL)
+          .get()
           .configOption(RequestConfigOption.PROXY.getName(), "proxy")
           .execute();
       fail("No exception thrown");
     } catch (ConnectorRequestException e) {
       // then
-      assertThat(e).hasMessageContaining("Invalid value for request configuration option: " + RequestConfigOption.PROXY.getName());
+      assertThat(e)
+          .hasMessageContaining(
+              "Invalid value for request configuration option: "
+                  + RequestConfigOption.PROXY.getName());
       assertThat(e).hasCauseInstanceOf(ClassCastException.class);
-      assertThat(e.getCause()).hasMessageContaining("java.lang.String cannot be cast to class org.apache.hc.core5.http.HttpHost");
+      assertThat(e.getCause())
+          .hasMessageContaining(
+              "java.lang.String cannot be cast to class org.apache.hc.core5.http.HttpHost");
     }
   }
 
@@ -405,16 +463,22 @@ public class HttpRequestConfigTest {
   public void shouldThrowClassCastExceptionIntToHttpHost() {
     try {
       // when
-      connector.createRequest().url(EXAMPLE_URL).get()
+      connector
+          .createRequest()
+          .url(EXAMPLE_URL)
+          .get()
           .configOption(RequestConfigOption.PROXY_PREFERRED_AUTH_SCHEMES.getName(), 0)
           .execute();
       fail("No exception thrown");
     } catch (ConnectorRequestException e) {
       // then
-      assertThat(e).hasMessageContaining("Invalid value for request configuration option: " + RequestConfigOption.PROXY_PREFERRED_AUTH_SCHEMES.getName());
+      assertThat(e)
+          .hasMessageContaining(
+              "Invalid value for request configuration option: "
+                  + RequestConfigOption.PROXY_PREFERRED_AUTH_SCHEMES.getName());
       assertThat(e).hasCauseInstanceOf(ClassCastException.class);
-      assertThat(e.getCause()).hasMessageContaining("java.lang.Integer cannot be cast to class java.util.Collection");
+      assertThat(e.getCause())
+          .hasMessageContaining("java.lang.Integer cannot be cast to class java.util.Collection");
     }
   }
-
 }

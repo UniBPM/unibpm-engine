@@ -1,19 +1,19 @@
 UniBPM supported-scope verification reactor
 Result: SUCCESS
 Exit code: 0
-Started: 2026-08-11T14:09:04Z
-Finished: 2026-08-11T14:20:52Z
-Wall duration: 708 seconds
-Maven Total time:  11:47 min
+Started: 2026-09-18T07:30:23Z
+Finished: 2026-09-18T07:48:33Z
+Wall duration: 1090 seconds
+Maven Total time:  18:08 min
 Java requirement: validated Java major 17
 Maven requirement: validated upstream Maven Wrapper 3.8.8 running on Java 17
 Timezone: Europe/Berlin
 Tests skipped by command line: NO
-Aggregated tests run: 21603
+Aggregated tests run: 22011
 Aggregated test failures: 0
 Aggregated test errors: 0
 Aggregated conditionally skipped tests: 108
-Command: ./mvnw -pl :camunda-bom,:camunda-bpm-spring-boot-starter-rest,:camunda-bpm-spring-boot-starter-webapp,:camunda-engine-plugin-spin,:camunda-spin-dataformat-json-jackson,:camunda-bpmn-model -am clean verify -Duser.timezone=Europe/Berlin
+Command: ./mvnw -pl :camunda-bom,:camunda-bpm-spring-boot-starter-rest,:camunda-bpm-spring-boot-starter-webapp,:camunda-engine-plugin-spin,:camunda-spin-dataformat-json-jackson,:camunda-bpmn-model,:camunda-bpm-spring-boot-starter-4-rest,:camunda-bpm-spring-boot-starter-4-webapp -am clean verify -Duser.timezone=Europe/Berlin
 
 Java runtime:
 validated Java major 17 (absolute runtime path and vendor details omitted)
@@ -21,7 +21,7 @@ validated Java major 17 (absolute runtime path and vendor details omitted)
 Maven Wrapper:
 validated Apache Maven 3.8.8 on Java 17 (local Maven home and environment details omitted)
 
-Resolved reactor projects (50):
+Resolved reactor projects (57):
 - Camunda Platform - Root Pom                                        [pom]
 - Camunda Platform - Parent Pom                                      [pom]
 - Camunda Platform - database settings                               [pom]
@@ -72,8 +72,15 @@ Resolved reactor projects (50):
 - Camunda Platform - webapp - webjar                                 [jar]
 - Camunda Platform - Spring Boot Starter - Webapps Core              [jar]
 - Camunda Platform - Spring Boot Starter - Webapps                   [jar]
+- UniBPM - Spring Boot 4 Starter - Root Pom                          [pom]
+- UniBPM - Spring Boot 4 Starter - Test                              [jar]
+- UniBPM - engine - Spring 7                                         [jar]
+- UniBPM - Spring Boot 4 Starter                                     [jar]
+- UniBPM - Spring Boot 4 Starter - Rest                              [jar]
+- UniBPM - Spring Boot 4 Starter - Webapps Core                      [jar]
+- UniBPM - Spring Boot 4 Starter - Webapps                           [jar]
 
-Reactor summary (50):
+Reactor summary (57):
 - SUCCESS: Camunda Platform - Root Pom
 - SUCCESS: Camunda Platform - Parent Pom
 - SUCCESS: Camunda Platform - database settings
@@ -124,10 +131,17 @@ Reactor summary (50):
 - SUCCESS: Camunda Platform - webapp - webjar
 - SUCCESS: Camunda Platform - Spring Boot Starter - Webapps Core
 - SUCCESS: Camunda Platform - Spring Boot Starter - Webapps
+- SUCCESS: UniBPM - Spring Boot 4 Starter - Root Pom
+- SUCCESS: UniBPM - Spring Boot 4 Starter - Test
+- SUCCESS: UniBPM - engine - Spring 7
+- SUCCESS: UniBPM - Spring Boot 4 Starter
+- SUCCESS: UniBPM - Spring Boot 4 Starter - Rest
+- SUCCESS: UniBPM - Spring Boot 4 Starter - Webapps Core
+- SUCCESS: UniBPM - Spring Boot 4 Starter - Webapps
 
 Failed modules (0):
 
-Module-level test result lines (32):
+Module-level test result lines (46):
 - Tests run: 359, Failures: 0, Errors: 0, Skipped: 0
 - No tests to run.
 - Tests run: 1102, Failures: 0, Errors: 0, Skipped: 7
@@ -160,11 +174,25 @@ Module-level test result lines (32):
 - Tests run: 669, Failures: 0, Errors: 0, Skipped: 18
 - Tests run: 31, Failures: 0, Errors: 0, Skipped: 0
 - Tests run: 2, Failures: 0, Errors: 0, Skipped: 0
+- No tests to run.
+- No tests to run.
+- No tests to run.
+- No tests to run.
+- No tests to run.
+- Tests run: 75, Failures: 0, Errors: 0, Skipped: 0
+- Tests run: 182, Failures: 0, Errors: 0, Skipped: 0
+- Tests run: 52, Failures: 0, Errors: 0, Skipped: 0
+- Tests run: 0, Failures: 0, Errors: 0, Skipped: 0
+- Tests run: 9, Failures: 0, Errors: 0, Skipped: 0
+- Tests run: 33, Failures: 0, Errors: 0, Skipped: 0
+- Tests run: 53, Failures: 0, Errors: 0, Skipped: 0
+- Tests run: 4, Failures: 0, Errors: 0, Skipped: 0
+- No tests to run.
 
 Connect resolution evidence:
-- The only Connect reference in a supported runtime POM is the unchanged optional starter declaration.
+- Both starter lines declare Connect as optional; it remains outside the runtime closure.
 - Optional dependencies do not propagate to the UniBPM downstream dependency path.
 - Connect is absent from both the supported BOM and publication allowlist.
 
 Publication note:
-- Reactor inclusion does not grant publication permission; only the exact 37-entry allowlist does.
+- Reactor inclusion does not grant publication permission; only the exact 43-entry allowlist does.

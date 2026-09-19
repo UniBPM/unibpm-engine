@@ -34,9 +34,9 @@ def runtime_paths() -> list[PurePosixPath]:
     ]
     rows = list(csv.DictReader(lines, delimiter="|"))
     runtime = [row for row in rows if row["kind"] == "runtime"]
-    if len(rows) != 37 or len(runtime) != 24:
+    if len(rows) != 43 or len(runtime) != 29:
         raise SystemExit(
-            f"publication allowlist must contain 37 rows and 24 runtime rows; "
+            f"publication allowlist must contain 43 rows and 29 runtime rows; "
             f"found {len(rows)} and {len(runtime)}"
         )
     paths: list[PurePosixPath] = []
@@ -45,7 +45,7 @@ def runtime_paths() -> list[PurePosixPath]:
         if relative.is_absolute() or ".." in relative.parts or relative.suffix == ".war":
             raise SystemExit(f"unsafe publication input path: {relative}")
         paths.append(relative)
-    if len(set(paths)) != 24:
+    if len(set(paths)) != 29:
         raise SystemExit("runtime publication input paths are not unique")
     return paths
 
@@ -72,7 +72,7 @@ def create() -> None:
         },
     }
     MANIFEST.write_text(json.dumps(evidence, indent=2, sort_keys=True) + "\n", encoding="utf-8")
-    print("PASS: packaged exactly 24 allowlisted runtime build outputs for isolated CI jobs")
+    print("PASS: packaged exactly 29 allowlisted runtime build outputs for isolated CI jobs")
 
 
 def restore() -> None:
@@ -105,7 +105,7 @@ def restore() -> None:
             temporary.replace(destination)
             if sha256(destination) != recorded[member.name]:
                 raise SystemExit(f"restored publication input failed SHA-256 validation: {relative}")
-    print("PASS: restored and verified exactly 24 allowlisted runtime build outputs")
+    print("PASS: restored and verified exactly 29 allowlisted runtime build outputs")
 
 
 def main() -> None:

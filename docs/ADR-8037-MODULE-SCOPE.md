@@ -30,6 +30,10 @@ Spin JSON, Spin core, and the Spin engine plugin are supported and publishable. 
 
 Connect, CDI, Java EE/EJB, WildFly, WildFly 26, JBoss, standalone Tomcat distributions, Quarkus, Camunda Run, official External Task clients, examples, QA projects, test utilities, legacy Javax REST/Webapps, and Enterprise Edition artifacts remain in source but are excluded from the supported publication surface.
 
+The second fork release extends this decision with the separate Boot 4 line
+in [ADR-SPRING-BOOT-4.md](ADR-SPRING-BOOT-4.md). The counts and unchanged-dependency
+statements below describe the original first-release decision.
+
 ## Compatibility surface
 
 The first UniBPM fork release preserves Camunda Platform 7.24.0

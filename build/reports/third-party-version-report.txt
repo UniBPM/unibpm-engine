@@ -2,4 +2,5 @@ UniBPM third-party dependency version report
 Baseline: upstream/7.24
 Compared version properties: 117
 Compared explicitly versioned external coordinates: 196
-Changed third-party versions: 0
+Existing-module third-party version changes: 0
+Boot 4 modules: exact ci/spring-boot-4-dependencies.json policy verified
