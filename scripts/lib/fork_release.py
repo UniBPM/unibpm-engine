@@ -785,6 +785,7 @@ def verify_supported_static() -> None:
         ":camunda-bpmn-model",
         ":camunda-bpm-spring-boot-starter-4-rest",
         ":camunda-bpm-spring-boot-starter-4-webapp",
+        ":camunda-bpm-run",
         ":camunda-bpm-run-4",
     ]
     roots_path = ROOT / "ci/maven-verify-roots.txt"

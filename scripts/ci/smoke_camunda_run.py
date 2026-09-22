@@ -71,6 +71,8 @@ class Client:
 
 
 class PackagedRunTest(unittest.TestCase):
+    boot_major: str
+    core_jar: str
     archive: Path
     reports: Path
 
@@ -126,7 +128,7 @@ class PackagedRunTest(unittest.TestCase):
     def test_archive_layout_and_stack(self):
         for name in ("start.sh", "start.bat", "shutdown.sh", "shutdown.bat", "BUILDING.md",
                      "configuration/default.yml", "configuration/production.yml",
-                     "internal/camunda-bpm-run-4-core.jar"):
+                     f"internal/{self.core_jar}"):
             self.assertTrue((self.home / name).is_file(), name)
         with zipfile.ZipFile(self.archive) as zipped, tarfile.open(self.archive.with_suffix(".tar.gz")) as tar:
             zip_files = {item.filename for item in zipped.infolist() if not item.is_dir()}
@@ -136,19 +138,28 @@ class PackagedRunTest(unittest.TestCase):
             self.assertTrue(zipped.getinfo("start.sh").external_attr >> 16 & 0o111)
         jars = sorted(self.home.rglob("*.jar"))
         names = [p.name for p in jars]
-        with zipfile.ZipFile(self.home / "internal/camunda-bpm-run-4-core.jar") as core:
+        with zipfile.ZipFile(self.home / f"internal/{self.core_jar}") as core:
             core_names = [Path(n).name for n in core.namelist()
                           if n.startswith("BOOT-INF/lib/") and n.endswith(".jar")]
         self.assertEqual([], sorted(set(names) & set(core_names)), "Duplicate core libraries")
         self.assertEqual(len(names), len(set(names)), "Libraries duplicated across optional modules")
         names += core_names
-        self.assertIn("spring-boot-4.0.8.jar", names)
-        self.assertIn("spring-core-7.0.9.jar", names)
-        self.assertIn("tomcat-embed-core-11.0.25.jar", names)
-        forbidden = [n for n in names if re.match(r"spring-boot(?:-[a-z-]+)?-3\.", n)
-                     or re.match(r"spring-(?:core|context|web|webmvc)-6\.", n)
-                     or re.match(r"tomcat-embed-.*-10\.", n)]
-        self.assertEqual([], forbidden)
+        expected = {
+            "3": ("3.5.5", "6.2.10", "10.1.44"),
+            "4": ("4.0.8", "7.0.9", "11.0.25"),
+        }[self.boot_major]
+        for artifact, version in zip(("spring-boot", "spring-core", "tomcat-embed-core"), expected):
+            self.assertIn(f"{artifact}-{version}.jar", names)
+        # Check all Boot, Framework and embedded Tomcat JARs against the selected stack.
+        for name in names:
+            match = re.match(
+                r"(spring-boot(?:-[a-z0-9-]+)?|spring-(?:aop|aspects|beans|context(?:-support)?|"
+                r"core|expression|instrument|jcl|jdbc|jms|messaging|orm|oxm|test|tx|"
+                r"web(?:flux|mvc|socket)?)|tomcat-embed-[a-z]+)-([0-9][^.]*\.[^/]+)\.jar$", name)
+            if match:
+                artifact, version = match.groups()
+                index = 0 if artifact.startswith("spring-boot") else 2 if artifact.startswith("tomcat-") else 1
+                self.assertEqual(expected[index], version, f"Unexpected stack dependency: {name}")
         (self.reports / "packaged-jars.txt").write_text("\n".join(sorted(names)) + "\n")
         (self.reports / "archive.sha256").write_text(
             hashlib.sha256(self.archive.read_bytes()).hexdigest() + "  " + self.archive.name + "\n")
@@ -225,24 +236,30 @@ class PackagedRunTest(unittest.TestCase):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--boot", choices=("3", "4"), default="4")
     parser.add_argument("--archive", type=Path)
-    parser.add_argument("--reports", type=Path, default=ROOT / "build/reports/camunda-run")
+    parser.add_argument("--reports", type=Path)
     args = parser.parse_args()
-    archives = sorted((ROOT / "distro/run-4/distro/target").glob("camunda-bpm-run-4-*.zip"))
+    run_directory = "run" if args.boot == "3" else "run-4"
+    artifact_id = "camunda-bpm-run" if args.boot == "3" else "camunda-bpm-run-4"
+    args.reports = args.reports or ROOT / "build/reports/camunda-run" / f"boot-{args.boot}"
+    archives = sorted((ROOT / "distro" / run_directory / "distro/target").glob(f"{artifact_id}-*.zip"))
     if args.archive is None and len(archives) != 1:
         parser.error("build one Run ZIP first, or specify --archive")
+    PackagedRunTest.boot_major = args.boot
+    PackagedRunTest.core_jar = f"{artifact_id}-core.jar"
     PackagedRunTest.archive = (args.archive or archives[0]).resolve()
     PackagedRunTest.reports = args.reports.resolve()
     suite = unittest.defaultTestLoader.loadTestsFromTestCase(PackagedRunTest)
     started = time.monotonic()
     result = unittest.TextTestRunner(verbosity=2).run(suite)
-    report = ET.Element("testsuite", name="packaged-camunda-run", tests=str(result.testsRun),
+    report = ET.Element("testsuite", name=f"packaged-camunda-run-boot-{args.boot}", tests=str(result.testsRun),
                         failures=str(len(result.failures)), errors=str(len(result.errors)),
                         time=str(round(time.monotonic() - started, 3)))
     failed = {test.id(): (kind, detail) for kind, entries in
               (("failure", result.failures), ("error", result.errors)) for test, detail in entries}
     for name in unittest.defaultTestLoader.getTestCaseNames(PackagedRunTest):
-        case = ET.SubElement(report, "testcase", classname="PackagedRunTest", name=name)
+        case = ET.SubElement(report, "testcase", classname=f"PackagedRunBoot{args.boot}Test", name=name)
         key = PackagedRunTest(name).id()
         if key in failed:
             kind, detail = failed[key]

@@ -128,6 +128,8 @@ fork:maven-verify:
         - '**/target/failsafe-reports/*.xml'
     paths:
       - build/reports/**
+      - distro/run/distro/target/*.zip
+      - distro/run/distro/target/*.tar.gz
       - distro/run-4/distro/target/*.zip
       - distro/run-4/distro/target/*.tar.gz
       - '**/target/surefire-reports/*.xml'
@@ -166,12 +168,13 @@ fork:camunda-run:
   cache: []
   script:
     - ./scripts/verify-build-toolchain.sh
-    - python3 scripts/ci/smoke_camunda_run.py
+    - python3 scripts/ci/smoke_camunda_run.py --boot 3
+    - python3 scripts/ci/smoke_camunda_run.py --boot 4
   artifacts:
     when: always
     expire_in: 14 days
     reports:
-      junit: build/reports/camunda-run/junit.xml
+      junit: 'build/reports/camunda-run/boot-*/junit.xml'
     paths:
       - build/reports/camunda-run/
 

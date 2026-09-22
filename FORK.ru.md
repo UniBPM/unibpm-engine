@@ -52,7 +52,7 @@ security backport, проверки совместимости и аудита �
 - образ приложения собирается в consumer-репозитории с помощью Jib.
 
 Для других проектов дополнительно собирается самостоятельный Camunda BPM Run
-на Boot 4 в ZIP/TAR.GZ: [сборка и локальный запуск](docs/BUILDING.md). Его внутренние
+на Boot 3 и Boot 4 в ZIP/TAR.GZ (по умолчанию Boot 4): [сборка и локальный запуск](docs/BUILDING.md). Его внутренние
 модули не входят в публичные 43 Maven-координаты. Репозиторий не собирает
 production-образ и не задаёт standalone runtime для Tomcat, WildFly или
 JBoss. Проверка реального Jib-образа, Compose/Helm и окружений dev/stage относится
@@ -180,7 +180,6 @@ publication allowlist:
 - Java EE/EJB;
 - WildFly, WildFly 26 и JBoss;
 - standalone Tomcat distributions;
-- исходная линия Camunda Run на Boot 3 (Run на Boot 4 поддерживается как ZIP/TAR.GZ);
 - Quarkus extension;
 - legacy Javax REST/Webapps;
 - официальные standalone External Task clients;

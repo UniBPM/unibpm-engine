@@ -7,4 +7,5 @@
 :camunda-bpmn-model
 :camunda-bpm-spring-boot-starter-4-rest
 :camunda-bpm-spring-boot-starter-4-webapp
+:camunda-bpm-run
 :camunda-bpm-run-4

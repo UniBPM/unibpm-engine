@@ -1,50 +1,15 @@
-This is a distribution of
+Camunda BPM Run for Spring Boot 3
+================================
 
-       Camunda Platform v${project.version}
+See BUILDING.md for source builds, configuration and local startup.
+Use scripts/build-camunda-run.sh --boot 3 to build this distribution.
+Use --boot 4 for the separate Spring Boot 4 distribution.
 
-visit
-       http://docs.camunda.org/
+Extract the archive, then run ./start.sh --webapps --rest
+(Windows: start.bat --webapps --rest).
+Open http://localhost:8080/camunda/ and log in with demo / demo.
+The default configuration binds to 127.0.0.1 and uses a local file H2 database.
+Configure credentials, REST authentication and a project database before deployment.
 
-The Camunda Platform is a dual-license Java-based framework.
-This particular copy of the Camunda Platform is released either
-under the Apache License 2.0 (Community Platform) OR a commercial
-license agreement (Enterprise Platform).
-
-License information can be found in the LICENSE file.
- 
-The Camunda Platform includes libraries developed by third
-parties. For license and attribution notices for these libraries,
-please refer to the documentation that accompanies this distribution
-(see the LICENSE_BOOK-${project.version} file).
-
-The packaged Apache Tomcat server is licensed under 
-the Apache License v2.0 license.
-
-==================
-
-Contents:
-
-  /
-        The root directory contains two start scripts. One for Windows (.bat)
-        and one for Linux/Mac (.sh). After executing it, you can access the 
-        following web applications:
-
-        webapps: http://localhost:8080/
-        rest: http://localhost:8080/engine-rest/
-
-  internal/
-        This directory contains the Java application and optional components
-        that Camunda Platform Run consists of.
-
-  configuration/
-        This directory contains all resources to configure the distro.
-        Find a detailed guide on how to use this directory on the following
-        documentation pages:
-        https://docs.camunda.org/manual/latest/installation/camunda-bpm-run/
-        https://docs.camunda.org/manual/latest/user-guide/camunda-bpm-run/
-
-==================
-
-Camunda Platform version: ${project.version}
-
-=================
+Stop a foreground process with Ctrl+C. For a detached process, use shutdown.sh
+(Windows: shutdown.bat).

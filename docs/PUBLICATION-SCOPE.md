@@ -24,8 +24,8 @@ Building an artifact, installing it into a local Maven repository, or seeing it 
 
 ## Standalone Run distribution
 
-Camunda BPM Run for Boot 4 is built separately as ZIP/TAR.GZ. The additional
-verification root `:camunda-bpm-run-4` does not add Maven publication coordinates
-or BOM entries. Its core, security and optional module artifacts are internal
+Camunda BPM Run for Boot 3 and Boot 4 is built separately as ZIP/TAR.GZ. The
+verification roots `:camunda-bpm-run` and `:camunda-bpm-run-4` do not add Maven
+publication coordinates or BOM entries. Its core, security and optional module artifacts are internal
 assembly inputs. See [BUILDING.md](BUILDING.md). Published fork versions remain
 immutable; a changed release must receive a new fork version before publishing.

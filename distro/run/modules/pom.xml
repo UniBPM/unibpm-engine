@@ -108,6 +108,9 @@
               </goals>
               <configuration>
                 <includeScope>runtime</includeScope>
+                <!-- These libraries are supplied by run-core's executable JAR.
+                     The packaged smoke test rejects classpath duplicates. -->
+                <excludeArtifactIds>accessors-smart,camunda-commons-logging,camunda-engine-rest-core-jakarta,commons-fileupload,commons-io,jackson-annotations,jackson-core,jackson-databind,jackson-datatype-jsr310,jackson-jakarta-rs-base,jackson-jakarta-rs-json-provider,jackson-module-jakarta-xmlbind-annotations,json-smart,micrometer-commons,micrometer-observation</excludeArtifactIds>
               </configuration>
             </execution>
           </executions>

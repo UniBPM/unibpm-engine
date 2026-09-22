@@ -19,10 +19,14 @@ package org.camunda.bpm.run.test.config.https;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.io.InputStream;
+import java.net.http.HttpClient;
+import java.security.KeyStore;
 import java.util.List;
+import javax.net.ssl.SSLContext;
+import javax.net.ssl.TrustManagerFactory;
 import org.camunda.bpm.run.CamundaBpmRun;
 import org.camunda.bpm.run.test.AbstractRestTest;
-import org.camunda.bpm.run.test.util.TestUtils;
 import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
@@ -33,6 +37,7 @@ import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.web.client.ResourceAccessException;
 
@@ -47,9 +52,22 @@ public class HttpsConfigurationEnabledTest extends AbstractRestTest {
 
   @Rule public ExpectedException exceptionRule = ExpectedException.none();
 
+  /** Configures HTTPS trust for this client without changing JVM defaults. */
   @Before
   public void init() throws Exception {
-    TestUtils.trustSelfSignedSSL();
+    // Trust only this fixture's certificate and configure the client explicitly.
+    // Changing the JVM's default SSLContext after client creation is too late.
+    KeyStore trustStore = KeyStore.getInstance("PKCS12");
+    try (InputStream input = getClass().getResourceAsStream("/keystore.p12")) {
+      trustStore.load(input, "camunda".toCharArray());
+    }
+    TrustManagerFactory trustManagers =
+        TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm());
+    trustManagers.init(trustStore);
+    SSLContext sslContext = SSLContext.getInstance("TLS");
+    sslContext.init(null, trustManagers.getTrustManagers(), null);
+    HttpClient client = HttpClient.newBuilder().sslContext(sslContext).build();
+    testRestTemplate.getRestTemplate().setRequestFactory(new JdkClientHttpRequestFactory(client));
   }
 
   @Test

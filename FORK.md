@@ -10,9 +10,10 @@ The fork retains the complete imported source tree and Git history. Support and 
 
 The UniBPM runtime is a custom Spring Boot application built in the consumer repository. It embeds the process engine, Spring Boot integration, Jakarta REST, Jakarta Webapps, Cockpit, Admin, combined Tasklist resources, and Spin JSON serialization. The supported publication surface includes both the Jakarta Webapp classes JAR and the Webjar required by the upstream Spring Boot Webapp starter. Camunda Run is not the production runtime.
 
-Camunda BPM Run for Boot 4 is additionally built as a standalone ZIP/TAR.GZ
-distribution from `distro/run-4`. It reuses the retained Run sources and provides
-REST, Webapps, optional OAuth2 and the Invoice example. Its internal modules
+Camunda BPM Run for Boot 3 and Boot 4 is additionally built as standalone
+ZIP/TAR.GZ distributions from `distro/run` and `distro/run-4`. Boot 4 is the
+default; `--boot 3` selects Boot 3. Both reuse the shared Run sources and provide
+REST, Webapps, optional OAuth2 and the Invoice example. Their internal modules
 are not added to the Maven publication allowlist. See the
 [build and local launch guide](docs/BUILDING.md).
 

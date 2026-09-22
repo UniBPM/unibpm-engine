@@ -19,18 +19,20 @@ Fourteen parent/BOM POMs are published solely to make the runtime artifacts and 
 
 ## Standalone Camunda BPM Run
 
-`distro/run-4` builds the supported Boot 4 ZIP/TAR.GZ distribution. It includes
-REST, Webapps, optional OAuth2, Invoice, Connect, LDAP and Spin JSON/Jakarta XML.
+`distro/run` and `distro/run-4` build the supported Boot 3 and Boot 4 ZIP/TAR.GZ
+distributions. Boot 4 is the default; `--boot 3` selects the compatibility line.
+Both include REST, Webapps, optional OAuth2, Invoice, Connect, LDAP and Spin
+JSON/XML (all-formats in Boot 3, separate JSON/Jakarta XML modules in Boot 4).
 These components are supported within Run; their otherwise excluded Maven
-coordinates are not public fork libraries. `distro/run` remains the retained
-Boot 3 source baseline. See [BUILDING.md](BUILDING.md) for build/run commands.
+coordinates are not public fork libraries. Both variants are built and
+exercised in CI. See [BUILDING.md](BUILDING.md) for build/run commands.
 
 ## Kept in source, not published
 
-Outside the Run distribution described above, Connect, CDI, Java EE/EJB, WildFly, WildFly 26, JBoss, standalone Tomcat distributions, Quarkus, legacy Boot 3 Run, official External Task clients, examples, QA projects, test utilities, legacy Javax REST/Webapps, Spin XML/all-formats, and Enterprise Edition artifacts remain in the repository. They may appear in an `-am` verification reactor as test dependencies or source donors. That does not confer support or permission to publish.
+Outside the Run distribution described above, Connect, CDI, Java EE/EJB, WildFly, WildFly 26, JBoss, standalone Tomcat distributions, Quarkus, official External Task clients, examples, QA projects, test utilities, legacy Javax REST/Webapps, Spin XML/all-formats, and Enterprise Edition artifacts remain in the repository. They may appear in an `-am` verification reactor as test dependencies or source donors. That does not confer support or permission to publish.
 
 No module or source directory is removed for the first fork release. `scripts/compatibility/verify-no-module-removal.sh` enforces this against `upstream/7.24`.
 
 ## Verification roots
 
-The supported build starts from the nine selectors in `ci/maven-verify-roots.txt` and runs `clean verify` with Java 17, the Maven 3.8.8 Wrapper, tests enabled, and the `Europe/Berlin` timezone. Maven may expand the reactor through `-am`; publication remains independently allowlisted.
+The supported build starts from the ten selectors in `ci/maven-verify-roots.txt` and runs `clean verify` with Java 17, the Maven 3.8.8 Wrapper, tests enabled, and the `Europe/Berlin` timezone. Maven may expand the reactor through `-am`; publication remains independently allowlisted.

@@ -98,3 +98,13 @@ The distribution is built by the verification reactor and exercised after
 extraction by `fork:camunda-run` on `ci-build`. Its local defaults bind to
 loopback and use H2; project deployment requires explicit database and access
 configuration. This adds no Docker image. See [BUILDING.md](BUILDING.md).
+
+### Build selection for the transition release
+
+Both `distro/run` (Boot 3) and `distro/run-4` (Boot 4) are supported standalone
+archives in this release. `scripts/build-camunda-run.sh --boot 3|4` chooses the
+reactor root; Boot 4 is the default. Each archive carries one dependency stack.
+Both roots run in Maven verification and share the packaged acceptance suite,
+with separate reports. Local binding/CORS defaults and POSIX launch behavior
+are aligned. This does not expand the public Maven allowlist or change Boot 3
+dependency versions. Removing Boot 3 support requires a later release decision.

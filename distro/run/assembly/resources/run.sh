@@ -111,7 +111,7 @@ if [ "$1" = "start" ] ; then
     # check if a Camunda Run instance is already in operation
     if [ -s "$PID_PATH" ]; then
       echo "
-A Camunda Run instance is already in operation (process id $(cat $PID_PATH)).
+A Camunda Run instance is already in operation (process id $(cat "$PID_PATH")).
 
 Please stop it or remove the file $PID_PATH."
       exit 1
@@ -123,7 +123,7 @@ Please stop it or remove the file $PID_PATH."
     echo $! > "$PID_PATH"
 
   else
-    "$JAVA" -Dloader.path="$classPath" -Dcamunda.deploymentDir="$DEPLOYMENT_DIR" $JAVA_OPTS -jar "$BASEDIR/camunda-bpm-run-core.jar" --spring.config.location=file:"$configuration"
+    exec "$JAVA" -Dloader.path="$classPath" -Dcamunda.deploymentDir="$DEPLOYMENT_DIR" $JAVA_OPTS -jar "$BASEDIR/camunda-bpm-run-core.jar" --spring.config.location=file:"$configuration"
   fi
 
 elif [ "$1" = "stop" ] ; then

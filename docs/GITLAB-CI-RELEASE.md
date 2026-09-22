@@ -2,7 +2,7 @@
 
 This runbook applies to the `reunico/unibpm-engine` fork release prepared by
 task 8037. The pipeline verifies the accepted 29-runtime-artifact, 14-supporting-
-POM, 43-coordinate Maven surface and the separate Boot 4 Run distribution.
+POM, 43-coordinate Maven surface and the separate Boot 3 and Boot 4 Run distributions.
 Run does not broaden the public Maven surface; retained modules outside these
 explicit boundaries remain unsupported.
 
@@ -289,17 +289,22 @@ pending.
 
 ## Standalone Run build and verification
 
-`fork:maven-verify` also builds `:camunda-bpm-run-4` with tests enabled and retains
-its ZIP/TAR.GZ in `distro/run-4/distro/target` as pipeline artifacts for seven days.
+`fork:maven-verify` also builds `:camunda-bpm-run` and `:camunda-bpm-run-4` with
+tests enabled and retains their ZIP/TAR.GZ in `distro/run/distro/target` and
+`distro/run-4/distro/target` as pipeline artifacts for seven days.
+The Boot 3 security module also runs its OAuth2 integration tests during normal
+`verify`; the upstream profile that skips unit tests is not required.
 `fork:camunda-run` consumes those exact archives with its Maven cache disabled.
-It checks archive layout and Boot/Framework/Tomcat versions, Webapp login, REST
+It runs the same checks with `--boot 3` and `--boot 4`, storing separate reports
+in `build/reports/camunda-run/boot-3/` and `boot-4/`. It checks archive layout,
+Boot/Framework/Tomcat versions, Webapp login, REST
 process/task operations, JSON/XML variables, H2 restart persistence, Basic auth,
 REST-only with unconfigured OAuth2, the login redirect with a registered OAuth2
 client, and Webapps with the Invoice example.
 JUnit, server logs, library inventory and archive checksum are retained for
 14 days. Both Maven release jobs require this gate. Large artifacts require a
-GitLab artifact size limit sufficient for the publication bundle plus both Run
-archives (currently approximately 170 MB for the two Run archives alone).
+GitLab artifact size limit sufficient for the publication bundle plus all four Run
+archives (ZIP and TAR.GZ for each Boot line).
 
 The Maven publication SBOM remains scoped to its 43 coordinates; it must not be
 presented as a complete Run distribution SBOM. Run adds LDAP, Connect, XML,
