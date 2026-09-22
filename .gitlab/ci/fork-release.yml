@@ -298,6 +298,7 @@ release:maven-policy:
       - build/reports/gitlab-maven-policy.txt
 
 release:maven-publish:
+  tags: [ci-build]
   stage: publish
   interruptible: false
   resource_group: unibpm-maven-release

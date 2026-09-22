@@ -45,11 +45,12 @@ receipt.
 
 ## Runner requirements
 
-The seven heavy jobs explicitly select the `ci-build` runner tag:
+The eight heavy jobs explicitly select the `ci-build` runner tag:
 `fork:checkstyle`, `fork:maven-verify`, `fork:postgresql16`,
-`fork:fresh-consumer`, `fork:camunda-run`, `fork:sbom`, and `fork:dependency-scan`.
-The other seven jobs inherit `stage` from `.gitlab-ci.yml`, including the
-protected Maven policy and publication jobs. Runner selection uses `tags`;
+`fork:fresh-consumer`, `fork:camunda-run`, `fork:sbom`, `fork:dependency-scan`,
+and `release:maven-publish`, which rebuilds the verification reactor before publication.
+The other six jobs inherit `stage` from `.gitlab-ci.yml`, including the
+protected Maven policy job. Runner selection uses `tags`;
 the `stage` keyword only determines the pipeline phase.
 
 The `ci-build` runner must be enabled for this project and eligible for the
