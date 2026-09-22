@@ -21,6 +21,7 @@ faces-config.NavData
 **/overlays
 **/node_modules
 camunda-h2-dbs
+/.camunda-run/
 
 # Ephemeral GitLab CI release evidence and hand-off artifacts.
 build/reports/docker-scope.txt
