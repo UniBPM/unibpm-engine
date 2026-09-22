@@ -360,8 +360,12 @@ unknown state останавливают release и требуют ручног�
 
 ## 17. CI
 
-Read-only verification set запускается для merge request, обычных branch
-pipelines и release tag:
+Pipeline запускается вручную через **Build → Pipelines → New pipeline / Run
+pipeline** с выбором ветки или release tag. Push и обновление MR автоматически
+его не запускают. Перед merge запустите проверки на последнем коммите ветки MR,
+а после merge — отдельно на `development`.
+
+Read-only verification set для ручного pipeline:
 
 - `fork:toolchain` — Java 17 и Maven Wrapper 3.8.8;
 - `fork:release-tooling-tests` — unit tests release tooling и manifest;

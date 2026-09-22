@@ -8,8 +8,13 @@ explicit boundaries remain unsupported.
 
 ## Pipeline behavior
 
-Merge request pipelines, branch pipelines without an open merge request, and
-the `development` branch run the following non-publishing jobs:
+Pipelines start only from **Build > Pipelines > New pipeline / Run pipeline**
+(`CI_PIPELINE_SOURCE=web`). Select the branch or release tag to verify. Pushes,
+tag creation, merge request updates, schedules, and API triggers do not create
+pipelines. An open merge request does not prevent a manual branch pipeline.
+
+Manual branch pipelines, including `development`, run the following
+non-publishing jobs:
 
 - `fork:toolchain`
 - `fork:release-tooling-tests`
@@ -24,11 +29,11 @@ the `development` branch run the following non-publishing jobs:
 - `fork:dependency-scan`
 - `fork:docker-scope`
 
-When a branch has an open merge request, GitLab runs the merge request pipeline
-and suppresses the duplicate branch pipeline. No feature, merge request,
-arbitrary branch, or unprotected ref contains an available publication job.
+Before merging an MR, manually run the pipeline on its source branch and verify
+that it passes for the latest commit. No feature branch or unprotected ref
+contains an available publication job.
 
-After the MR is merged, a `development` pipeline adds `release:maven-policy`
+After the MR is merged, manually start a `development` pipeline. It adds `release:maven-policy`
 and the manual `release:maven-publish` job only when GitLab reports
 `CI_COMMIT_REF_PROTECTED=true` and `CI_COMMIT_TAG` is empty. The publication job
 is serialized with a resource group and cannot start until every verification
@@ -36,7 +41,8 @@ job, including dependency scanning, and the real immutable-package-policy gate
 succeed. The publisher repeats all three ref checks before any network write.
 It is never started automatically on a `development` commit.
 
-An exact tag matching `^7\.24\.0-unibpm\.[0-9]+$` runs the same read-only
+Manually starting a pipeline on an exact tag matching
+`^7\.24\.0-unibpm\.[0-9]+$` runs the same read-only
 verification set. Tag pipelines contain neither Maven policy nor Maven
 publication jobs and therefore cannot overwrite the artifacts published before
 consumer migration. The final `7.24.0-unibpm.2` tag is created later, after dev
@@ -54,7 +60,7 @@ protected Maven policy job. Runner selection uses `tags`;
 the `stage` keyword only determines the pipeline phase.
 
 The `ci-build` runner must be enabled for this project and eligible for the
-branch or MR being built. A runner restricted to protected refs cannot run
+branch or tag being built. A runner restricted to protected refs cannot run
 ordinary feature-branch jobs. Apply routing changes in a new pipeline on the
 updated commit; retrying an existing job retains that pipeline's configuration.
 
@@ -265,7 +271,8 @@ keys, and environment dumps are never archived.
 
 ## Release procedure
 
-Before step 1, merge only after the MR pipeline/review succeeds; protect
+Before step 1, merge only after the manually started source-branch pipeline
+passes for the latest MR commit and review succeeds; protect
 `development`; configure the exact targeted duplicate policy and protected
 read-only `GITLAB_API_TOKEN`; and require the protected `development` pipeline,
 including `fork:dependency-scan`, to pass.
