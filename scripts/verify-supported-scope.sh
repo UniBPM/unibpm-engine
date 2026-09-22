@@ -8,13 +8,13 @@ cd "$repo_root"
 python3 scripts/lib/fork_release.py verify-supported-static
 
 selectors="$(awk '!/^#/ && NF { values = values separator $0; separator = "," } END { print values }' ci/maven-verify-roots.txt)"
-build_log="$(mktemp "${TMPDIR:-/tmp}/unibpm-supported-build.XXXXXX")"
-trap 'rm -f "$build_log"' EXIT
+mkdir -p build/reports
+build_log="$repo_root/build/reports/maven-verify.log"
 started_at="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 started_epoch="$(date +%s)"
 
 set +e
-./mvnw \
+./mvnw -B -ntp \
   -pl "$selectors" \
   -am \
   clean verify \
