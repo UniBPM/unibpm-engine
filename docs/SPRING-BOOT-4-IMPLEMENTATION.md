@@ -78,14 +78,14 @@ python3 -B -m unittest discover -s scripts/tests
 
 ## Remaining acceptance and publication
 
-The subsequent [review](SPRING-BOOT-4-REVIEW.md) records the full supported
-reactor run, PostgreSQL checks, negative controls, browser verification and
-dependency scan. `build/reports/verification-reactor.txt` now describes this
+Subsequent checks covered the full supported reactor run, PostgreSQL,
+negative controls, browser verification and dependency scanning.
+`build/reports/verification-reactor.txt` now describes this
 Boot 4 working tree: 57 successful modules and 22,011 test cases, with no test
 failures/errors and 108 conditional skips. It replaces the historical report.
 The review identified Tomcat dependency advisories. A subsequent focused fix
 pins Boot 4 Tomcat to 11.0.25 in the starter build and documented consumers.
-The review records the repeated runtime/consumer checks and the new scan:
+Repeated runtime/consumer checks and a new scan reported
 zero Boot 4 findings, with the existing Boot 3 findings unchanged.
 GitLab CI must still run the checks for the eventual reviewed commit.
 

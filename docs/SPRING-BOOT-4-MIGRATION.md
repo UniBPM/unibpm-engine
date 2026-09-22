@@ -120,7 +120,6 @@ allowlisted artifacts and executes the runtime test for each Boot version.
 ephemeral CI service. `UNIBPM_GENERATE_SBOM=true` additionally produces separate
 Boot 3/4 SBOMs and the combined release inventory.
 
-The [assessment](SPRING-BOOT-4-ASSESSMENT.md) describes the earlier prototype;
-the [architecture decision](ADR-SPRING-BOOT-4.md) describes the implementation.
+The [architecture decision](ADR-SPRING-BOOT-4.md) describes the implementation.
 The [verification report](SPRING-BOOT-4-IMPLEMENTATION.md) records local results
 and the remaining CI and consumer acceptance work.
