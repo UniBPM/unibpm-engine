@@ -2,8 +2,9 @@
 
 This runbook applies to the `reunico/unibpm-engine` fork release prepared by
 task 8037. The pipeline verifies the accepted 29-runtime-artifact, 14-supporting-
-POM, 43-coordinate Maven surface. It does not broaden that surface or turn the
-retained upstream modules into supported UniBPM products.
+POM, 43-coordinate Maven surface and the separate Boot 4 Run distribution.
+Run does not broaden the public Maven surface; retained modules outside these
+explicit boundaries remain unsupported.
 
 ## Pipeline behavior
 
@@ -16,6 +17,7 @@ the `development` branch run the following non-publishing jobs:
 - `fork:compatibility`
 - `fork:negative-controls`
 - `fork:maven-verify`
+- `fork:camunda-run`
 - `fork:fresh-consumer`
 - `fork:postgresql16`
 - `fork:sbom`
@@ -43,9 +45,9 @@ receipt.
 
 ## Runner requirements
 
-The six heavy jobs explicitly select the `ci-build` runner tag:
+The seven heavy jobs explicitly select the `ci-build` runner tag:
 `fork:checkstyle`, `fork:maven-verify`, `fork:postgresql16`,
-`fork:fresh-consumer`, `fork:sbom`, and `fork:dependency-scan`.
+`fork:fresh-consumer`, `fork:camunda-run`, `fork:sbom`, and `fork:dependency-scan`.
 The other seven jobs inherit `stage` from `.gitlab-ci.yml`, including the
 protected Maven policy and publication jobs. Runner selection uses `tags`;
 the `stage` keyword only determines the pipeline phase.
@@ -61,7 +63,7 @@ authoritative Maven executable and is checked to be version 3.8.8 on Java 17.
 
 Runners require:
 
-- enough CPU, memory, and disk for the accepted 57-project Maven reactor;
+- enough CPU, memory, and disk for the verification reactor including the Run distribution;
 - network access to the configured third-party Maven repositories, the base
   image's Ubuntu package repositories, the npm registry, Node.js distribution,
   existing upstream GitHub-hosted frontend dependencies, the pinned OSV-Scanner
@@ -129,7 +131,7 @@ This artifact is the **FORK PUBLICATION DEPENDENCY-EXPOSURE SBOM**. It describes
 the synthetic consumers, all 29 supported runtime fork artifacts, and their
 direct/transitive Maven dependency closure without test scope or the Maven
 plugin graph. Retained source modules such as WildFly, Java EE, Quarkus,
-Camunda Run, and QA utilities are not presented as the supported UniBPM product
+the separate Run distribution, and QA utilities are not presented as the Maven publication
 surface.
 
 `fork:dependency-scan` downloads the platform binary from the pinned official
@@ -158,8 +160,8 @@ later consumer/deployment responsibility.
 ## Docker decision
 
 Fork Maven release Docker verification is **N/A in this repository**. There is
-no relevant Dockerfile or compose target here, and introducing Camunda Run or a
-new image would contradict the accepted architecture. `fork:docker-scope`
+no relevant Dockerfile or compose target here. The additional Run ZIP/TAR.GZ
+is a standalone distribution, not a Docker image. `fork:docker-scope`
 records this decision and fails if a Docker target appears without review.
 
 The production runtime is the separate consumer-owned Spring Boot application.
@@ -284,3 +286,23 @@ including `fork:dependency-scan`, to pass.
 Steps 3-12 are not performed by this change. In particular, consumer migration,
 Jib image validation, dev, stage, the final tag, and the GitLab Release remain
 pending.
+
+## Standalone Run build and verification
+
+`fork:maven-verify` also builds `:camunda-bpm-run-4` with tests enabled and retains
+its ZIP/TAR.GZ in `distro/run-4/distro/target` as pipeline artifacts for seven days.
+`fork:camunda-run` consumes those exact archives with its Maven cache disabled.
+It checks archive layout and Boot/Framework/Tomcat versions, Webapp login, REST
+process/task operations, JSON/XML variables, H2 restart persistence, Basic auth,
+REST-only with unconfigured OAuth2, the login redirect with a registered OAuth2
+client, and Webapps with the Invoice example.
+JUnit, server logs, library inventory and archive checksum are retained for
+14 days. Both Maven release jobs require this gate. Large artifacts require a
+GitLab artifact size limit sufficient for the publication bundle plus both Run
+archives (currently approximately 170 MB for the two Run archives alone).
+
+The Maven publication SBOM remains scoped to its 43 coordinates; it must not be
+presented as a complete Run distribution SBOM. Run adds LDAP, Connect, XML,
+scripting and optional OAuth2 libraries. Archive verification inventories the
+packaged JARs; project release acceptance must scan the selected Run deployment,
+including JDBC drivers and any userlib extensions. See [BUILDING.md](BUILDING.md).

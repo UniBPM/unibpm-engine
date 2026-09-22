@@ -6,4 +6,8 @@
   <!-- Preserve upstream class names and Maven Failsafe's *IT convention. -->
   <suppress checks="AbbreviationAsWordInName" files="[/\\]src[/\\]test[/\\]java[/\\].*IT\.java$"
             message=".*name '[A-Za-z0-9]+IT'.*" />
+  <!-- Retain the upstream public auto-configuration class name. -->
+  <suppress checks="AbbreviationAsWordInName"
+            files="[/\\]distro[/\\]run-4[/\\]security[/\\]src[/\\]main[/\\]java[/\\].*CamundaSpringSecurityOAuth2AutoConfiguration\.java$"
+            message=".*name 'CamundaSpringSecurityOAuth2AutoConfiguration'.*" />
 </suppressions>

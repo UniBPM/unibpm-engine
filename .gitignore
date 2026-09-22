@@ -32,6 +32,7 @@ build/reports/unibpm-release-sbom.cdx.json
 build/reports/unibpm-release-sbom.cdx.json.sha256
 build/reports/unibpm-release-sbom-boot*.cdx.json
 build/reports/publication-consumer-*/
+build/reports/camunda-run/
 **/__pycache__/
 
 *.DS_Store

@@ -1,0 +1,40 @@
+<?xml version='1.0' encoding='utf-8'?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+  <parent>
+    <groupId>org.camunda.bpm.springboot.project</groupId>
+    <artifactId>camunda-bpm-spring-boot-4-starter-root</artifactId>
+    <version>7.24.0-unibpm.2</version>
+    <relativePath>../../spring-boot-4-starter</relativePath>
+  </parent>
+  <groupId>org.camunda.bpm.run</groupId>
+  <artifactId>camunda-bpm-run-4-root</artifactId>
+  <packaging>pom</packaging>
+  <name>UniBPM - Camunda BPM Run (Boot 4)</name>
+  <description>Standalone Run distribution; libraries remain on the separate Maven publication allowlist.</description>
+  <dependencyManagement>
+    <dependencies>
+      <dependency>
+        <groupId>org.graalvm.js</groupId>
+        <artifactId>js</artifactId>
+        <version>${version.graal.js}</version>
+      </dependency>
+      <dependency>
+        <groupId>org.graalvm.js</groupId>
+        <artifactId>js-scriptengine</artifactId>
+        <version>${version.graal.js}</version>
+      </dependency>
+    </dependencies>
+  </dependencyManagement>
+  <modules>
+    <module>security</module>
+    <module>modules</module>
+    <module>modules/rest</module>
+    <module>modules/webapps</module>
+    <module>modules/oauth2</module>
+    <module>modules/example</module>
+    <module>core</module>
+    <module>assembly</module>
+    <module>distro</module>
+  </modules>
+</project>

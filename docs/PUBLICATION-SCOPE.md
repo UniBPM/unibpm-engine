@@ -21,3 +21,11 @@ org.camunda.bpm.webapp:camunda-webapp-webjar:jar:7.24.0-unibpm.2
 The original 23-coordinate model omitted this propagating edge and could not resolve in a fresh consumer cache. The corrected 24-coordinate runtime closure includes it without adding another parent or runtime dependency.
 
 Building an artifact, installing it into a local Maven repository, or seeing it in the verification reactor does not authorize publication. Only exact allowlist membership does.
+
+## Standalone Run distribution
+
+Camunda BPM Run for Boot 4 is built separately as ZIP/TAR.GZ. The additional
+verification root `:camunda-bpm-run-4` does not add Maven publication coordinates
+or BOM entries. Its core, security and optional module artifacts are internal
+assembly inputs. See [BUILDING.md](BUILDING.md). Published fork versions remain
+immutable; a changed release must receive a new fork version before publishing.

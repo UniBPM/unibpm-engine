@@ -11,7 +11,8 @@ database, REST and serialization contracts remain Camunda 7.24.0.
 
 This decision extends ADR-8037-MODULE-SCOPE for the second fork release. Its
 source retention, immutable upstream baseline, publication controls and
-excluded integrations remain in force.
+excluded integrations remain in force for Maven publication. The subsequent
+Run distribution extension is described below.
 
 ## Decision
 
@@ -20,7 +21,8 @@ Add `camunda-engine-spring-7` and four separate starters:
 Their parent is `camunda-bpm-spring-boot-4-starter-root`.
 The resulting publication is exactly 29 runtime artifacts and 14 supporting
 POMs. The Boot 4 test helper is build-only. No Run, security starter, External
-Task client, Connect, CDI, XML Spin or application-server distribution is added.
+Task client, Connect, CDI, XML Spin or application-server coordinate is added
+to the public Maven surface.
 
 Boot 4 uses 4.0.8 dependency management, including Framework 7.0.9 and Jackson
 2 compatibility through `spring-boot-jackson2`. Jakarta EE 11 supplies APIs
@@ -82,3 +84,17 @@ remain consumer-repository acceptance work.
 Release version 1 must not be overwritten. Publishing version 2 remains a
 manual protected-development action. This implementation does not publish
 artifacts, create a release tag or change production deployments.
+
+## Follow-up: restore standalone Run (2026-09-22)
+
+Projects also need a standalone engine with Camunda Webapps. `distro/run-4`
+therefore builds a Boot 4 Run ZIP/TAR.GZ from the retained Run, security and
+Invoice sources. Only Boot 4 API adaptations are overridden; the Boot 3 source
+line is retained. Security uses public Boot 4 OAuth2 registration conditions.
+Run's internal modules and bundled Connect/LDAP/Spin XML dependencies do not
+extend the public 43-coordinate Maven allowlist.
+
+The distribution is built by the verification reactor and exercised after
+extraction by `fork:camunda-run` on `ci-build`. Its local defaults bind to
+loopback and use H2; project deployment requires explicit database and access
+configuration. This adds no Docker image. See [BUILDING.md](BUILDING.md).

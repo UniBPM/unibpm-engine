@@ -61,3 +61,11 @@ surface decided here.
   receipt binds the later final tag to that exact source commit; tag pipelines
   never publish Maven again.
 - Any future need to remove optional Connect metadata, add a coordinate, publish a distribution, or change the compatibility surface requires a new architectural decision.
+
+## Subsequent distribution extension (2026-09-22)
+
+The original UniBPM consumer architecture above remains unchanged. A separate
+Boot 4 Camunda BPM Run ZIP/TAR.GZ is now built for other projects. This extends
+the standalone distribution scope, without publishing its internal modules as
+Maven libraries or adding a Docker image. See [BUILDING.md](BUILDING.md) and the
+[Boot 4 decision follow-up](ADR-SPRING-BOOT-4.md#follow-up-restore-standalone-run-2026-09-22).

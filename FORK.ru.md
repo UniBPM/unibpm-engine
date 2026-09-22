@@ -51,8 +51,10 @@ security backport, проверки совместимости и аудита �
 - runtime использует Cockpit, Admin, объединённые ресурсы Tasklist и Spin JSON;
 - образ приложения собирается в consumer-репозитории с помощью Jib.
 
-Fork не является приложением Camunda Run и не собирает production-образ в этом
-репозитории. Он также не задаёт standalone runtime для Tomcat, WildFly или
+Для других проектов дополнительно собирается самостоятельный Camunda BPM Run
+на Boot 4 в ZIP/TAR.GZ: [сборка и локальный запуск](docs/BUILDING.md). Его внутренние
+модули не входят в публичные 43 Maven-координаты. Репозиторий не собирает
+production-образ и не задаёт standalone runtime для Tomcat, WildFly или
 JBoss. Проверка реального Jib-образа, Compose/Helm и окружений dev/stage относится
 к consumer/deployment stage.
 
@@ -165,7 +167,10 @@ runtime surface:
 29 runtime + 14 supporting POM = 43 publication coordinates
 ```
 
-## 7. Неподдерживаемый и непубликуемый scope
+## 7. Scope вне публичной Maven-публикации
+
+Run 4 поддерживается отдельным дистрибутивом; включённые в него Connect, LDAP,
+Spin XML и OAuth2 проверяются в составе Run, без публикации как отдельных библиотек.
 
 Следующие семейства сохранены в исходном дереве, но не входят в supported BOM и
 publication allowlist:
@@ -175,7 +180,7 @@ publication allowlist:
 - Java EE/EJB;
 - WildFly, WildFly 26 и JBoss;
 - standalone Tomcat distributions;
-- Camunda Run;
+- исходная линия Camunda Run на Boot 3 (Run на Boot 4 поддерживается как ZIP/TAR.GZ);
 - Quarkus extension;
 - legacy Javax REST/Webapps;
 - официальные standalone External Task clients;
@@ -184,7 +189,8 @@ publication allowlist:
 - Enterprise Edition artifacts.
 
 Такие модули могут попасть в `-am` reactor как build/test dependency или source
-donor. Это не делает их поддерживаемыми и не разрешает загрузку в Registry.
+donor. Само по себе это не даёт им статус поддерживаемых библиотек и не
+разрешает загрузку в Maven Registry. Поддержка компонентов внутри Run описана выше.
 Publication allowlist работает по принципу deny-by-default.
 
 ## 8. Spin и Connect
@@ -368,6 +374,7 @@ pipelines и release tag:
 - `fork:postgresql16` — engine tests на реальном PostgreSQL 16 service;
 - `fork:sbom` — CycloneDX 1.6 и license policy;
 - `fork:dependency-scan` — pinned OSV scan;
+- `fork:camunda-run` — запуск готового архива, Webapp/REST, H2 и опциональные модули;
 - `fork:docker-scope` — подтверждение отсутствия Docker target в fork repo.
 
 Текущий verification reactor содержит 50 Maven projects и зафиксированный
@@ -429,7 +436,7 @@ checksum input проверяются до запуска. Для первого
 - добавлять Enterprise code или artifacts;
 - физически удалять retained modules;
 - скрыто расширять BOM, allowlist или publication order;
-- добавлять standalone Run/app-server/Docker runtime;
+- добавлять новые app-server/Docker runtime или расширять состав Run без обновления его проверок;
 - коммитить secrets, access tokens, Maven settings с credentials, private keys
   или environment dumps;
 - публиковать из feature branch, tag pipeline или unprotected ref;

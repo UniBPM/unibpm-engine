@@ -1,0 +1,36 @@
+<?xml version='1.0' encoding='utf-8'?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+  <parent>
+    <groupId>org.camunda.bpm.run</groupId>
+    <artifactId>camunda-bpm-run-4-modules</artifactId>
+    <version>7.24.0-unibpm.2</version>
+    <relativePath>..</relativePath>
+  </parent>
+  <artifactId>camunda-bpm-run-4-modules-webapps</artifactId>
+  <name>UniBPM - Run (Boot 4) - Module Webapps</name>
+  <packaging>pom</packaging>
+  <description>Camunda BPM Run distribution for Spring Boot 4.</description>
+  <properties>
+    <skip-third-party-bom>false</skip-third-party-bom>
+  </properties>
+  <dependencies>
+    <dependency>
+      <groupId>org.camunda.bpm.springboot</groupId>
+      <artifactId>camunda-bpm-spring-boot-starter-4-webapp</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>org.springframework</groupId>
+      <artifactId>spring-webmvc</artifactId>
+      <scope>provided</scope>
+    </dependency>
+  </dependencies>
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-dependency-plugin</artifactId>
+      </plugin>
+    </plugins>
+  </build>
+</project>
