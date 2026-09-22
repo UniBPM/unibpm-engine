@@ -8,6 +8,7 @@ from pathlib import Path
 import shutil
 import signal
 import subprocess
+import sys
 import tempfile
 import time
 import unittest
@@ -187,28 +188,42 @@ exit "$RUN_EXIT"
     def test_running_instance_is_locked_and_signals_are_forwarded(self):
         for stop_signal in (signal.SIGINT, signal.SIGTERM):
             with self.subTest(signal=stop_signal):
-                (self.home() / "started.json").unlink(missing_ok=True)
-                self.env["RUN_HOLD"] = "1"
-                with subprocess.Popen(["/bin/bash", str(self.root / "start.sh")], env=self.env,
-                                      stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True) as process:
-                    try:
-                        deadline = time.monotonic() + 10
-                        while not (self.home() / "started.json").exists():
-                            if process.poll() is not None or time.monotonic() > deadline:
-                                self.fail("Launcher did not start the child process")
-                            time.sleep(0.05)
-                        result = self.launch("--rebuild")
-                        self.assertEqual(1, result.returncode)
-                        self.assertIn("already starting or running", result.stderr)
-                        process.send_signal(stop_signal)
-                        process.communicate(timeout=10)
-                        self.assertEqual(128 + stop_signal, process.returncode)
-                    finally:
-                        if process.poll() is None:
-                            process.terminate()
-                            process.communicate(timeout=10)
+                self.assert_running_instance_stops(stop_signal)
         self.env["RUN_HOLD"] = ""
         self.assert_success()
+
+    def test_sigint_is_forwarded_when_inherited_as_ignored(self):
+        self.assert_running_instance_stops(signal.SIGINT, ignore_sigint=True)
+        self.env["RUN_HOLD"] = ""
+        self.assert_success()
+
+    def assert_running_instance_stops(self, stop_signal, ignore_sigint=False):
+        (self.home() / "started.json").unlink(missing_ok=True)
+        self.env["RUN_HOLD"] = "1"
+        command = ["/bin/bash", str(self.root / "start.sh")]
+        if ignore_sigint:
+            # Simulate a CI/background parent without changing the test runner's signals.
+            command = [sys.executable, "-c",
+                       "import os, signal, sys; signal.signal(signal.SIGINT, signal.SIG_IGN); "
+                       "os.execv(sys.argv[1], sys.argv[1:])", *command]
+        with subprocess.Popen(command, env=self.env, stdout=subprocess.PIPE,
+                              stderr=subprocess.PIPE, text=True) as process:
+            try:
+                deadline = time.monotonic() + 10
+                while not (self.home() / "started.json").exists():
+                    if process.poll() is not None or time.monotonic() > deadline:
+                        self.fail("Launcher did not start the child process")
+                    time.sleep(0.05)
+                result = self.launch("--rebuild")
+                self.assertEqual(1, result.returncode)
+                self.assertIn("already starting or running", result.stderr)
+                process.send_signal(stop_signal)
+                process.communicate(timeout=10)
+                self.assertEqual(128 + stop_signal, process.returncode)
+            finally:
+                if process.poll() is None:
+                    process.terminate()
+                    process.communicate(timeout=10)
 
 
 if __name__ == "__main__":

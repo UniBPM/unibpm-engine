@@ -107,22 +107,33 @@ def serve(home):
     print("Once startup completes, open http://localhost:"
           f"{os.environ.get('SERVER_PORT', '8080')}/camunda/", flush=True)
     print("Local login: demo / demo. Stop: Ctrl+C.", flush=True)
-    with subprocess.Popen([str(home / "start.sh"), "--webapps", "--rest", "--example"],
-                          cwd=home, start_new_session=True) as process:
-        def forward(signum, _frame):
-            if process.poll() is None:
-                try:
-                    os.killpg(process.pid, signum)
-                except ProcessLookupError:
-                    pass
+    process = None
+    pending_signals = []
 
-        handlers = {sig: signal.signal(sig, forward) for sig in (signal.SIGINT, signal.SIGTERM)}
-        try:
+    def forward(signum, _frame):
+        if process is None:
+            pending_signals.append(signum)
+        elif process.poll() is None:
+            try:
+                os.killpg(process.pid, signum)
+            except ProcessLookupError:
+                pass
+
+    # Install before spawning: a CI/background parent can leave SIGINT ignored.
+    # Ignored signals survive exec; caught signals reset to their default action.
+    handlers = {}
+    try:
+        for sig in (signal.SIGINT, signal.SIGTERM):
+            handlers[sig] = signal.signal(sig, forward)
+        with subprocess.Popen([str(home / "start.sh"), "--webapps", "--rest", "--example"],
+                              cwd=home, start_new_session=True) as process:
+            for sig in pending_signals:
+                forward(sig, None)
             result = process.wait()
             return result if result >= 0 else 128 - result
-        finally:
-            for sig, handler in handlers.items():
-                signal.signal(sig, handler)
+    finally:
+        for sig, handler in handlers.items():
+            signal.signal(sig, handler)
 
 
 def main():
