@@ -7,11 +7,15 @@
 Camunda fork необходимо ознакомиться с этим документом.
 
 Самостоятельный Camunda BPM Run с Cockpit, Tasklist и Admin — из корня
-клонированного репозитория, с установленными JDK 17 и Python 3 (Linux/macOS/WSL):
+клонированного репозитория, с выбранным через `JAVA_HOME` JDK 17 и установленным
+Python 3 (Linux/macOS/WSL):
 
 ```bash
 ./start.sh
 ```
+
+Если в macOS активна другая Java: `JAVA_HOME=$(/usr/libexec/java_home -v 17) ./start.sh`.
+Для этой сборки Run используйте именно JDK 17, включая запуск готового архива.
 
 Команда сама соберёт и запустит Boot 4. Если архив уже собран, он будет использован
 повторно. Откройте http://localhost:8080/camunda/ (`demo` / `demo`), остановка — Ctrl+C.

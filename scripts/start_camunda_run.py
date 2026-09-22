@@ -6,6 +6,7 @@ import fcntl
 import hashlib
 import os
 from pathlib import Path
+import re
 import shutil
 import signal
 import subprocess
@@ -16,6 +17,25 @@ import zipfile
 
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+def check_java():
+    java_home = os.environ.get("JAVA_HOME")
+    candidate = os.environ.get("JAVA") or (str(Path(java_home) / "bin/java") if java_home else "java")
+    java = str(Path(shutil.which(candidate) or candidate).absolute())
+    result = subprocess.run([java, "-XshowSettings:properties", "-version"],
+                            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, check=False)
+    match = re.search(r"^\s*java.specification.version\s*=\s*(\S+)", result.stdout, re.MULTILINE)
+    version = match.group(1) if match else "unknown"
+    if result.returncode != 0 or version != "17":
+        raise RuntimeError(
+            f"This Camunda Run distribution requires JDK 17; selected Java {version}: {java}. "
+            "Its bundled GraalJS/Truffle is incompatible with JDK 22 and later. "
+            "Set JAVA_HOME to JDK 17 and remove any conflicting JAVA override. "
+            "On macOS: JAVA_HOME=$(/usr/libexec/java_home -v 17) ./start.sh")
+    # Use the same executable after switching to the runtime working directory.
+    os.environ["JAVA"] = java
+    print(f"Using JDK 17: {java}", flush=True)
 
 
 def update_defaults(configuration, previous, incoming):
@@ -120,6 +140,8 @@ def main():
     if maven_options and not args.rebuild:
         parser.error("Maven options require --rebuild")
 
+    # Cached distributions bypass Maven's toolchain check, so validate every start.
+    check_java()
     version = ET.parse(ROOT / "pom.xml").getroot().findtext("{http://maven.apache.org/POM/4.0.0}version")
     run_module = "run" if args.boot == "3" else "run-4"
     artifact = "camunda-bpm-run" if args.boot == "3" else "camunda-bpm-run-4"

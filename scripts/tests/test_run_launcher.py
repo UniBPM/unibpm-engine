@@ -29,6 +29,12 @@ class RunLauncherTest(unittest.TestCase):
         (self.root / "pom.xml").write_text(
             f'<project xmlns="http://maven.apache.org/POM/4.0.0"><version>{VERSION}</version></project>')
         self.env = dict(os.environ, RUN_EXIT="0", RUN_HOLD="", BUILD_EXIT="0")
+        java = self.root / "jdk with spaces/bin/java"
+        java.parent.mkdir(parents=True)
+        java.write_text('#!/bin/bash\necho "    java.specification.version = ${FAKE_JAVA_VERSION:-17}" >&2\n')
+        java.chmod(0o755)
+        self.env.update(JAVA_HOME=str(java.parent.parent), FAKE_JAVA_VERSION="17")
+        self.env.pop("JAVA", None)
         builder = self.root / "scripts/build-camunda-run.sh"
         builder.write_text('''#!/usr/bin/env python3
 import json, os, pathlib, shutil, sys
@@ -125,10 +131,44 @@ exit "$RUN_EXIT"
         self.assertEqual("original", self.home().joinpath("internal/library.jar").read_text())
 
     def test_help_and_invalid_options_do_not_build(self):
+        self.env["FAKE_JAVA_VERSION"] = "23"
         self.assert_success("--help")
         for args in (("--boot", "5"), ("--boot",), ("--detached",), ("--", "-s", "settings.xml")):
             with self.subTest(args=args):
                 self.assertEqual(2, self.launch(*args).returncode)
+        self.assertFalse((self.root / "build-calls").exists())
+
+    def test_unsupported_java_fails_before_build_or_runtime_preparation(self):
+        for version in ("11", "21", "23", "25", "unknown"):
+            with self.subTest(java=version):
+                self.env["FAKE_JAVA_VERSION"] = version
+                result = self.launch()
+                self.assertEqual(1, result.returncode)
+                self.assertIn("requires JDK 17", result.stderr)
+                self.assertIn(f"selected Java {version}", result.stderr)
+                self.assertFalse((self.root / "build-calls").exists())
+                self.assertFalse(self.home().exists())
+
+    def test_cached_distribution_cannot_bypass_java_check(self):
+        for boot in ("3", "4"):
+            with self.subTest(boot=boot):
+                self.env["FAKE_JAVA_VERSION"] = "17"
+                self.assert_success("--boot", boot)
+                (self.home(boot) / "started.json").unlink()
+                self.env["FAKE_JAVA_VERSION"] = "23"
+                result = self.launch("--boot", boot)
+                self.assertEqual(1, result.returncode)
+                self.assertIn("selected Java 23", result.stderr)
+                self.assertFalse((self.home(boot) / "started.json").exists())
+
+    def test_explicit_java_override_is_checked_instead_of_java_home(self):
+        override = self.root / "java override"
+        override.write_text('#!/bin/bash\necho "    java.specification.version = 23" >&2\n')
+        override.chmod(0o755)
+        self.env["JAVA"] = str(override)
+        result = self.launch()
+        self.assertEqual(1, result.returncode)
+        self.assertIn("selected Java 23", result.stderr)
         self.assertFalse((self.root / "build-calls").exists())
 
     def test_exit_status_is_preserved(self):

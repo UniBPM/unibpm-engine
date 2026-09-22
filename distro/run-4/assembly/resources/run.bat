@@ -20,6 +20,7 @@ REM remove argument
 SHIFT
 
 REM setup the JVM
+SET "RESTORE_PATH=%PATH%"
 IF "x%JAVA_HOME%" == "x" (
   SET JAVA=java
   ECHO JAVA_HOME is not set. Unexpected results may occur.
@@ -42,6 +43,8 @@ IF "x%JAVA_HOME%" == "x" (
 )
 
 SET EXPECTED_JAVA_VERSION=17
+SET "JAVA_VERSION="
+SET "JAVA_MAJOR="
 FOR /f "tokens=3" %%g IN ('java -version 2^>^&1 ^| findstr /i "version"') DO (
   SET JAVA_VERSION=%%g
 )
@@ -49,13 +52,14 @@ REM Remove the surrounding quotes
 SET JAVA_VERSION=%JAVA_VERSION:"=%
 ECHO Java version is %JAVA_VERSION%
 FOR /f "delims=. tokens=1" %%v in ("%JAVA_VERSION%") do (
-  IF %%v LSS %EXPECTED_JAVA_VERSION% (
-    ECHO You must use at least JDK 17 to start Camunda Platform Run.
-    GOTO :EOF
-  )
+  SET "JAVA_MAJOR=%%v"
 )
 REM revert PATH variable to its initial value
 SET "PATH=%RESTORE_PATH%"
+IF NOT "%JAVA_MAJOR%" == "%EXPECTED_JAVA_VERSION%" (
+  ECHO ERROR: This Camunda Run distribution requires JDK 17; selected Java %JAVA_VERSION%. Set JAVA_HOME to JDK 17. 1>&2
+  EXIT /b 1
+)
 
 IF NOT "x%JAVA_OPTS%" == "x" (
   ECHO JAVA_OPTS: %JAVA_OPTS%

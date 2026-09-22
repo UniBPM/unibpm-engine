@@ -41,12 +41,16 @@ if [ "$1" = "start" ] ; then
   fi
 
   EXPECTED_JAVA_VERSION=17
-  JAVA_VERSION=$("$JAVA" -version 2>&1 | head -1 | cut -d'"' -f2 | sed '/^0\./s///' | cut -d'.' -f1)
-  echo Java version is $("$JAVA" -version 2>&1 | head -1 | cut -d'"' -f2)
-  if [[ "$JAVA_VERSION" -lt "$EXPECTED_JAVA_VERSION" ]]; then
-    echo You must use at least JDK 17 to start Camunda Platform Run.
+  if ! JAVA_PROPERTIES=$("$JAVA" -XshowSettings:properties -version 2>&1); then
+    echo "ERROR: Cannot run Java executable: $JAVA. Set JAVA_HOME to JDK 17." >&2
     exit 1
   fi
+  JAVA_VERSION=$(awk -F= '/^[[:space:]]*java.specification.version[[:space:]]*=/{gsub(/[[:space:]]/, "", $2); print $2; exit}' <<< "$JAVA_PROPERTIES")
+  if [[ "$JAVA_VERSION" != "$EXPECTED_JAVA_VERSION" ]]; then
+    echo "ERROR: This Camunda Run distribution requires JDK 17; selected Java ${JAVA_VERSION:-unknown}. Set JAVA_HOME to JDK 17 and check JAVA overrides. Bundled GraalJS/Truffle is incompatible with JDK 22 and later." >&2
+    exit 1
+  fi
+  echo "Using JDK 17: $JAVA"
 
   if [ "x$JAVA_OPTS" != "x" ]; then
     echo JAVA_OPTS: $JAVA_OPTS
