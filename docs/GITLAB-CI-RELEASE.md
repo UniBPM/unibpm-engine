@@ -8,13 +8,18 @@ explicit boundaries remain unsupported.
 
 ## Pipeline behavior
 
-Pipelines start only from **Build > Pipelines > New pipeline / Run pipeline**
-(`CI_PIPELINE_SOURCE=web`). Select the branch or release tag to verify. Pushes,
-tag creation, merge request updates, schedules, and API triggers do not create
-pipelines. An open merge request does not prevent a manual branch pipeline.
+GitLab automatically creates a visible pipeline on branch pushes, merge request
+updates, and release tags. If a branch has an open MR, only the MR pipeline is
+created for the push, avoiding a duplicate branch pipeline.
 
-Manual branch pipelines, including `development`, run the following
-non-publishing jobs:
+Every pipeline initially waits at the blocking manual job **`pipeline:start`**.
+Open the existing pipeline and press **Play** next to this job once. Verification
+then runs automatically; no build or test jobs run before that click. Creating a
+new pipeline through **Build > Pipelines > New pipeline / Run pipeline** remains
+available, but is not needed for an ordinary push. Such pipelines also wait at
+`pipeline:start`.
+
+After the start job succeeds, the following non-publishing jobs run:
 
 - `fork:toolchain`
 - `fork:release-tooling-tests`
@@ -29,11 +34,12 @@ non-publishing jobs:
 - `fork:dependency-scan`
 - `fork:docker-scope`
 
-Before merging an MR, manually run the pipeline on its source branch and verify
-that it passes for the latest commit. No feature branch or unprotected ref
+Before merging an MR, press Play in its latest pipeline and verify that it passes
+for the latest commit. No feature branch or unprotected ref
 contains an available publication job.
 
-After the MR is merged, manually start a `development` pipeline. It adds `release:maven-policy`
+After the MR is merged, press Play on `pipeline:start` in the new `development`
+pipeline. It adds `release:maven-policy`
 and the manual `release:maven-publish` job only when GitLab reports
 `CI_COMMIT_REF_PROTECTED=true` and `CI_COMMIT_TAG` is empty. The publication job
 is serialized with a resource group and cannot start until every verification
@@ -41,8 +47,8 @@ job, including dependency scanning, and the real immutable-package-policy gate
 succeed. The publisher repeats all three ref checks before any network write.
 It is never started automatically on a `development` commit.
 
-Manually starting a pipeline on an exact tag matching
-`^7\.24\.0-unibpm\.[0-9]+$` runs the same read-only
+An exact tag matching `^7\.24\.0-unibpm\.[0-9]+$` creates a pipeline that waits
+at `pipeline:start`, then runs the same read-only
 verification set. Tag pipelines contain neither Maven policy nor Maven
 publication jobs and therefore cannot overwrite the artifacts published before
 consumer migration. The final `7.24.0-unibpm.2` tag is created later, after dev
@@ -55,12 +61,13 @@ The eight heavy jobs explicitly select the `ci-build` runner tag:
 `fork:checkstyle`, `fork:maven-verify`, `fork:postgresql16`,
 `fork:fresh-consumer`, `fork:camunda-run`, `fork:sbom`, `fork:dependency-scan`,
 and `release:maven-publish`, which rebuilds the verification reactor before publication.
-The other six jobs inherit `stage` from `.gitlab-ci.yml`, including the
-protected Maven policy job. Runner selection uses `tags`;
+The other seven jobs inherit `stage` from `.gitlab-ci.yml`, including
+`pipeline:start` and the protected Maven policy job. The start job skips repository
+checkout, tool installation, and cache access. Runner selection uses `tags`;
 the `stage` keyword only determines the pipeline phase.
 
 The `ci-build` runner must be enabled for this project and eligible for the
-branch or tag being built. A runner restricted to protected refs cannot run
+branch, merge request, or tag being built. A runner restricted to protected refs cannot run
 ordinary feature-branch jobs. Apply routing changes in a new pipeline on the
 updated commit; retrying an existing job retains that pipeline's configuration.
 
@@ -271,7 +278,7 @@ keys, and environment dumps are never archived.
 
 ## Release procedure
 
-Before step 1, merge only after the manually started source-branch pipeline
+Before step 1, merge only after the pipeline released by `pipeline:start`
 passes for the latest MR commit and review succeeds; protect
 `development`; configure the exact targeted duplicate policy and protected
 read-only `GITLAB_API_TOKEN`; and require the protected `development` pipeline,

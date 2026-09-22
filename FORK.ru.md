@@ -360,12 +360,14 @@ unknown state останавливают release и требуют ручног�
 
 ## 17. CI
 
-Pipeline запускается вручную через **Build → Pipelines → New pipeline / Run
-pipeline** с выбором ветки или release tag. Push и обновление MR автоматически
-его не запускают. Перед merge запустите проверки на последнем коммите ветки MR,
-а после merge — отдельно на `development`.
+Pipeline автоматически создаётся после push, обновления MR или создания release
+tag и сразу виден в GitLab. Он ожидает на ручной job **`pipeline:start`**:
+нажмите рядом с ней **Play**, после чего все проверки выполняются автоматически.
+До этого runner не запускает сборку или тесты. Если открыт MR, для push создаётся
+MR pipeline без дублирующего pipeline ветки. Перед merge запустите проверки на
+последнем коммите MR, а после merge — в новом pipeline на `development`.
 
-Read-only verification set для ручного pipeline:
+Read-only verification set после `pipeline:start`:
 
 - `fork:toolchain` — Java 17 и Maven Wrapper 3.8.8;
 - `fork:release-tooling-tests` — unit tests release tooling и manifest;
@@ -388,7 +390,8 @@ Read-only verification set для ручного pipeline:
 - `release:maven-policy` — live-проверка targeted immutability;
 - manual `release:maven-publish` — publication 43 coordinates.
 
-Release tag запускает read-only verification и не публикует Maven artifacts.
+Pipeline release tag также ожидает `pipeline:start`, затем выполняет read-only
+verification и не публикует Maven artifacts.
 
 ## 18. Dependency scanning
 
