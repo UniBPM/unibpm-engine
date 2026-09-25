@@ -1,4 +1,5 @@
 stages:
+  - start
   - validate
   - test
   - integration
@@ -11,7 +12,8 @@ workflow:
   rules:
     - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
     - if: '$CI_COMMIT_TAG =~ /^7\.24\.0-unibpm\.[0-9]+$/'
-    - if: '$CI_COMMIT_BRANCH && $CI_OPEN_MERGE_REQUESTS'
+    # An open MR gets its own pipeline; suppress only the duplicate push pipeline.
+    - if: '$CI_COMMIT_BRANCH && $CI_OPEN_MERGE_REQUESTS && $CI_PIPELINE_SOURCE == "push"'
       when: never
     - if: '$CI_COMMIT_BRANCH'
     - when: never
@@ -50,6 +52,18 @@ default:
   rules:
     - if: '$CI_COMMIT_BRANCH == "development" && $CI_COMMIT_TAG == null && $CI_COMMIT_REF_PROTECTED == "true"'
     - when: never
+
+pipeline:start:
+  extends: .fork-verification
+  stage: start
+  when: manual
+  allow_failure: false
+  before_script: []
+  cache: []
+  variables:
+    GIT_STRATEGY: none
+  script:
+    - echo "Fork verification started"
 
 fork:toolchain:
   extends: .fork-verification
@@ -128,6 +142,10 @@ fork:maven-verify:
         - '**/target/failsafe-reports/*.xml'
     paths:
       - build/reports/**
+      - distro/run/distro/target/*.zip
+      - distro/run/distro/target/*.tar.gz
+      - distro/run-4/distro/target/*.zip
+      - distro/run-4/distro/target/*.tar.gz
       - '**/target/surefire-reports/*.xml'
       - '**/target/failsafe-reports/*.xml'
 
@@ -153,6 +171,26 @@ fork:fresh-consumer:
       - build/reports/publication-consumer-smoke.txt
       - build/reports/publication-consumer-3/
       - build/reports/publication-consumer-4/
+
+fork:camunda-run:
+  extends: .fork-verification
+  tags: [ci-build]
+  stage: integration
+  needs:
+    - job: fork:maven-verify
+      artifacts: true
+  cache: []
+  script:
+    - ./scripts/verify-build-toolchain.sh
+    - python3 scripts/ci/smoke_camunda_run.py --boot 3
+    - python3 scripts/ci/smoke_camunda_run.py --boot 4
+  artifacts:
+    when: always
+    expire_in: 14 days
+    reports:
+      junit: 'build/reports/camunda-run/boot-*/junit.xml'
+    paths:
+      - build/reports/camunda-run/
 
 fork:postgresql16:
   extends: .fork-verification
@@ -256,6 +294,8 @@ release:maven-policy:
       artifacts: false
     - job: fork:postgresql16
       artifacts: false
+    - job: fork:camunda-run
+      artifacts: false
     - job: fork:sbom
       artifacts: false
     - job: fork:dependency-scan
@@ -272,6 +312,7 @@ release:maven-policy:
       - build/reports/gitlab-maven-policy.txt
 
 release:maven-publish:
+  tags: [ci-build]
   stage: publish
   interruptible: false
   resource_group: unibpm-maven-release
@@ -296,6 +337,8 @@ release:maven-publish:
     - job: fork:fresh-consumer
       artifacts: false
     - job: fork:postgresql16
+      artifacts: false
+    - job: fork:camunda-run
       artifacts: false
     - job: fork:sbom
       artifacts: false

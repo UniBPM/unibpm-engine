@@ -620,5 +620,410 @@
         "plugin"
       ]
     ]
+  },
+  "distro/run-4/assembly/pom.xml": {
+    "properties": {
+      "skip-third-party-bom": "false"
+    },
+    "externalDeclarations": [
+      [
+        "org.apache.groovy",
+        "groovy-bom",
+        "${version.groovy}",
+        "dependency"
+      ],
+      [
+        "com.h2database",
+        "h2",
+        "",
+        "dependency"
+      ],
+      [
+        "org.apache.groovy",
+        "groovy-jsr223",
+        "",
+        "dependency"
+      ],
+      [
+        "org.apache.groovy",
+        "groovy-json",
+        "",
+        "dependency"
+      ],
+      [
+        "org.apache.groovy",
+        "groovy-xml",
+        "",
+        "dependency"
+      ],
+      [
+        "org.apache.groovy",
+        "groovy-templates",
+        "",
+        "dependency"
+      ],
+      [
+        "org.apache.groovy",
+        "groovy-dateutil",
+        "",
+        "dependency"
+      ],
+      [
+        "org.apache.groovy",
+        "groovy-datetime",
+        "",
+        "dependency"
+      ],
+      [
+        "org.apache.maven.plugins",
+        "maven-assembly-plugin",
+        "",
+        "plugin"
+      ]
+    ]
+  },
+  "distro/run-4/core/pom.xml": {
+    "properties": {
+      "skip-third-party-bom": "false",
+      "third-party-bom-scopes": "compile|runtime"
+    },
+    "externalDeclarations": [
+      [
+        "org.springframework.boot",
+        "spring-boot-starter-jdbc",
+        "",
+        "dependency"
+      ],
+      [
+        "org.apache.tomcat.embed",
+        "tomcat-embed-core",
+        "",
+        "dependency"
+      ],
+      [
+        "org.springframework",
+        "spring-webmvc",
+        "",
+        "dependency"
+      ],
+      [
+        "org.graalvm.js",
+        "js",
+        "",
+        "dependency"
+      ],
+      [
+        "org.graalvm.js",
+        "js-scriptengine",
+        "",
+        "dependency"
+      ],
+      [
+        "com.h2database",
+        "h2",
+        "",
+        "dependency"
+      ],
+      [
+        "junit",
+        "junit",
+        "",
+        "dependency"
+      ],
+      [
+        "org.springframework.boot",
+        "spring-boot-starter-webmvc-test",
+        "",
+        "dependency"
+      ],
+      [
+        "org.springframework.boot",
+        "spring-boot-starter-restclient-test",
+        "",
+        "dependency"
+      ],
+      [
+        "org.junit.vintage",
+        "junit-vintage-engine",
+        "",
+        "dependency"
+      ],
+      [
+        "org.springframework.boot",
+        "spring-boot-starter-jackson",
+        "",
+        "dependency"
+      ],
+      [
+        "org.apache.maven.plugins",
+        "maven-resources-plugin",
+        "",
+        "plugin"
+      ],
+      [
+        "org.codehaus.mojo",
+        "build-helper-maven-plugin",
+        "3.2.0",
+        "plugin"
+      ],
+      [
+        "org.springframework.boot",
+        "spring-boot-maven-plugin",
+        "",
+        "plugin"
+      ],
+      [
+        "org.apache.maven.plugins",
+        "maven-surefire-plugin",
+        "",
+        "plugin"
+      ]
+    ]
+  },
+  "distro/run-4/distro/pom.xml": {
+    "properties": {},
+    "externalDeclarations": [
+      [
+        "org.apache.maven.plugins",
+        "maven-assembly-plugin",
+        "",
+        "plugin"
+      ]
+    ]
+  },
+  "distro/run-4/modules/example/pom.xml": {
+    "properties": {
+      "skip-third-party-bom": "false"
+    },
+    "externalDeclarations": [
+      [
+        "org.apache.maven.plugins",
+        "maven-resources-plugin",
+        "",
+        "plugin"
+      ],
+      [
+        "org.codehaus.mojo",
+        "build-helper-maven-plugin",
+        "3.2.0",
+        "plugin"
+      ],
+      [
+        "org.apache.maven.plugins",
+        "maven-dependency-plugin",
+        "3.2.0",
+        "plugin"
+      ]
+    ]
+  },
+  "distro/run-4/modules/oauth2/pom.xml": {
+    "properties": {
+      "skip-third-party-bom": "false"
+    },
+    "externalDeclarations": [
+      [
+        "org.apache.maven.plugins",
+        "maven-dependency-plugin",
+        "",
+        "plugin"
+      ]
+    ]
+  },
+  "distro/run-4/modules/pom.xml": {
+    "properties": {},
+    "externalDeclarations": [
+      [
+        "org.springframework.boot",
+        "spring-boot-starter-jersey",
+        "",
+        "dependency"
+      ],
+      [
+        "org.springframework.boot",
+        "spring-boot-starter-jackson",
+        "",
+        "dependency"
+      ],
+      [
+        "org.springframework.boot",
+        "spring-boot-starter-tomcat",
+        "",
+        "dependency"
+      ],
+      [
+        "org.springframework.boot",
+        "spring-boot-starter-validation",
+        "",
+        "dependency"
+      ],
+      [
+        "org.springframework.boot",
+        "spring-boot-starter",
+        "",
+        "dependency"
+      ],
+      [
+        "org.springframework.boot",
+        "spring-boot-autoconfigure",
+        "",
+        "dependency"
+      ],
+      [
+        "org.springframework",
+        "spring-aop",
+        "",
+        "dependency"
+      ],
+      [
+        "org.springframework",
+        "spring-beans",
+        "",
+        "dependency"
+      ],
+      [
+        "org.springframework",
+        "spring-core",
+        "",
+        "dependency"
+      ],
+      [
+        "org.springframework",
+        "spring-context",
+        "",
+        "dependency"
+      ],
+      [
+        "org.springframework",
+        "spring-expression",
+        "",
+        "dependency"
+      ],
+      [
+        "org.springframework",
+        "spring-web",
+        "",
+        "dependency"
+      ],
+      [
+        "org.apache.maven.plugins",
+        "maven-dependency-plugin",
+        "",
+        "plugin"
+      ]
+    ]
+  },
+  "distro/run-4/modules/rest/pom.xml": {
+    "properties": {
+      "skip-third-party-bom": "false"
+    },
+    "externalDeclarations": [
+      [
+        "org.apache.maven.plugins",
+        "maven-dependency-plugin",
+        "",
+        "plugin"
+      ]
+    ]
+  },
+  "distro/run-4/modules/webapps/pom.xml": {
+    "properties": {
+      "skip-third-party-bom": "false"
+    },
+    "externalDeclarations": [
+      [
+        "org.springframework",
+        "spring-webmvc",
+        "",
+        "dependency"
+      ],
+      [
+        "org.apache.maven.plugins",
+        "maven-dependency-plugin",
+        "",
+        "plugin"
+      ]
+    ]
+  },
+  "distro/run-4/pom.xml": {
+    "properties": {},
+    "externalDeclarations": [
+      [
+        "org.graalvm.js",
+        "js",
+        "${version.graal.js}",
+        "dependency"
+      ],
+      [
+        "org.graalvm.js",
+        "js-scriptengine",
+        "${version.graal.js}",
+        "dependency"
+      ]
+    ]
+  },
+  "distro/run-4/security/pom.xml": {
+    "properties": {},
+    "externalDeclarations": [
+      [
+        "org.springframework.boot",
+        "spring-boot-starter-security",
+        "",
+        "dependency"
+      ],
+      [
+        "org.springframework.boot",
+        "spring-boot-starter-security-oauth2-client",
+        "",
+        "dependency"
+      ],
+      [
+        "org.apache.httpcomponents.client5",
+        "httpclient5",
+        "",
+        "dependency"
+      ],
+      [
+        "com.h2database",
+        "h2",
+        "",
+        "dependency"
+      ],
+      [
+        "org.springframework.security",
+        "spring-security-test",
+        "",
+        "dependency"
+      ],
+      [
+        "org.springframework.boot",
+        "spring-boot-starter-security-test",
+        "",
+        "dependency"
+      ],
+      [
+        "org.springframework.boot",
+        "spring-boot-starter-webmvc-test",
+        "",
+        "dependency"
+      ],
+      [
+        "org.springframework.boot",
+        "spring-boot-starter-restclient-test",
+        "",
+        "dependency"
+      ],
+      [
+        "org.apache.maven.plugins",
+        "maven-resources-plugin",
+        "",
+        "plugin"
+      ],
+      [
+        "org.codehaus.mojo",
+        "build-helper-maven-plugin",
+        "3.2.0",
+        "plugin"
+      ]
+    ]
   }
 }

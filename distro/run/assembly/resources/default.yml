@@ -1,3 +1,7 @@
+# Local development defaults. Configure database and authentication before exposing Run.
+server.address: 127.0.0.1
+server.port: 8080
+
 # Find more available configuration properties on the following pages of the documentation.
 # https://docs.camunda.org/manual/latest/user-guide/camunda-bpm-run/#configure-camunda-bpm-run
 # https://docs.camunda.org/manual/latest/user-guide/spring-boot-integration/configuration/#camunda-engine-properties
@@ -11,8 +15,8 @@ camunda.bpm:
   run:
 # https://docs.camunda.org/manual/latest/user-guide/camunda-bpm-run/#cross-origin-resource-sharing
     cors:
-      enabled: true
-      allowed-origins: "*"
+      enabled: false
+      allowed-origins: "http://localhost:8080"
     rest:
       disable-wadl: false
     deployment:

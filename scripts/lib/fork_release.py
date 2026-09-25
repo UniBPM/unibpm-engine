@@ -75,6 +75,11 @@ BOOT4_POMS = {
     *{f"spring-boot-4-starter/{module}/pom.xml" for module in (
         "starter", "starter-rest", "starter-webapp-core", "starter-webapp", "starter-test",
     )},
+    "distro/run-4/pom.xml",
+    *{f"distro/run-4/{module}/pom.xml" for module in (
+        "core", "security", "assembly", "distro", "modules", "modules/rest",
+        "modules/webapps", "modules/oauth2", "modules/example",
+    )},
 }
 
 UNSUPPORTED_PATTERN = re.compile(
@@ -780,6 +785,8 @@ def verify_supported_static() -> None:
         ":camunda-bpmn-model",
         ":camunda-bpm-spring-boot-starter-4-rest",
         ":camunda-bpm-spring-boot-starter-4-webapp",
+        ":camunda-bpm-run",
+        ":camunda-bpm-run-4",
     ]
     roots_path = ROOT / "ci/maven-verify-roots.txt"
     actual_roots = [line for line in roots_path.read_text(encoding="utf-8").splitlines() if line and not line.startswith("#")]
@@ -1028,6 +1035,21 @@ def verify_java_packages() -> None:
     for path in sorted(set(files_at(None, ".java")) - baseline):
         original = path.replace("spring-boot-4-starter/", "spring-boot-starter/", 1)
         if path.startswith("spring-boot-4-starter/") and original in baseline:
+            expected = package.findall(read_at(original, BASE_REF))
+        elif path.startswith("distro/run-4/core/"):
+            original = path.replace("distro/run-4/core/", "distro/run/core/", 1)
+            if original not in baseline:
+                errors.append(f"Run 4 override has no baseline source: {path}")
+                continue
+            expected = package.findall(read_at(original, BASE_REF))
+        elif path == ("distro/run-4/security/src/test/java/org/camunda/bpm/spring/boot/starter/"
+                      "security/oauth2/CamundaOauth2FilterChainsTest.java"):
+            expected = ["org.camunda.bpm.spring.boot.starter.security.oauth2"]
+        elif path.startswith("distro/run-4/security/"):
+            original = path.replace("distro/run-4/security/", "spring-boot-starter/starter-security/", 1)
+            if original not in baseline:
+                errors.append(f"Run 4 security override has no baseline source: {path}")
+                continue
             expected = package.findall(read_at(original, BASE_REF))
         elif path in {
             "spring-boot-4-starter/starter-webapp/src/test/java/org/unibpm/verification/BootRuntimeSmokeTest.java",

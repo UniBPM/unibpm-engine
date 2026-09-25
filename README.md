@@ -6,6 +6,23 @@
 обоснование решений описаны в [FORK.ru.md](FORK.ru.md). Перед изменением состава
 Camunda fork необходимо ознакомиться с этим документом.
 
+Самостоятельный Camunda BPM Run с Cockpit, Tasklist и Admin — из корня
+клонированного репозитория, с выбранным через `JAVA_HOME` JDK 17 и установленным
+Python 3 (Linux/macOS/WSL):
+
+```bash
+./start.sh
+```
+
+Если в macOS активна другая Java: `JAVA_HOME=$(/usr/libexec/java_home -v 17) ./start.sh`.
+Сборка из исходников требует JDK 17. Готовый архив Run на Boot 3 или Boot 4
+запускается на JDK 17 или JDK 21.
+
+Команда сама соберёт и запустит Boot 4. Если архив уже собран, он будет использован
+повторно. Откройте http://localhost:8080/camunda/ (`demo` / `demo`), остановка — Ctrl+C.
+Для Boot 3: `./start.sh --boot 3`. После изменения исходников: `./start.sh --rebuild`.
+Данные сохраняются в `.camunda-run/`. [Подробная инструкция](docs/BUILDING.md).
+
 [![Maven Central](https://maven-badges.herokuapp.com/maven-central/org.camunda.bpm/camunda-parent/badge.svg)](https://maven-badges.herokuapp.com/maven-central/org.camunda.bpm/camunda-parent) [![camunda manual latest](https://img.shields.io/badge/manual-latest-brown.svg)](https://docs.camunda.org/manual/latest/) [![License](https://img.shields.io/github/license/camunda/camunda-bpm-platform?color=blue&logo=apache)](https://github.com/camunda/camunda-bpm-platform/blob/master/LICENSE) [![Forum](https://img.shields.io/badge/forum-camunda-green)](https://forum.camunda.org/)
 
 > [!Caution]  

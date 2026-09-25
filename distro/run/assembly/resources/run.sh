@@ -40,13 +40,19 @@ if [ "$1" = "start" ] ; then
     fi
   fi
 
-  EXPECTED_JAVA_VERSION=17
-  JAVA_VERSION=$("$JAVA" -version 2>&1 | head -1 | cut -d'"' -f2 | sed '/^0\./s///' | cut -d'.' -f1)
-  echo Java version is $("$JAVA" -version 2>&1 | head -1 | cut -d'"' -f2)
-  if [[ "$JAVA_VERSION" -lt "$EXPECTED_JAVA_VERSION" ]]; then
-    echo You must use at least JDK 17 to start Camunda Platform Run.
+  if ! JAVA_PROPERTIES=$("$JAVA" -XshowSettings:properties -version 2>&1); then
+    echo "ERROR: Cannot run Java executable: $JAVA. Set JAVA_HOME to JDK 17 or JDK 21." >&2
     exit 1
   fi
+  JAVA_VERSION=$(awk -F= '/^[[:space:]]*java.specification.version[[:space:]]*=/{gsub(/[[:space:]]/, "", $2); print $2; exit}' <<< "$JAVA_PROPERTIES")
+  case "$JAVA_VERSION" in
+    17|21) ;;
+    *)
+      echo "ERROR: This Camunda Run distribution requires JDK 17 or JDK 21; selected Java ${JAVA_VERSION:-unknown}. Set JAVA_HOME to a supported JDK and check JAVA overrides. Bundled GraalJS/Truffle is incompatible with JDK 22 and later." >&2
+      exit 1
+      ;;
+  esac
+  echo "Using JDK $JAVA_VERSION: $JAVA"
 
   if [ "x$JAVA_OPTS" != "x" ]; then
     echo JAVA_OPTS: $JAVA_OPTS
@@ -111,7 +117,7 @@ if [ "$1" = "start" ] ; then
     # check if a Camunda Run instance is already in operation
     if [ -s "$PID_PATH" ]; then
       echo "
-A Camunda Run instance is already in operation (process id $(cat $PID_PATH)).
+A Camunda Run instance is already in operation (process id $(cat "$PID_PATH")).
 
 Please stop it or remove the file $PID_PATH."
       exit 1
@@ -123,7 +129,7 @@ Please stop it or remove the file $PID_PATH."
     echo $! > "$PID_PATH"
 
   else
-    "$JAVA" -Dloader.path="$classPath" -Dcamunda.deploymentDir="$DEPLOYMENT_DIR" $JAVA_OPTS -jar "$BASEDIR/camunda-bpm-run-core.jar" --spring.config.location=file:"$configuration"
+    exec "$JAVA" -Dloader.path="$classPath" -Dcamunda.deploymentDir="$DEPLOYMENT_DIR" $JAVA_OPTS -jar "$BASEDIR/camunda-bpm-run-core.jar" --spring.config.location=file:"$configuration"
   fi
 
 elif [ "$1" = "stop" ] ; then

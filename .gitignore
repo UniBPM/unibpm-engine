@@ -21,6 +21,7 @@ faces-config.NavData
 **/overlays
 **/node_modules
 camunda-h2-dbs
+/.camunda-run/
 
 # Ephemeral GitLab CI release evidence and hand-off artifacts.
 build/reports/docker-scope.txt
@@ -32,6 +33,7 @@ build/reports/unibpm-release-sbom.cdx.json
 build/reports/unibpm-release-sbom.cdx.json.sha256
 build/reports/unibpm-release-sbom-boot*.cdx.json
 build/reports/publication-consumer-*/
+build/reports/camunda-run/
 **/__pycache__/
 
 *.DS_Store

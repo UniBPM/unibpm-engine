@@ -75,4 +75,16 @@
     </dependency>
   </dependencies>
 
+  <build>
+    <plugins>
+      <!-- Run's Boot 3 OAuth2 integration must be tested during ordinary verify,
+           without enabling the upstream profile that skips unit tests. -->
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-failsafe-plugin</artifactId>
+        <version>3.0.0-M3</version>
+      </plugin>
+    </plugins>
+  </build>
+
 </project>

@@ -20,7 +20,7 @@ UniBPM Engine — сопровождаемый командой UniBPM fork Camu
 - upstream baseline: Camunda Platform `7.24.0`;
 - commit baseline: `2d8b7ed86ba912991613a99eea25ce7c486604d9`;
 - версия fork: `7.24.0-unibpm.2`;
-- Java: 17;
+- сборка и CI: JDK 17; запуск готового Camunda Run на Boot 3/4: JDK 17 или 21;
 - целевая СУБД для обязательной интеграционной проверки: PostgreSQL 16.
 
 Исходный код ведётся в корпоративном GitLab-проекте
@@ -51,8 +51,10 @@ security backport, проверки совместимости и аудита �
 - runtime использует Cockpit, Admin, объединённые ресурсы Tasklist и Spin JSON;
 - образ приложения собирается в consumer-репозитории с помощью Jib.
 
-Fork не является приложением Camunda Run и не собирает production-образ в этом
-репозитории. Он также не задаёт standalone runtime для Tomcat, WildFly или
+Для других проектов дополнительно собирается самостоятельный Camunda BPM Run
+на Boot 3 и Boot 4 в ZIP/TAR.GZ (по умолчанию Boot 4): [сборка и локальный запуск](docs/BUILDING.md). Его внутренние
+модули не входят в публичные 43 Maven-координаты. Репозиторий не собирает
+production-образ и не задаёт standalone runtime для Tomcat, WildFly или
 JBoss. Проверка реального Jib-образа, Compose/Helm и окружений dev/stage относится
 к consumer/deployment stage.
 
@@ -165,7 +167,10 @@ runtime surface:
 29 runtime + 14 supporting POM = 43 publication coordinates
 ```
 
-## 7. Неподдерживаемый и непубликуемый scope
+## 7. Scope вне публичной Maven-публикации
+
+Run 4 поддерживается отдельным дистрибутивом; включённые в него Connect, LDAP,
+Spin XML и OAuth2 проверяются в составе Run, без публикации как отдельных библиотек.
 
 Следующие семейства сохранены в исходном дереве, но не входят в supported BOM и
 publication allowlist:
@@ -175,7 +180,6 @@ publication allowlist:
 - Java EE/EJB;
 - WildFly, WildFly 26 и JBoss;
 - standalone Tomcat distributions;
-- Camunda Run;
 - Quarkus extension;
 - legacy Javax REST/Webapps;
 - официальные standalone External Task clients;
@@ -184,7 +188,8 @@ publication allowlist:
 - Enterprise Edition artifacts.
 
 Такие модули могут попасть в `-am` reactor как build/test dependency или source
-donor. Это не делает их поддерживаемыми и не разрешает загрузку в Registry.
+donor. Само по себе это не даёт им статус поддерживаемых библиотек и не
+разрешает загрузку в Maven Registry. Поддержка компонентов внутри Run описана выше.
 Publication allowlist работает по принципу deny-by-default.
 
 ## 8. Spin и Connect
@@ -355,8 +360,14 @@ unknown state останавливают release и требуют ручног�
 
 ## 17. CI
 
-Read-only verification set запускается для merge request, обычных branch
-pipelines и release tag:
+Pipeline автоматически создаётся после push, обновления MR или создания release
+tag и сразу виден в GitLab. Он ожидает на ручной job **`pipeline:start`**:
+нажмите рядом с ней **Play**, после чего все проверки выполняются автоматически.
+До этого runner не запускает сборку или тесты. Если открыт MR, для push создаётся
+MR pipeline без дублирующего pipeline ветки. Перед merge запустите проверки на
+последнем коммите MR, а после merge — в новом pipeline на `development`.
+
+Read-only verification set после `pipeline:start`:
 
 - `fork:toolchain` — Java 17 и Maven Wrapper 3.8.8;
 - `fork:release-tooling-tests` — unit tests release tooling и manifest;
@@ -368,6 +379,7 @@ pipelines и release tag:
 - `fork:postgresql16` — engine tests на реальном PostgreSQL 16 service;
 - `fork:sbom` — CycloneDX 1.6 и license policy;
 - `fork:dependency-scan` — pinned OSV scan;
+- `fork:camunda-run` — запуск готового архива, Webapp/REST, H2 и опциональные модули;
 - `fork:docker-scope` — подтверждение отсутствия Docker target в fork repo.
 
 Текущий verification reactor содержит 50 Maven projects и зафиксированный
@@ -378,7 +390,8 @@ pipelines и release tag:
 - `release:maven-policy` — live-проверка targeted immutability;
 - manual `release:maven-publish` — publication 43 coordinates.
 
-Release tag запускает read-only verification и не публикует Maven artifacts.
+Pipeline release tag также ожидает `pipeline:start`, затем выполняет read-only
+verification и не публикует Maven artifacts.
 
 ## 18. Dependency scanning
 
@@ -429,7 +442,7 @@ checksum input проверяются до запуска. Для первого
 - добавлять Enterprise code или artifacts;
 - физически удалять retained modules;
 - скрыто расширять BOM, allowlist или publication order;
-- добавлять standalone Run/app-server/Docker runtime;
+- добавлять новые app-server/Docker runtime или расширять состав Run без обновления его проверок;
 - коммитить secrets, access tokens, Maven settings с credentials, private keys
   или environment dumps;
 - публиковать из feature branch, tag pipeline или unprotected ref;

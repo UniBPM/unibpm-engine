@@ -2,13 +2,24 @@
 
 This runbook applies to the `reunico/unibpm-engine` fork release prepared by
 task 8037. The pipeline verifies the accepted 29-runtime-artifact, 14-supporting-
-POM, 43-coordinate Maven surface. It does not broaden that surface or turn the
-retained upstream modules into supported UniBPM products.
+POM, 43-coordinate Maven surface and the separate Boot 3 and Boot 4 Run distributions.
+Run does not broaden the public Maven surface; retained modules outside these
+explicit boundaries remain unsupported.
 
 ## Pipeline behavior
 
-Merge request pipelines, branch pipelines without an open merge request, and
-the `development` branch run the following non-publishing jobs:
+GitLab automatically creates a visible pipeline on branch pushes, merge request
+updates, and release tags. If a branch has an open MR, only the MR pipeline is
+created for the push, avoiding a duplicate branch pipeline.
+
+Every pipeline initially waits at the blocking manual job **`pipeline:start`**.
+Open the existing pipeline and press **Play** next to this job once. Verification
+then runs automatically; no build or test jobs run before that click. Creating a
+new pipeline through **Build > Pipelines > New pipeline / Run pipeline** remains
+available, but is not needed for an ordinary push. Such pipelines also wait at
+`pipeline:start`.
+
+After the start job succeeds, the following non-publishing jobs run:
 
 - `fork:toolchain`
 - `fork:release-tooling-tests`
@@ -16,17 +27,19 @@ the `development` branch run the following non-publishing jobs:
 - `fork:compatibility`
 - `fork:negative-controls`
 - `fork:maven-verify`
+- `fork:camunda-run`
 - `fork:fresh-consumer`
 - `fork:postgresql16`
 - `fork:sbom`
 - `fork:dependency-scan`
 - `fork:docker-scope`
 
-When a branch has an open merge request, GitLab runs the merge request pipeline
-and suppresses the duplicate branch pipeline. No feature, merge request,
-arbitrary branch, or unprotected ref contains an available publication job.
+Before merging an MR, press Play in its latest pipeline and verify that it passes
+for the latest commit. No feature branch or unprotected ref
+contains an available publication job.
 
-After the MR is merged, a `development` pipeline adds `release:maven-policy`
+After the MR is merged, press Play on `pipeline:start` in the new `development`
+pipeline. It adds `release:maven-policy`
 and the manual `release:maven-publish` job only when GitLab reports
 `CI_COMMIT_REF_PROTECTED=true` and `CI_COMMIT_TAG` is empty. The publication job
 is serialized with a resource group and cannot start until every verification
@@ -34,7 +47,8 @@ job, including dependency scanning, and the real immutable-package-policy gate
 succeed. The publisher repeats all three ref checks before any network write.
 It is never started automatically on a `development` commit.
 
-An exact tag matching `^7\.24\.0-unibpm\.[0-9]+$` runs the same read-only
+An exact tag matching `^7\.24\.0-unibpm\.[0-9]+$` creates a pipeline that waits
+at `pipeline:start`, then runs the same read-only
 verification set. Tag pipelines contain neither Maven policy nor Maven
 publication jobs and therefore cannot overwrite the artifacts published before
 consumer migration. The final `7.24.0-unibpm.2` tag is created later, after dev
@@ -43,15 +57,17 @@ receipt.
 
 ## Runner requirements
 
-The six heavy jobs explicitly select the `ci-build` runner tag:
+The eight heavy jobs explicitly select the `ci-build` runner tag:
 `fork:checkstyle`, `fork:maven-verify`, `fork:postgresql16`,
-`fork:fresh-consumer`, `fork:sbom`, and `fork:dependency-scan`.
-The other seven jobs inherit `stage` from `.gitlab-ci.yml`, including the
-protected Maven policy and publication jobs. Runner selection uses `tags`;
+`fork:fresh-consumer`, `fork:camunda-run`, `fork:sbom`, `fork:dependency-scan`,
+and `release:maven-publish`, which rebuilds the verification reactor before publication.
+The other seven jobs inherit `stage` from `.gitlab-ci.yml`, including
+`pipeline:start` and the protected Maven policy job. The start job skips repository
+checkout, tool installation, and cache access. Runner selection uses `tags`;
 the `stage` keyword only determines the pipeline phase.
 
 The `ci-build` runner must be enabled for this project and eligible for the
-branch or MR being built. A runner restricted to protected refs cannot run
+branch, merge request, or tag being built. A runner restricted to protected refs cannot run
 ordinary feature-branch jobs. Apply routing changes in a new pipeline on the
 updated commit; retrying an existing job retains that pipeline's configuration.
 
@@ -61,7 +77,7 @@ authoritative Maven executable and is checked to be version 3.8.8 on Java 17.
 
 Runners require:
 
-- enough CPU, memory, and disk for the accepted 57-project Maven reactor;
+- enough CPU, memory, and disk for the verification reactor including the Run distribution;
 - network access to the configured third-party Maven repositories, the base
   image's Ubuntu package repositories, the npm registry, Node.js distribution,
   existing upstream GitHub-hosted frontend dependencies, the pinned OSV-Scanner
@@ -129,7 +145,7 @@ This artifact is the **FORK PUBLICATION DEPENDENCY-EXPOSURE SBOM**. It describes
 the synthetic consumers, all 29 supported runtime fork artifacts, and their
 direct/transitive Maven dependency closure without test scope or the Maven
 plugin graph. Retained source modules such as WildFly, Java EE, Quarkus,
-Camunda Run, and QA utilities are not presented as the supported UniBPM product
+the separate Run distribution, and QA utilities are not presented as the Maven publication
 surface.
 
 `fork:dependency-scan` downloads the platform binary from the pinned official
@@ -158,8 +174,8 @@ later consumer/deployment responsibility.
 ## Docker decision
 
 Fork Maven release Docker verification is **N/A in this repository**. There is
-no relevant Dockerfile or compose target here, and introducing Camunda Run or a
-new image would contradict the accepted architecture. `fork:docker-scope`
+no relevant Dockerfile or compose target here. The additional Run ZIP/TAR.GZ
+is a standalone distribution, not a Docker image. `fork:docker-scope`
 records this decision and fails if a Docker target appears without review.
 
 The production runtime is the separate consumer-owned Spring Boot application.
@@ -262,7 +278,8 @@ keys, and environment dumps are never archived.
 
 ## Release procedure
 
-Before step 1, merge only after the MR pipeline/review succeeds; protect
+Before step 1, merge only after the pipeline released by `pipeline:start`
+passes for the latest MR commit and review succeeds; protect
 `development`; configure the exact targeted duplicate policy and protected
 read-only `GITLAB_API_TOKEN`; and require the protected `development` pipeline,
 including `fork:dependency-scan`, to pass.
@@ -284,3 +301,28 @@ including `fork:dependency-scan`, to pass.
 Steps 3-12 are not performed by this change. In particular, consumer migration,
 Jib image validation, dev, stage, the final tag, and the GitLab Release remain
 pending.
+
+## Standalone Run build and verification
+
+`fork:maven-verify` also builds `:camunda-bpm-run` and `:camunda-bpm-run-4` with
+tests enabled and retains their ZIP/TAR.GZ in `distro/run/distro/target` and
+`distro/run-4/distro/target` as pipeline artifacts for seven days.
+The Boot 3 security module also runs its OAuth2 integration tests during normal
+`verify`; the upstream profile that skips unit tests is not required.
+`fork:camunda-run` consumes those exact archives with its Maven cache disabled.
+It runs the same checks with `--boot 3` and `--boot 4`, storing separate reports
+in `build/reports/camunda-run/boot-3/` and `boot-4/`. It checks archive layout,
+Boot/Framework/Tomcat versions, Webapp login, REST
+process/task operations, JSON/XML variables, H2 restart persistence, Basic auth,
+REST-only with unconfigured OAuth2, the login redirect with a registered OAuth2
+client, and Webapps with the Invoice example.
+JUnit, server logs, library inventory and archive checksum are retained for
+14 days. Both Maven release jobs require this gate. Large artifacts require a
+GitLab artifact size limit sufficient for the publication bundle plus all four Run
+archives (ZIP and TAR.GZ for each Boot line).
+
+The Maven publication SBOM remains scoped to its 43 coordinates; it must not be
+presented as a complete Run distribution SBOM. Run adds LDAP, Connect, XML,
+scripting and optional OAuth2 libraries. Archive verification inventories the
+packaged JARs; project release acceptance must scan the selected Run deployment,
+including JDBC drivers and any userlib extensions. See [BUILDING.md](BUILDING.md).

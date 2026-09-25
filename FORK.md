@@ -6,9 +6,16 @@ The UniBPM fork preserves Camunda Platform 7.24.0
 compatibility for the Maven artifacts, APIs, REST contracts, Webapps,
 serialization formats and database schema used by the UniBPM runtime.
 
-The fork retains the complete imported source tree and Git history. Support and publication are narrower than source retention: only the 29 runtime artifacts and 14 supporting POMs in [`ci/maven-publication-allowlist.txt`](ci/maven-publication-allowlist.txt), 43 coordinates total, may be published. App-server distributions and other excluded modules remain available as source donors but are neither supported nor publishable by this release.
+The fork retains the complete imported source tree and Git history. Support and publication are narrower than source retention: only the 29 runtime artifacts and 14 supporting POMs in [`ci/maven-publication-allowlist.txt`](ci/maven-publication-allowlist.txt), 43 coordinates total, may be published to the Maven registry. App-server distributions and other excluded modules remain available as source donors but are neither supported nor publishable by this release.
 
 The UniBPM runtime is a custom Spring Boot application built in the consumer repository. It embeds the process engine, Spring Boot integration, Jakarta REST, Jakarta Webapps, Cockpit, Admin, combined Tasklist resources, and Spin JSON serialization. The supported publication surface includes both the Jakarta Webapp classes JAR and the Webjar required by the upstream Spring Boot Webapp starter. Camunda Run is not the production runtime.
+
+Camunda BPM Run for Boot 3 and Boot 4 is additionally built as standalone
+ZIP/TAR.GZ distributions from `distro/run` and `distro/run-4`. Boot 4 is the
+default; `--boot 3` selects Boot 3. Both reuse the shared Run sources and provide
+REST, Webapps, optional OAuth2 and the Invoice example. Their internal modules
+are not added to the Maven publication allowlist. See the
+[build and local launch guide](docs/BUILDING.md).
 
 See:
 
