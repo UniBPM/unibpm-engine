@@ -1042,6 +1042,9 @@ def verify_java_packages() -> None:
                 errors.append(f"Run 4 override has no baseline source: {path}")
                 continue
             expected = package.findall(read_at(original, BASE_REF))
+        elif path == ("distro/run-4/security/src/test/java/org/camunda/bpm/spring/boot/starter/"
+                      "security/oauth2/CamundaOauth2FilterChainsTest.java"):
+            expected = ["org.camunda.bpm.spring.boot.starter.security.oauth2"]
         elif path.startswith("distro/run-4/security/"):
             original = path.replace("distro/run-4/security/", "spring-boot-starter/starter-security/", 1)
             if original not in baseline:

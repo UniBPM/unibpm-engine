@@ -34,9 +34,11 @@ import org.camunda.bpm.spring.boot.starter.security.oauth2.impl.SsoLogoutSuccess
 import org.camunda.bpm.webapp.impl.security.auth.ContainerBasedAuthenticationFilter;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.AutoConfigureAfter;
 import org.springframework.boot.autoconfigure.AutoConfigureOrder;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.boot.security.autoconfigure.web.servlet.SecurityFilterProperties;
@@ -44,6 +46,7 @@ import org.springframework.boot.security.oauth2.client.autoconfigure.Conditional
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.core.Ordered;
+import org.springframework.core.annotation.Order;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
@@ -54,12 +57,14 @@ import org.springframework.security.oauth2.client.web.OAuth2AuthorizationRequest
 import org.springframework.security.web.SecurityFilterChain;
 
 /** Integrates Run Webapps with the Spring Security OAuth2 client. */
+@AutoConfiguration
 @AutoConfigureOrder(CamundaSpringSecurityOAuth2AutoConfiguration.CAMUNDA_OAUTH2_ORDER)
 @AutoConfigureAfter({
   CamundaBpmAutoConfiguration.class,
   SpringProcessEngineServicesConfiguration.class
 })
 @ConditionalOnBean(CamundaBpmProperties.class)
+@ConditionalOnClass(ClientRegistrationRepository.class)
 @ConditionalOnOAuth2ClientRegistrationProperties
 @EnableConfigurationProperties(OAuth2Properties.class)
 public class CamundaSpringSecurityOAuth2AutoConfiguration {
@@ -134,6 +139,7 @@ public class CamundaSpringSecurityOAuth2AutoConfiguration {
 
   /** Requires OAuth2 login for Webapps while leaving REST authentication to Run. */
   @Bean
+  @Order(CAMUNDA_OAUTH2_ORDER)
   public SecurityFilterChain filterChain(
       HttpSecurity http,
       AuthorizeTokenFilter authorizeTokenFilter,

@@ -28,6 +28,7 @@ import zipfile
 
 
 ROOT = Path(__file__).resolve().parents[2]
+REST_AUTH_WARNING = "Camunda Run REST API authentication is disabled"
 BPMN = '''<?xml version="1.0" encoding="UTF-8"?>
 <definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL"
  xmlns:camunda="http://camunda.org/schema/1.0/bpmn" targetNamespace="run-smoke">
@@ -150,6 +151,11 @@ class PackagedRunTest(unittest.TestCase):
         }[self.boot_major]
         for artifact, version in zip(("spring-boot", "spring-core", "tomcat-embed-core"), expected):
             self.assertIn(f"{artifact}-{version}.jar", names)
+        if self.boot_major == "4":
+            self.assertIn(f"spring-boot-starter-security-oauth2-client-{expected[0]}.jar", names)
+            self.assertNotIn(f"spring-boot-starter-oauth2-client-{expected[0]}.jar", names)
+        else:
+            self.assertIn(f"spring-boot-starter-oauth2-client-{expected[0]}.jar", names)
         # Check all Boot, Framework and embedded Tomcat JARs against the selected stack.
         for name in names:
             match = re.match(
@@ -201,6 +207,7 @@ exit 93
             tasks = client.request(f"/engine-rest/task?processInstanceId={instance}")
             self.assertEqual("Run smoke task", tasks[0]["name"])
             task_id = tasks[0]["id"]
+        self.assertIn(REST_AUTH_WARNING, (self.reports / "webapps-rest.log").read_text())
         with self.running("restart-auth", ["--webapps", "--rest"],
                           CAMUNDA_BPM_RUN_AUTH_ENABLED="true") as client:
             client.request("/engine-rest/task", expected=401)
@@ -212,6 +219,7 @@ exit 93
             client.request(f"/engine-rest/task/{task_id}/complete", {}, basic=True, expected=204)
             history = client.request(f"/engine-rest/history/process-instance/{instance}", basic=True)
             self.assertEqual("COMPLETED", history["state"])
+        self.assertNotIn(REST_AUTH_WARNING, (self.reports / "restart-auth.log").read_text())
 
     def test_rest_only_and_oauth2_without_registration(self):
         with self.running("rest-oauth2", ["--rest", "--oauth2"]) as client:
@@ -232,6 +240,8 @@ exit 93
         }
         with self.running("oauth2-configured", ["--webapps", "--rest", "--oauth2"],
                           SPRING_APPLICATION_JSON=json.dumps(properties)) as client:
+            # Webapp OAuth2 does not enable the separate Run REST authentication filter.
+            self.assertEqual([{"name": "default"}], client.request("/engine-rest/engine"))
             # Observe the login redirect without connecting to an identity provider.
             connection = http.client.HTTPConnection(urllib.parse.urlparse(client.base).netloc, timeout=10)
             try:
@@ -244,6 +254,7 @@ exit 93
                 response.read()
             finally:
                 connection.close()
+        self.assertIn(REST_AUTH_WARNING, (self.reports / "oauth2-configured.log").read_text())
 
     def test_webapps_only_and_invoice(self):
         with self.running("webapps-example", ["--webapps", "--example"]) as client:
@@ -253,6 +264,7 @@ exit 93
                            {"username": "demo", "password": "demo"}, form=True)
             definitions = client.request("/camunda/api/engine/engine/default/process-definition?key=invoice")
             self.assertTrue(definitions, "Invoice was not deployed")
+        self.assertNotIn(REST_AUTH_WARNING, (self.reports / "webapps-example.log").read_text())
 
 
 def main():

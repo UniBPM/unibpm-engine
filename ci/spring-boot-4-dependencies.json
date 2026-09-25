@@ -972,7 +972,7 @@
       ],
       [
         "org.springframework.boot",
-        "spring-boot-starter-oauth2-client",
+        "spring-boot-starter-security-oauth2-client",
         "",
         "dependency"
       ],

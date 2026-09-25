@@ -24,6 +24,7 @@ import org.camunda.bpm.engine.rest.security.auth.ProcessEngineAuthenticationFilt
 import org.camunda.bpm.run.property.CamundaBpmRunAuthenticationProperties;
 import org.camunda.bpm.run.property.CamundaBpmRunCorsProperty;
 import org.camunda.bpm.run.property.CamundaBpmRunProperties;
+import org.camunda.bpm.run.utils.CamundaBpmRunLogger;
 import org.camunda.bpm.spring.boot.starter.CamundaBpmAutoConfiguration;
 import org.camunda.bpm.spring.boot.starter.rest.CamundaBpmRestInitializer;
 import org.camunda.bpm.spring.boot.starter.rest.CamundaJerseyResourceConfig;
@@ -31,11 +32,13 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.AutoConfigureAfter;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.boot.jersey.autoconfigure.JerseyApplicationPath;
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.event.EventListener;
 
 /** Registers Run REST authentication, CORS and Jersey configuration. */
 @EnableConfigurationProperties(CamundaBpmRunProperties.class)
@@ -61,6 +64,14 @@ public class CamundaBpmRunRestConfiguration {
    */
   private static int CORS_FILTER_PRECEDENCE = 0;
   private static int AUTH_FILTER_PRECEDENCE = 1;
+
+  /** Warns when the bundled REST authentication filter is disabled. */
+  @EventListener(ApplicationReadyEvent.class)
+  public void warnIfRestApiAuthenticationDisabled() {
+    if (!camundaBpmRunProperties.getAuth().isEnabled()) {
+      CamundaBpmRunLogger.LOG.warnRestApiAuthenticationDisabled();
+    }
+  }
 
   /** Registers authentication before the other engine REST filters. */
   @Bean
