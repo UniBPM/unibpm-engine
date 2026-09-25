@@ -140,12 +140,12 @@ exit "$RUN_EXIT"
         self.assertFalse((self.root / "build-calls").exists())
 
     def test_unsupported_java_fails_before_build_or_runtime_preparation(self):
-        for version in ("11", "21", "23", "25", "unknown"):
+        for version in ("11", "18", "19", "20", "22", "23", "25", "unknown"):
             with self.subTest(java=version):
                 self.env["FAKE_JAVA_VERSION"] = version
                 result = self.launch()
                 self.assertEqual(1, result.returncode)
-                self.assertIn("requires JDK 17", result.stderr)
+                self.assertIn("requires JDK 17 or JDK 21", result.stderr)
                 self.assertIn(f"selected Java {version}", result.stderr)
                 self.assertFalse((self.root / "build-calls").exists())
                 self.assertFalse(self.home().exists())
@@ -161,6 +161,19 @@ exit "$RUN_EXIT"
                 self.assertEqual(1, result.returncode)
                 self.assertIn("selected Java 23", result.stderr)
                 self.assertFalse((self.home(boot) / "started.json").exists())
+
+    def test_java21_starts_prebuilt_distributions_without_rebuilding(self):
+        for boot in ("3", "4"):
+            with self.subTest(boot=boot):
+                self.env["FAKE_JAVA_VERSION"] = "17"
+                self.assert_success("--boot", boot)
+                build_calls = (self.root / "build-calls").read_text()
+                (self.home(boot) / "started.json").unlink()
+                self.env["FAKE_JAVA_VERSION"] = "21"
+                result = self.assert_success("--boot", boot)
+                self.assertIn("Using JDK 21:", result.stdout)
+                self.assertTrue((self.home(boot) / "started.json").is_file())
+                self.assertEqual(build_calls, (self.root / "build-calls").read_text())
 
     def test_explicit_java_override_is_checked_instead_of_java_home(self):
         override = self.root / "java override"

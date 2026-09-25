@@ -165,13 +165,13 @@ class PackagedRunTest(unittest.TestCase):
             hashlib.sha256(self.archive.read_bytes()).hexdigest() + "  " + self.archive.name + "\n")
 
     def test_rejects_unsupported_java_before_application_start(self):
-        # CI runs on JDK 17. Simulate a newer JVM at the executable boundary to
+        # Simulate the first incompatible JVM at the executable boundary to
         # exercise the actual packaged scripts, including their version parsing.
         fake_java = Path(self.temp.name) / "unsupported java"
         fake_java.write_text('''#!/bin/bash
 if [[ "$*" == *-version* ]]; then
-  echo 'openjdk version "23.0.1"' >&2
-  echo '    java.specification.version = 23' >&2
+  echo 'openjdk version "22.0.1"' >&2
+  echo '    java.specification.version = 22' >&2
   exit 0
 fi
 touch unexpected-jvm-start
@@ -182,7 +182,7 @@ exit 93
                                 cwd=self.home, env=dict(os.environ, JAVA=str(fake_java)),
                                 capture_output=True, text=True, timeout=15)
         self.assertEqual(1, result.returncode, result.stdout + result.stderr)
-        self.assertIn("JDK 17", result.stderr)
+        self.assertIn("JDK 17 or JDK 21", result.stderr)
         self.assertFalse((self.home / "unexpected-jvm-start").exists())
 
     def test_process_webapps_and_restart(self):

@@ -27,15 +27,15 @@ def check_java():
                             stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, check=False)
     match = re.search(r"^\s*java.specification.version\s*=\s*(\S+)", result.stdout, re.MULTILINE)
     version = match.group(1) if match else "unknown"
-    if result.returncode != 0 or version != "17":
+    if result.returncode != 0 or version not in ("17", "21"):
         raise RuntimeError(
-            f"This Camunda Run distribution requires JDK 17; selected Java {version}: {java}. "
+            f"This Camunda Run distribution requires JDK 17 or JDK 21; selected Java {version}: {java}. "
             "Its bundled GraalJS/Truffle is incompatible with JDK 22 and later. "
-            "Set JAVA_HOME to JDK 17 and remove any conflicting JAVA override. "
+            "Set JAVA_HOME to a supported JDK and remove any conflicting JAVA override. "
             "On macOS: JAVA_HOME=$(/usr/libexec/java_home -v 17) ./start.sh")
     # Use the same executable after switching to the runtime working directory.
     os.environ["JAVA"] = java
-    print(f"Using JDK 17: {java}", flush=True)
+    print(f"Using JDK {version}: {java}", flush=True)
 
 
 def update_defaults(configuration, previous, incoming):

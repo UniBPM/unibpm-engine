@@ -42,7 +42,6 @@ IF "x%JAVA_HOME%" == "x" (
   )
 )
 
-SET EXPECTED_JAVA_VERSION=17
 SET "JAVA_VERSION="
 SET "JAVA_MAJOR="
 FOR /f "tokens=3" %%g IN ('java -version 2^>^&1 ^| findstr /i "version"') DO (
@@ -56,8 +55,8 @@ FOR /f "delims=. tokens=1" %%v in ("%JAVA_VERSION%") do (
 )
 REM revert PATH variable to its initial value
 SET "PATH=%RESTORE_PATH%"
-IF NOT "%JAVA_MAJOR%" == "%EXPECTED_JAVA_VERSION%" (
-  ECHO ERROR: This Camunda Run distribution requires JDK 17; selected Java %JAVA_VERSION%. Set JAVA_HOME to JDK 17. 1>&2
+IF NOT "%JAVA_MAJOR%" == "17" IF NOT "%JAVA_MAJOR%" == "21" (
+  ECHO ERROR: This Camunda Run distribution requires JDK 17 or JDK 21; selected Java %JAVA_VERSION%. Set JAVA_HOME to a supported JDK. Bundled GraalJS/Truffle is incompatible with JDK 22 and later. 1>&2
   EXIT /b 1
 )
 
