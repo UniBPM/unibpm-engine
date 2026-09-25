@@ -20,7 +20,7 @@ UniBPM Engine — сопровождаемый командой UniBPM fork Camu
 - upstream baseline: Camunda Platform `7.24.0`;
 - commit baseline: `2d8b7ed86ba912991613a99eea25ce7c486604d9`;
 - версия fork: `7.24.0-unibpm.2`;
-- Java: 17;
+- сборка и CI: JDK 17; запуск готового Camunda Run на Boot 3/4: JDK 17 или 21;
 - целевая СУБД для обязательной интеграционной проверки: PostgreSQL 16.
 
 Исходный код ведётся в корпоративном GitLab-проекте
