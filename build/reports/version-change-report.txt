@@ -1,7 +1,7 @@
 UniBPM fork version change report
 Baseline: upstream/7.24 (7.24.0)
 Target: 7.24.0-unibpm.2
-Changed POM files: 188
+Changed POM files: 198
 
 Changed POM files and structured version fields:
 - bom/camunda-bom/pom.xml (parent.version: 7.24.0 -> 7.24.0-unibpm.2)
@@ -27,6 +27,16 @@ Changed POM files and structured version fields:
 - distro/jboss/pom.xml (parent.version: 7.24.0 -> 7.24.0-unibpm.2)
 - distro/jboss/webapp/pom.xml (parent.version: 7.24.0 -> 7.24.0-unibpm.2)
 - distro/license-book/pom.xml (parent.version: 7.24.0 -> 7.24.0-unibpm.2)
+- distro/run-4/assembly/pom.xml (new module: ('org.camunda.bpm.run', 'camunda-bpm-run-4-assembly', '7.24.0-unibpm.2', 'pom'))
+- distro/run-4/core/pom.xml (new module: ('org.camunda.bpm.run', 'camunda-bpm-run-4-core', '7.24.0-unibpm.2', 'jar'))
+- distro/run-4/distro/pom.xml (new module: ('org.camunda.bpm.run', 'camunda-bpm-run-4', '7.24.0-unibpm.2', 'pom'))
+- distro/run-4/modules/example/pom.xml (new module: ('org.camunda.bpm.run', 'camunda-bpm-run-4-modules-example-invoice', '7.24.0-unibpm.2', 'jar'))
+- distro/run-4/modules/oauth2/pom.xml (new module: ('org.camunda.bpm.run', 'camunda-bpm-run-4-modules-oauth2', '7.24.0-unibpm.2', 'pom'))
+- distro/run-4/modules/pom.xml (new module: ('org.camunda.bpm.run', 'camunda-bpm-run-4-modules', '7.24.0-unibpm.2', 'pom'))
+- distro/run-4/modules/rest/pom.xml (new module: ('org.camunda.bpm.run', 'camunda-bpm-run-4-modules-rest', '7.24.0-unibpm.2', 'pom'))
+- distro/run-4/modules/webapps/pom.xml (new module: ('org.camunda.bpm.run', 'camunda-bpm-run-4-modules-webapps', '7.24.0-unibpm.2', 'pom'))
+- distro/run-4/pom.xml (new module: ('org.camunda.bpm.run', 'camunda-bpm-run-4-root', '7.24.0-unibpm.2', 'pom'))
+- distro/run-4/security/pom.xml (new module: ('org.camunda.bpm.run', 'camunda-bpm-run-4-security', '7.24.0-unibpm.2', 'jar'))
 - distro/run/assembly/pom.xml (parent.version: 7.24.0 -> 7.24.0-unibpm.2)
 - distro/run/core/pom.xml (parent.version: 7.24.0 -> 7.24.0-unibpm.2)
 - distro/run/distro/pom.xml (parent.version: 7.24.0 -> 7.24.0-unibpm.2)
@@ -35,7 +45,7 @@ Changed POM files and structured version fields:
 - distro/run/modules/pom.xml (parent.version: 7.24.0 -> 7.24.0-unibpm.2)
 - distro/run/modules/rest/pom.xml (parent.version: 7.24.0 -> 7.24.0-unibpm.2)
 - distro/run/modules/webapps/pom.xml (parent.version: 7.24.0 -> 7.24.0-unibpm.2)
-- distro/run/pom.xml (parent.version: 7.24.0 -> 7.24.0-unibpm.2)
+- distro/run/pom.xml (parent.version: 7.24.0 -> 7.24.0-unibpm.2; property version.tomcat-run3: <missing> -> 10.1.60)
 - distro/run/qa/example-plugin/pom.xml (parent.version: 7.24.0 -> 7.24.0-unibpm.2)
 - distro/run/qa/integration-tests/pom.xml (parent.version: 7.24.0 -> 7.24.0-unibpm.2)
 - distro/run/qa/pom.xml (parent.version: 7.24.0 -> 7.24.0-unibpm.2)
@@ -193,7 +203,8 @@ Changed POM files and structured version fields:
 - webapps/assembly/pom.xml (parent.version: 7.24.0 -> 7.24.0-unibpm.2)
 - webapps/pom.xml (parent.version: 7.24.0 -> 7.24.0-unibpm.2)
 
-Changed version properties: 1
+Changed version properties: 2
+- distro/run/pom.xml: version.tomcat-run3: <missing> -> 10.1.60
 - parent/pom.xml: version.spring-boot4: <missing> -> 4.0.8
 
 Historical references:

@@ -1,5 +1,16 @@
 # 7.24.0-unibpm.2 — изменения Camunda Run
 
+## Обновления Tomcat
+
+- Boot 4 стартеры и Run 4 используют Tomcat **11.0.26**. Приложения с собственным
+  Boot BOM должны применять [явные overrides](../../SPRING-BOOT-4-MIGRATION.md).
+- Только дистрибутив Run 3 обновлён до **10.1.60**. Публичные Boot 3 стартеры
+  сохраняют прежний контракт: Boot 3.5.5 / Framework 6.2.10 / Tomcat 10.1.44.
+  Обновление Run 3 не исправляет Tomcat в приложениях, подключающих эти стартеры.
+- Версии включают исправления из [бюллетеня Tomcat 11](https://tomcat.apache.org/security-11.html)
+  и [бюллетеня Tomcat 10](https://tomcat.apache.org/security-10.html), опубликованные
+  23 сентября 2026. После обновления исходников требуется пересборка архивов.
+
 ## Изменения поведения по умолчанию при обновлении
 
 **Изменения относятся к обоим архивам: Run на Spring Boot 3 и Run на Spring Boot 4.**
@@ -45,6 +56,9 @@ camunda:
   `securityMatcher` и меньший числовой `@Order`, например `CAMUNDA_OAUTH2_ORDER - 1`.
   Camunda обрабатывает все оставшиеся запросы; цепочка после неё недостижима,
   и Spring Security отклоняет такую конфигурацию при запуске.
+- В Run 4 OAuth2 включается по наличию `ClientRegistrationRepository`, в том числе
+  заданного программно без YAML-регистрации. Fallback не создаётся при наличии
+  такого репозитория или пользовательской `SecurityFilterChain`.
 - Boot 4 использует `spring-boot-starter-security-oauth2-client` вместо deprecated
   `spring-boot-starter-oauth2-client`. Зависимость Boot 3 не меняется.
 

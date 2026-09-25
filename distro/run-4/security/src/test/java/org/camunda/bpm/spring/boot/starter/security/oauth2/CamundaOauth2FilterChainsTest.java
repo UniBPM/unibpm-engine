@@ -36,7 +36,10 @@ import org.springframework.core.annotation.Order;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.oauth2.client.registration.ClientRegistration;
 import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository;
+import org.springframework.security.oauth2.client.registration.InMemoryClientRegistrationRepository;
+import org.springframework.security.oauth2.core.AuthorizationGrantType;
 import org.springframework.security.web.FilterChainProxy;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.UnreachableFilterChainException;
@@ -61,12 +64,69 @@ public class CamundaOauth2FilterChainsTest {
   private final WebApplicationContextRunner securityRunner = camundaRunner.withConfiguration(
       AutoConfigurations.of(SecurityAutoConfiguration.class,
           ServletWebSecurityAutoConfiguration.class, OAuth2ClientAutoConfiguration.class,
-          OAuth2ClientWebSecurityAutoConfiguration.class));
+          OAuth2ClientWebSecurityAutoConfiguration.class,
+          CamundaBpmSpringSecurityDisableAutoConfiguration.class));
+
+  @Test
+  public void programmaticRegistrationProtectsWebappsWithoutRegistrationProperties() {
+    withoutRegistrationProperties()
+        .withUserConfiguration(ProgrammaticRegistration.class)
+        .run(context -> {
+          assertThat(context).hasNotFailed();
+          assertThat(context).hasSingleBean(CamundaSpringSecurityOAuth2AutoConfiguration.class);
+          assertThat(context).doesNotHaveBean("filterChainPermitAll");
+          assertThat(context).hasBean("webappAuthenticationFilter");
+          FilterChainProxy proxy = context.getBean(FilterChainProxy.class);
+          assertThat(proxy.getFilterChains())
+              .containsExactly(context.getBean("filterChain", SecurityFilterChain.class));
+          MockHttpServletResponse webapp = request(proxy, "/camunda/app/cockpit/default/");
+          assertThat(webapp.getStatus()).isEqualTo(302);
+          assertThat(webapp.getRedirectedUrl()).endsWith("/oauth2/authorization/programmatic");
+          assertThat(request(proxy, "/camunda/api/engine/engine/default/user").getStatus())
+              .isEqualTo(302);
+        });
+  }
+
+  @Test
+  public void noRegistrationKeepsRunsOwnAuthentication() {
+    withoutRegistrationProperties().run(context -> {
+      assertThat(context).hasNotFailed();
+      assertThat(context).doesNotHaveBean(CamundaSpringSecurityOAuth2AutoConfiguration.class);
+      FilterChainProxy proxy = context.getBean(FilterChainProxy.class);
+      assertThat(proxy.getFilterChains())
+          .containsExactly(context.getBean("filterChainPermitAll", SecurityFilterChain.class));
+      assertThat(request(proxy, "/engine-rest/engine").getStatus()).isEqualTo(204);
+    });
+  }
+
+  @Test
+  public void projectChainWithoutRegistrationSuppressesFallback() {
+    withoutRegistrationProperties().withUserConfiguration(EarlierProjectSecurity.class)
+        .run(context -> {
+          assertThat(context).hasNotFailed();
+          assertThat(context).doesNotHaveBean("filterChainPermitAll");
+          FilterChainProxy proxy = context.getBean(FilterChainProxy.class);
+          assertThat(proxy.getFilterChains())
+              .containsExactly(context.getBean("projectChain", SecurityFilterChain.class));
+          assertThat(request(proxy, "/project/probe").getStatus()).isEqualTo(403);
+        });
+  }
+
+  private WebApplicationContextRunner withoutRegistrationProperties() {
+    return new WebApplicationContextRunner()
+        .withUserConfiguration(CamundaPropertiesConfiguration.class)
+        .withConfiguration(AutoConfigurations.of(SecurityAutoConfiguration.class,
+            ServletWebSecurityAutoConfiguration.class, OAuth2ClientAutoConfiguration.class,
+            OAuth2ClientWebSecurityAutoConfiguration.class,
+            CamundaSpringSecurityOAuth2AutoConfiguration.class,
+            CamundaBpmSpringSecurityDisableAutoConfiguration.class));
+  }
 
   @Test
   public void customChainBeforeCamundaProtectsItsUrlsAndPreservesOauth2Login() {
     securityRunner.withUserConfiguration(EarlierProjectSecurity.class).run(context -> {
       assertThat(context).hasNotFailed();
+      assertThat(context).doesNotHaveBean("filterChainPermitAll");
       FilterChainProxy proxy = context.getBean(FilterChainProxy.class);
       assertThat(proxy.getFilterChains()).containsExactly(
           context.getBean("projectChain", SecurityFilterChain.class),
@@ -114,6 +174,23 @@ public class CamundaOauth2FilterChainsTest {
     @Bean
     CamundaBpmProperties camundaBpmProperties() {
       return new CamundaBpmProperties();
+    }
+  }
+
+  @Configuration(proxyBeanMethods = false)
+  static class ProgrammaticRegistration {
+    @Bean
+    ClientRegistrationRepository clientRegistrationRepository() {
+      return new InMemoryClientRegistrationRepository(ClientRegistration
+          .withRegistrationId("programmatic")
+          .clientId("programmatic-client")
+          .clientSecret("test-secret")
+          .authorizationGrantType(AuthorizationGrantType.AUTHORIZATION_CODE)
+          .redirectUri("{baseUrl}/login/oauth2/code/{registrationId}")
+          .authorizationUri("https://example.invalid/authorize")
+          .tokenUri("https://example.invalid/token")
+          .jwkSetUri("https://example.invalid/jwks")
+          .build());
     }
   }
 

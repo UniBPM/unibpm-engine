@@ -81,21 +81,70 @@ class Boot4ReleaseTest(unittest.TestCase):
                     release.verify_third_party(write_report=False)
                 self.assertIn("unapproved Boot 4 dependency declarations", errors.getvalue())
 
+    def test_run3_tomcat_exception_rejects_missing_mixed_or_extra_pins(self):
+        for mutation in ("remove", "downgrade", "mixed", "extra", "scope", "relocate"):
+            with self.subTest(mutation=mutation):
+                root = copy.deepcopy(self.roots["distro/run/pom.xml"])
+                deps = root.find("m:dependencyManagement/m:dependencies", release.NS)
+                dep = next(d for d in deps if d.findtext("m:artifactId", namespaces=release.NS) == "tomcat-jdbc")
+                if mutation == "remove":
+                    deps.remove(dep)
+                elif mutation == "downgrade":
+                    root.find("m:properties/m:version.tomcat-run3", release.NS).text = "10.1.44"
+                elif mutation == "mixed":
+                    dep.find("m:version", release.NS).text = "10.1.44"
+                elif mutation == "extra":
+                    extra = copy.deepcopy(dep)
+                    extra.find("m:artifactId", release.NS).text = "tomcat-catalina"
+                    deps.append(extra)
+                elif mutation == "scope":
+                    release.ET.SubElement(dep, "{" + release.NS["m"] + "}scope").text = "test"
+                else:
+                    deps.remove(dep)
+                    direct = release.ET.SubElement(root, "{" + release.NS["m"] + "}dependencies")
+                    direct.append(dep)
+                with self.assertRaisesRegex(ValueError, "Run 3"):
+                    release.without_run3_tomcat_override(root)
+
+    def test_run3_exception_does_not_hide_changes_outside_approved_entries(self):
+        baseline = release.pom_roots(release.BASE_REF)
+        for path in ("spring-boot-starter/pom.xml", "parent/pom.xml",
+                     "distro/run/core/pom.xml", "distro/run/pom.xml"):
+            with self.subTest(path=path):
+                roots = copy.deepcopy(self.roots)
+                root = roots[path]
+                deps = root.find("m:dependencyManagement/m:dependencies", release.NS)
+                if deps is None:
+                    management = release.ET.SubElement(root, "{" + release.NS["m"] + "}dependencyManagement")
+                    deps = release.ET.SubElement(management, "{" + release.NS["m"] + "}dependencies")
+                dep = release.ET.SubElement(deps, "{" + release.NS["m"] + "}dependency")
+                # A sibling/ancestor/child Tomcat override must not be exempted.
+                # An unrelated Run-root upgrade must still be compared as well.
+                coordinate = ("org.example", "unapproved", "1.0") if path == "distro/run/pom.xml" else (
+                    "org.apache.tomcat.embed", "tomcat-embed-core", "10.1.60")
+                for name, value in zip(("groupId", "artifactId", "version"), coordinate):
+                    release.ET.SubElement(dep, "{" + release.NS["m"] + "}" + name).text = value
+                errors = io.StringIO()
+                with mock.patch.object(release, "pom_roots", side_effect=lambda ref=None: baseline if ref else roots), \
+                        contextlib.redirect_stderr(errors), self.assertRaises(SystemExit):
+                    release.verify_third_party(write_report=False)
+                self.assertIn("third-party version changes detected", errors.getvalue())
+
     def test_consumer_tomcat_versions_preserve_each_line_and_ignore_omitted(self):
-        for major, version in (("3", "10.1.44"), ("4", "11.0.25")):
+        for major, version in (("3", "10.1.44"), ("4", "11.0.26")):
             tree = "\n".join(f"+- org.apache.tomcat.embed:tomcat-embed-{a}:jar:{version}:compile"
                              for a in ("core", "el", "websocket"))
-            tree += "\n+- (org.apache.tomcat.embed:tomcat-embed-core:jar:11.0.24:compile - omitted for conflict with 11.0.25)"
+            tree += "\n+- (org.apache.tomcat.embed:tomcat-embed-core:jar:11.0.24:compile - omitted for conflict with 11.0.26)"
             release.verify_consumer_tomcat(tree, major)
 
     def test_consumer_tomcat_downgrade_or_mixed_optional_module_is_rejected(self):
-        tree = "\n".join(f"+- org.apache.tomcat.embed:tomcat-embed-{a}:jar:11.0.25:compile"
+        tree = "\n".join(f"+- org.apache.tomcat.embed:tomcat-embed-{a}:jar:11.0.26:compile"
                          for a in ("core", "el", "websocket"))
         for group, artifact in (("org.apache.tomcat.embed", "tomcat-embed-core"),
                                 ("org.apache.tomcat", "tomcat-jdbc"),
                                 ("org.apache.tomcat.embed", "tomcat-embed-jasper")):
             with self.subTest(artifact=artifact), self.assertRaisesRegex(ValueError, "unexpected Boot 4 Tomcat"):
-                release.verify_consumer_tomcat(tree + f"\n+- {group}:{artifact}:jar:11.0.24:runtime", "4")
+                release.verify_consumer_tomcat(tree + f"\n+- {group}:{artifact}:jar:11.0.25:runtime", "4")
 
     def test_consumer_tomcat_missing_server_is_rejected(self):
         with self.assertRaisesRegex(ValueError, "missing"):

@@ -30,12 +30,14 @@ not managed by Boot. Boot 3 keeps its existing 3.5.5 / Framework 6.2.10 baseline
 Consumers select exactly one starter line and import the matching Spring Boot
 BOM before the UniBPM BOM. Both lines continue to expose `org.camunda.*` APIs.
 
-Until the chosen Boot BOM includes the security fixes in Tomcat 11.0.25,
+Until the chosen Boot BOM includes the security fixes in Tomcat 11.0.26,
 the Boot 4 starter parent explicitly manages all seven Boot-managed Tomcat
 coordinates at that version. Applications importing Boot's BOM must apply
 the same explicit overrides from the [consumer guide](SPRING-BOOT-4-MIGRATION.md);
 transitive starter dependency management cannot override an application's BOM.
-The shared fork BOM and Boot 3 dependency management remain unchanged.
+The shared fork BOM and public Boot 3 starter dependency management remain unchanged.
+Run 3 alone overrides the same seven Tomcat coordinates to 10.1.60 in
+`distro/run/pom.xml`; its archive is verified separately from public consumers.
 Publication consumers verify resolved Tomcat versions for both lines.
 
 Spring 7 reuses the existing Spring engine source with the existing Jakarta
@@ -46,9 +48,9 @@ informed this structure. New overrides are derived from this fork's own
 Camunda source; the CIB frontend and Enterprise implementation are not imported.
 Original source license headers are retained.
 
-The old-module third-party version check remains unchanged. The only added
-parent version property is the pinned Boot 4 version; new-module dependency
-declarations must exactly match `ci/spring-boot-4-dependencies.json`. Changes
+The old-module third-party version check permits only the exact Run 3 Tomcat
+overrides above; all other existing declarations are compared with upstream.
+New-module dependency declarations must exactly match `ci/spring-boot-4-dependencies.json`. Changes
 to that file require review alongside the corresponding POM changes. This
 policy governs explicit declarations; dependency trees and runtime tests
 verify the effective classpath supplied by the imported BOMs.
@@ -90,7 +92,8 @@ artifacts, create a release tag or change production deployments.
 Projects also need a standalone engine with Camunda Webapps. `distro/run-4`
 therefore builds a Boot 4 Run ZIP/TAR.GZ from the retained Run, security and
 Invoice sources. Only Boot 4 API adaptations are overridden; the Boot 3 source
-line is retained. Security uses public Boot 4 OAuth2 registration conditions.
+line is retained. Security selects OAuth2 from the actual client registration repository bean,
+after Boot has processed both property-based and programmatic registrations.
 Run's internal modules and bundled Connect/LDAP/Spin XML dependencies do not
 extend the public 43-coordinate Maven allowlist.
 
@@ -106,5 +109,5 @@ archives in this release. `scripts/build-camunda-run.sh --boot 3|4` chooses the
 reactor root; Boot 4 is the default. Each archive carries one dependency stack.
 Both roots run in Maven verification and share the packaged acceptance suite,
 with separate reports. Local binding/CORS defaults and POSIX launch behavior
-are aligned. This does not expand the public Maven allowlist or change Boot 3
-dependency versions. Removing Boot 3 support requires a later release decision.
+are aligned. This does not expand the public Maven allowlist or change public Boot 3 starter
+dependency versions; Run 3 has the distribution-only Tomcat override described above. Removing Boot 3 support requires a later release decision.

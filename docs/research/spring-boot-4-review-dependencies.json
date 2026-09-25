@@ -4,10 +4,10 @@
     "FORK PUBLICATION DEPENDENCY-EXPOSURE SBOM dependency scan",
     "Scanner: OSV-Scanner",
     "Version: 2.4.0",
-    "Scan time: 2026-09-18T07:38:06Z",
+    "Scan time: 2026-09-25T11:46:32Z",
     "SBOM: build/reports/unibpm-release-sbom.cdx.json",
     "Components scanned: 235",
-    "Critical: 11",
+    "Critical: 8",
     "High: 20",
     "Medium: 19",
     "Low: 8",
@@ -15,15 +15,25 @@
     "Policy: REPORT_ONLY_FOR_FINDINGS",
     "Scanner operational failures fail closed: YES"
   ],
-  "sbomSha256": "046bd03c3c245d3349f08a00f1bd9c706aae1d4067bd05491f722d93ba10f55d",
-  "rawResultSha256": "129b89977b9b08d32abf5f43e645e528d79e3dbc3214ef918b54ed4594ddc492",
-  "interpretation": "Version matches in a Maven release inventory; not proof of exploitability in a deployed application. No dependency changes were applied during the review.",
-  "boot4TomcatPrimarySource": "https://tomcat.apache.org/security-11.html#Fixed_in_Apache_Tomcat_11.0.25",
-  "boot4TomcatFixedVersion": "11.0.25",
-  "boot4TomcatVendorSeverity": {
-    "CVE-2026-65905": "Low",
-    "CVE-2026-65182": "Important",
-    "CVE-2026-68525": "Low"
+  "sbomSha256": "ce36413d4a39ffe5171742e42c926f89b17304ad28a5f7062a7fe130424076bf",
+  "rawResultSha256": "bd55bc5f3151cdaca9a10f2e172f31ccbe815f5816bec3c9c5a9c3676eef8a8e",
+  "scope": "Public Maven consumer dependency-exposure inventory, not the standalone Run distributions.",
+  "interpretation": "Version matches are not proof of exploitability. Public Boot 3 consumer dependencies remain unchanged; Run 3 Tomcat is upgraded separately.",
+  "countsByBootVariant": {
+    "3": {
+      "Critical": 8,
+      "High": 20,
+      "Medium": 19,
+      "Low": 8,
+      "Unknown": 0
+    },
+    "4": {
+      "Critical": 0,
+      "High": 0,
+      "Medium": 0,
+      "Low": 0,
+      "Unknown": 0
+    }
   },
   "packages": [
     {
@@ -867,57 +877,6 @@
           "aliases": [
             "BIT-tomcat-2026-34487",
             "CVE-2026-34487"
-          ]
-        }
-      ]
-    },
-    {
-      "package": {
-        "name": "org.apache.tomcat.embed:tomcat-embed-core",
-        "version": "11.0.24",
-        "ecosystem": "Maven"
-      },
-      "bootVariants": [
-        4
-      ],
-      "findings": [
-        {
-          "ids": [
-            "GHSA-9xv2-5v5q-p794"
-          ],
-          "scannerMaxSeverity": "9.8",
-          "summaries": [
-            "Apache Tomcat's DIGEST authenticator has an Authentication Bypass by Capture-replay vulnerability"
-          ],
-          "aliases": [
-            "BIT-tomcat-2026-65905",
-            "CVE-2026-65905"
-          ]
-        },
-        {
-          "ids": [
-            "GHSA-gcx9-497g-6cp6"
-          ],
-          "scannerMaxSeverity": "9.1",
-          "summaries": [
-            "Apache Tomcat has an Improper Access Control, Incorrect Authorization vulnerability"
-          ],
-          "aliases": [
-            "BIT-tomcat-2026-65182",
-            "CVE-2026-65182"
-          ]
-        },
-        {
-          "ids": [
-            "GHSA-h3x4-894j-xpx5"
-          ],
-          "scannerMaxSeverity": "9.1",
-          "summaries": [
-            "Apache Tomcat's FORM authentication process has an Incorrect Authorization vulnerability"
-          ],
-          "aliases": [
-            "BIT-tomcat-2026-68525",
-            "CVE-2026-68525"
           ]
         }
       ]

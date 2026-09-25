@@ -207,7 +207,7 @@
   "spring-boot-4-starter/pom.xml": {
     "properties": {
       "maven.compiler.release": "17",
-      "version.tomcat-boot4": "11.0.25"
+      "version.tomcat-boot4": "11.0.26"
     },
     "externalDeclarations": [
       [

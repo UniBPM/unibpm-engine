@@ -84,9 +84,10 @@ negative controls, browser verification and dependency scanning.
 Boot 4 working tree: 57 successful modules and 22,011 test cases, with no test
 failures/errors and 108 conditional skips. It replaces the historical report.
 The review identified Tomcat dependency advisories. A subsequent focused fix
-pins Boot 4 Tomcat to 11.0.25 in the starter build and documented consumers.
-Repeated runtime/consumer checks and a new scan reported
-zero Boot 4 findings, with the existing Boot 3 findings unchanged.
+originally pinned Boot 4 Tomcat to 11.0.25. The 18 September scan reported
+zero Boot 4 findings at that time; it predates the 23 September advisories.
+Current Tomcat versions and refreshed verification results are recorded in
+[Tomcat security evidence](research/spring-boot-4-tomcat-fix.json).
 GitLab CI must still run the checks for the eventual reviewed commit.
 
 The PostgreSQL check above proves startup and the tested operations against a

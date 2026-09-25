@@ -14,12 +14,12 @@
   <description>Separate Spring Boot 4 integration; Boot 3 starters remain available.</description>
   <properties>
     <maven.compiler.release>17</maven.compiler.release>
-    <version.tomcat-boot4>11.0.25</version.tomcat-boot4>
+    <version.tomcat-boot4>11.0.26</version.tomcat-boot4>
   </properties>
   <dependencyManagement>
     <dependencies>
       <!-- Keep all Boot-managed Tomcat modules aligned until Boot's BOM includes
-           the fixes in 11.0.25. Importing applications need the same overrides. -->
+           the fixes in 11.0.26. Importing applications need the same overrides. -->
       <dependency>
         <groupId>org.apache.tomcat</groupId>
         <artifactId>tomcat-annotations-api</artifactId>

@@ -117,6 +117,7 @@
                   <filtering>false</filtering>
                   <excludes>
                     <exclude>org/camunda/bpm/spring/boot/starter/security/oauth2/CamundaSpringSecurityOAuth2AutoConfiguration.java</exclude>
+                    <exclude>org/camunda/bpm/spring/boot/starter/security/oauth2/CamundaBpmSpringSecurityDisableAutoConfiguration.java</exclude>
                     <exclude>org/camunda/bpm/spring/boot/starter/security/oauth2/impl/ClientsNotConfiguredCondition.java</exclude>
                   </excludes>
                 </resource>

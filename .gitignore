@@ -34,6 +34,9 @@ build/reports/unibpm-release-sbom.cdx.json.sha256
 build/reports/unibpm-release-sbom-boot*.cdx.json
 build/reports/publication-consumer-*/
 build/reports/camunda-run/
+build/reports/fork-dependency-scan-osv.json
+build/reports/fork-dependency-scan-summary.txt
+build/tools/osv-scanner-*/
 **/__pycache__/
 
 *.DS_Store

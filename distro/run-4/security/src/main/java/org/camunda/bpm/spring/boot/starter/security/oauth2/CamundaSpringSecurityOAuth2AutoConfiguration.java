@@ -36,13 +36,16 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.AutoConfigureAfter;
+import org.springframework.boot.autoconfigure.AutoConfigureBefore;
 import org.springframework.boot.autoconfigure.AutoConfigureOrder;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.boot.security.autoconfigure.web.servlet.SecurityFilterProperties;
-import org.springframework.boot.security.oauth2.client.autoconfigure.ConditionalOnOAuth2ClientRegistrationProperties;
+import org.springframework.boot.security.autoconfigure.web.servlet.ServletWebSecurityAutoConfiguration;
+import org.springframework.boot.security.oauth2.client.autoconfigure.OAuth2ClientAutoConfiguration;
+import org.springframework.boot.security.oauth2.client.autoconfigure.servlet.OAuth2ClientWebSecurityAutoConfiguration;
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.core.Ordered;
@@ -61,11 +64,15 @@ import org.springframework.security.web.SecurityFilterChain;
 @AutoConfigureOrder(CamundaSpringSecurityOAuth2AutoConfiguration.CAMUNDA_OAUTH2_ORDER)
 @AutoConfigureAfter({
   CamundaBpmAutoConfiguration.class,
-  SpringProcessEngineServicesConfiguration.class
+  SpringProcessEngineServicesConfiguration.class,
+  OAuth2ClientAutoConfiguration.class
 })
-@ConditionalOnBean(CamundaBpmProperties.class)
+@AutoConfigureBefore({
+  OAuth2ClientWebSecurityAutoConfiguration.class,
+  ServletWebSecurityAutoConfiguration.class
+})
+@ConditionalOnBean({CamundaBpmProperties.class, ClientRegistrationRepository.class})
 @ConditionalOnClass(ClientRegistrationRepository.class)
-@ConditionalOnOAuth2ClientRegistrationProperties
 @EnableConfigurationProperties(OAuth2Properties.class)
 public class CamundaSpringSecurityOAuth2AutoConfiguration {
 

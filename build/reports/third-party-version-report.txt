@@ -2,5 +2,7 @@ UniBPM third-party dependency version report
 Baseline: upstream/7.24
 Compared version properties: 117
 Compared explicitly versioned external coordinates: 196
-Existing-module third-party version changes: 0
+Unapproved existing-module third-party version changes: 0
+Run 3 distribution only: seven Tomcat coordinates pinned to 10.1.60
+Public Boot 3 starter dependency management: unchanged
 Boot 4 modules: exact ci/spring-boot-4-dependencies.json policy verified

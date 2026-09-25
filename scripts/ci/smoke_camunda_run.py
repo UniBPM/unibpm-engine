@@ -146,8 +146,8 @@ class PackagedRunTest(unittest.TestCase):
         self.assertEqual(len(names), len(set(names)), "Libraries duplicated across optional modules")
         names += core_names
         expected = {
-            "3": ("3.5.5", "6.2.10", "10.1.44"),
-            "4": ("4.0.8", "7.0.9", "11.0.25"),
+            "3": ("3.5.5", "6.2.10", "10.1.60"),
+            "4": ("4.0.8", "7.0.9", "11.0.26"),
         }[self.boot_major]
         for artifact, version in zip(("spring-boot", "spring-core", "tomcat-embed-core"), expected):
             self.assertIn(f"{artifact}-{version}.jar", names)
@@ -161,7 +161,7 @@ class PackagedRunTest(unittest.TestCase):
             match = re.match(
                 r"(spring-boot(?:-[a-z0-9-]+)?|spring-(?:aop|aspects|beans|context(?:-support)?|"
                 r"core|expression|instrument|jcl|jdbc|jms|messaging|orm|oxm|test|tx|"
-                r"web(?:flux|mvc|socket)?)|tomcat-embed-[a-z]+)-([0-9][^.]*\.[^/]+)\.jar$", name)
+                r"web(?:flux|mvc|socket)?)|tomcat-[a-z-]+)-([0-9][^.]*\.[^/]+)\.jar$", name)
             if match:
                 artifact, version = match.groups()
                 index = 0 if artifact.startswith("spring-boot") else 2 if artifact.startswith("tomcat-") else 1

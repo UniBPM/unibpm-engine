@@ -9,7 +9,7 @@ Use Java 17 or later and import the matching Boot BOM before the UniBPM BOM:
 
 ```xml
 <properties>
-  <unibpm.tomcat.version>11.0.25</unibpm.tomcat.version>
+  <unibpm.tomcat.version>11.0.26</unibpm.tomcat.version>
 </properties>
 <dependencyManagement>
   <dependencies>
@@ -68,7 +68,7 @@ Use Java 17 or later and import the matching Boot BOM before the UniBPM BOM:
 
 The explicit Tomcat entries are required with the imported Boot 4.0.8 BOM:
 it still manages 11.0.24, affected by the
-[Tomcat advisories fixed in 11.0.25](https://tomcat.apache.org/security-11.html#Fixed_in_Apache_Tomcat_11.0.25).
+[Tomcat advisories fixed in 11.0.26](https://tomcat.apache.org/security-11.html#Fixed_in_Apache_Tomcat_11.0.26).
 The starter's own dependency management cannot override the consuming
 application's BOM. Setting `tomcat.version` alone works when inheriting
 `spring-boot-starter-parent`, but does not override an imported Boot BOM.

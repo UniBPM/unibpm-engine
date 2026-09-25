@@ -421,7 +421,7 @@ Webjar resolved: YES
 Jakarta Webapp classes classifier resolved: YES
 Jakarta REST resolved: YES
 Boot 3 / Spring 6 and Boot 4 / Spring 7 verified separately: YES
-Tomcat versions: Boot 3 = 10.1.44; Boot 4 = 11.0.25
+Tomcat versions: Boot 3 = 10.1.44; Boot 4 = 11.0.26
 Engine, Spin JSON, rollback, REQUIRES_NEW, jobs, REST, health and Webapp login: SUCCESS
 Core starter without web, JPA, Actuator or Spin: SUCCESS
 Spin JSON resolved: YES

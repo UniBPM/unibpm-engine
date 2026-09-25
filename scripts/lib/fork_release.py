@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import copy
 import hashlib
 import json
 import re
@@ -80,6 +81,13 @@ BOOT4_POMS = {
         "core", "security", "assembly", "distro", "modules", "modules/rest",
         "modules/webapps", "modules/oauth2", "modules/example",
     )},
+}
+
+RUN3_TOMCAT_COORDINATES = {
+    *(('org.apache.tomcat', artifact) for artifact in (
+        'tomcat-annotations-api', 'tomcat-jdbc', 'tomcat-jsp-api')),
+    *(('org.apache.tomcat.embed', 'tomcat-embed-' + artifact) for artifact in (
+        'core', 'el', 'jasper', 'websocket')),
 }
 
 UNSUPPORTED_PATTERN = re.compile(
@@ -292,8 +300,39 @@ def version_report() -> None:
     print(f"Wrote {output.relative_to(ROOT)}")
 
 
+def without_run3_tomcat_override(root: ET.Element) -> ET.Element:
+    """Remove only the exact, reviewed distribution-local Tomcat declarations."""
+    root = copy.deepcopy(root)
+    properties = root.find("m:properties", NS)
+    versions = root.findall("m:properties/m:version.tomcat-run3", NS)
+    if len(versions) != 1 or (versions[0].text or "").strip() != "10.1.60":
+        raise ValueError("Run 3 distribution Tomcat version must be exactly 10.1.60")
+    dependencies = root.find("m:dependencyManagement/m:dependencies", NS)
+    selected = [] if dependencies is None else [dep for dep in dependencies
+        if child_text(dep, "groupId") in {"org.apache.tomcat", "org.apache.tomcat.embed"}]
+    coordinates = [(child_text(dep, "groupId"), child_text(dep, "artifactId")) for dep in selected]
+    if len(coordinates) != len(RUN3_TOMCAT_COORDINATES) or set(coordinates) != RUN3_TOMCAT_COORDINATES:
+        raise ValueError("Run 3 distribution must manage exactly the seven approved Tomcat coordinates")
+    for dep, (group, artifact) in zip(selected, coordinates):
+        if dep.attrib or any(child.attrib or list(child) for child in dep) or [
+                (local_name(child.tag), (child.text or "").strip()) for child in dep] != [
+                ("groupId", group), ("artifactId", artifact), ("version", "${version.tomcat-run3}")]:
+            raise ValueError(f"unapproved Run 3 Tomcat override: {group}:{artifact}")
+        dependencies.remove(dep)
+    properties.remove(versions[0])
+    return root
+
+
 def third_party_snapshot(ref: str | None, exclude_paths: set[str] | None = None) -> tuple[dict[str, set[str]], dict[str, set[str]]]:
     roots = pom_roots(ref)
+    if ref is None:
+        # Keep every other dependency/property, including children and public
+        # starters, subject to the unchanged upstream comparison.
+        roots = dict(roots)
+        try:
+            roots["distro/run/pom.xml"] = without_run3_tomcat_override(roots["distro/run/pom.xml"])
+        except ValueError as error:
+            fail(str(error))
     internal = internal_coordinates(pom_roots(BASE_REF))
     properties: dict[str, set[str]] = defaultdict(set)
     coordinates: dict[str, set[str]] = defaultdict(set)
@@ -353,7 +392,7 @@ def third_party_snapshot(ref: str | None, exclude_paths: set[str] | None = None)
 
 def verify_consumer_tomcat(tree: str, boot_major: str) -> None:
     """Check selected versions, including optional Tomcat modules when present."""
-    expected = {"3": "10.1.44", "4": "11.0.25"}[boot_major]
+    expected = {"3": "10.1.44", "4": "11.0.26"}[boot_major]
     resolved = set()
     for line in tree.splitlines():
         if "omitted for" in line:
@@ -376,7 +415,8 @@ def verify_third_party(write_report: bool = True) -> None:
     if after_props.pop("version.spring-boot4", set()) != {"4.0.8"}:
         errors.append("the isolated Spring Boot 4 version must be exactly 4.0.8")
     # Only these new modules may use the reviewed Boot 4 dependency declarations.
-    # The old modules still undergo the original upstream dependency comparison.
+    # Only the validated Run 3 distribution Tomcat pins are removed above;
+    # every other old-module declaration undergoes the upstream comparison.
     policy = json.loads((ROOT / "ci/spring-boot-4-dependencies.json").read_text(encoding="utf-8"))
     if set(policy) != BOOT4_POMS:
         errors.append("Boot 4 dependency policy must cover exactly the approved new modules")
@@ -405,11 +445,13 @@ def verify_third_party(write_report: bool = True) -> None:
             f"Baseline: {BASE_REF}\n"
             f"Compared version properties: {len(before_props)}\n"
             f"Compared explicitly versioned external coordinates: {len(before_coords)}\n"
-            "Existing-module third-party version changes: 0\n"
+            "Unapproved existing-module third-party version changes: 0\n"
+            "Run 3 distribution only: seven Tomcat coordinates pinned to 10.1.60\n"
+            "Public Boot 3 starter dependency management: unchanged\n"
             "Boot 4 modules: exact ci/spring-boot-4-dependencies.json policy verified\n",
             encoding="utf-8",
         )
-    print("PASS: existing third-party versions unchanged; isolated Boot 4 declarations match the approved policy")
+    print("PASS: third-party versions preserved outside approved Run 3 Tomcat and isolated Boot 4 policies")
 
 
 def boot4_dependency_declarations(root: ET.Element, internal: set[tuple[str, str]]) -> dict:
