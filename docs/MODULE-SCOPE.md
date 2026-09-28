@@ -16,7 +16,7 @@ The authoritative ordered list is the 30 `runtime` entries in `ci/maven-publicat
 
 ## Supporting POMs
 
-Fourteen parent/BOM POMs are published solely to make the runtime artifacts and supported BOM resolvable: `camunda-root`, `camunda-parent`, `camunda-database-settings`, `camunda-model-apis`, `camunda-commons-root`, `camunda-engine-dmn-root`, `camunda-engine-plugins`, `camunda-engine-rest-root`, `camunda-spin-root`, `camunda-bpm-spring-boot-starter-root`, `camunda-webapp-root`, `camunda-bom-root`, `camunda-bom`, and `camunda-bpm-spring-boot-4-starter-root`.
+Sixteen parent/BOM POMs are published solely to make the runtime artifacts and supported BOM resolvable: `camunda-root`, `camunda-parent`, `camunda-database-settings`, `camunda-model-apis`, `camunda-commons-root`, `camunda-engine-dmn-root`, `camunda-engine-plugins`, `camunda-engine-rest-root`, `camunda-spin-root`, `camunda-bpm-spring-boot-starter-root`, `camunda-webapp-root`, `camunda-bom-root`, `camunda-bom`, `camunda-bpm-spring-boot-4-starter-root`, `camunda-bom-spring-boot-4`, and `camunda-spring-boot-4-parent`.
 
 ## Standalone Camunda BPM Run
 
@@ -36,4 +36,4 @@ No module or source directory is removed for the first fork release. `scripts/co
 
 ## Verification roots
 
-The supported build starts from the eleven selectors in `ci/maven-verify-roots.txt` and runs `clean verify` with Java 17, the Maven 3.8.8 Wrapper, tests enabled, and the `Europe/Berlin` timezone. Maven may expand the reactor through `-am`; publication remains independently allowlisted.
+The supported build starts from the thirteen selectors in `ci/maven-verify-roots.txt` and runs `clean verify` with Java 17, the Maven 3.8.8 Wrapper, tests enabled, and the `Europe/Berlin` timezone. Maven may expand the reactor through `-am`; publication remains independently allowlisted.

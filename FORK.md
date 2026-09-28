@@ -1,12 +1,12 @@
 # UniBPM Camunda Platform 7 fork
 
-This repository is the UniBPM-maintained fork of Camunda Platform 7. The fork is based on the immutable Camunda `7.24.0` tag at commit `2d8b7ed86ba912991613a99eea25ce7c486604d9` and is versioned `7.24.0-unibpm.2`.
+This repository is the UniBPM-maintained fork of Camunda Platform 7. The fork is based on the immutable Camunda `7.24.0` tag at commit `2d8b7ed86ba912991613a99eea25ce7c486604d9`.
 
 The UniBPM fork preserves Camunda Platform 7.24.0
 compatibility for the Maven artifacts, APIs, REST contracts, Webapps,
 serialization formats and database schema used by the UniBPM runtime.
 
-The fork retains the complete imported source tree and Git history. Support and publication are narrower than source retention: only the 29 runtime artifacts and 14 supporting POMs in [`ci/maven-publication-allowlist.txt`](ci/maven-publication-allowlist.txt), 43 coordinates total, may be published to the Maven registry. App-server distributions and other excluded modules remain available as source donors but are neither supported nor publishable by this release.
+The fork retains the complete imported source tree and Git history. Support and publication are narrower than source retention: only the 30 runtime artifacts and 16 supporting POMs in [`ci/maven-publication-allowlist.txt`](ci/maven-publication-allowlist.txt), 46 coordinates total, may be published to the Maven registry. App-server distributions and other excluded modules remain available as source donors but are neither supported nor publishable by this release.
 
 The UniBPM runtime is a custom Spring Boot application built in the consumer repository. It embeds the process engine, Spring Boot integration, Jakarta REST, Jakarta Webapps, Cockpit, Admin, combined Tasklist resources, and Spin JSON serialization. The supported publication surface includes both the Jakarta Webapp classes JAR and the Webjar required by the upstream Spring Boot Webapp starter. Camunda Run is not the production runtime.
 
@@ -37,9 +37,9 @@ not evidence.
 The Connect HTTP and SOAP WireMock tests use WireMock 1.58 dynamic HTTP ports instead of the upstream fixed port `51234`. Test request URLs read the port selected by the running `WireMockRule`. This test-only isolation avoids collisions with other processes or concurrent test runs and does not change Connect production behavior or the publication surface.
 
 The future protected-`development` publication job requires GitLab server-side
-Maven duplicate rejection for the complete 43-coordinate publication surface.
+Maven duplicate rejection for the complete 46-coordinate publication surface.
 For the shared `reunico` group, the required setting is **Allow duplicates ON**
-with the exception `7\.24\.0-unibpm\.[0-9]+`; GitLab then rejects duplicates
+with the exception `7\.24\.0-unibpm\.[0-9]+|7\.25\.[0-9]+`; GitLab then rejects duplicates
 for the UniBPM release family while preserving duplicate behavior for unrelated
 Maven projects. The caller requires `SAFE_TARGETED_IMMUTABLE` through GitLab
 GraphQL immediately before upload and fails closed for unsafe, partial,

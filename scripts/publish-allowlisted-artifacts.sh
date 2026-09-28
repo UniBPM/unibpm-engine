@@ -6,7 +6,7 @@ set +x
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$repo_root"
 
-fork_version="7.24.0-unibpm.2"
+fork_version="7.25.0"
 release_branch="${CI_COMMIT_BRANCH:-}"
 release_tag="${CI_COMMIT_TAG:-}"
 protected_ref="${CI_COMMIT_REF_PROTECTED:-false}"
@@ -159,7 +159,7 @@ publish_row() {
   "${maven[@]}" "${deploy_args[@]}"
 }
 
-# Exact dependency order: parents first, runtime foundations before consumers, supported BOM last.
+# Exact dependency order: parents first, runtime foundations before consumers, shared BOM, platform BOM and application parent last.
 publication_order=(
   'org.camunda.bpm:camunda-root:pom:-'
   'org.camunda.bpm:camunda-parent:pom:-'
@@ -205,10 +205,12 @@ publication_order=(
   'org.camunda.bpm.springboot:camunda-bpm-spring-boot-starter-4-webapp:jar:-'
   'org.camunda.bpm.extension:camunda-platform-7-keycloak-spring-7:jar:-'
   'org.camunda.bpm:camunda-bom:pom:-'
+  'org.camunda.bpm:camunda-bom-spring-boot-4:pom:-'
+  'org.camunda.bpm:camunda-spring-boot-4-parent:pom:-'
 )
 
-if [[ "${#publication_order[@]}" -ne 44 ]]; then
-  echo "ERROR: publication order must contain exactly 44 entries" >&2
+if [[ "${#publication_order[@]}" -ne 46 ]]; then
+  echo "ERROR: publication order must contain exactly 46 entries" >&2
   exit 1
 fi
 
@@ -262,7 +264,7 @@ elif [[ "$(head -n 1 "$progress_report")" != "$progress_header" ]]; then
   echo "ERROR: existing publication progress report has an unexpected format" >&2
   exit 1
 fi
-progress "RUN_STARTED" "-" "LOCAL_VALIDATED" "44 coordinates built, checksummed, and consumer-tested"
+progress "RUN_STARTED" "-" "LOCAL_VALIDATED" "46 coordinates built, checksummed, and consumer-tested"
 
 # Preflight every primary file and POM before uploading any coordinate.
 states=()
@@ -321,7 +323,7 @@ case "$policy_result" in
     ;;
 esac
 printf '%s\n' "$policy_result"
-progress "POLICY_VERIFIED" "-" "$policy_mode" "GitLab server rejects duplicates for all 44 release packages"
+progress "POLICY_VERIFIED" "-" "$policy_mode" "GitLab server rejects duplicates for all 46 release packages"
 
 # Create credentials only after every local and server-side release gate has
 # passed. The file references GitLab's ephemeral CI_JOB_TOKEN environment
@@ -377,8 +379,8 @@ python3 scripts/ci/write_maven_publication_receipt.py \
   --git-ref "$release_branch" \
   --pipeline-id "$ci_pipeline_id" \
   --pipeline-url "$ci_pipeline_url" \
-  --coordinate-count 44 \
+  --coordinate-count 46 \
   --json-output build/reports/maven-publication-receipt.json \
   --text-output build/reports/maven-publication-receipt.txt
-progress "RUN_COMPLETED" "-" "SUCCESS" "all 44 coordinates are remotely identical and receipt is written"
-echo "Published or safely resumed and verified exactly 44 allowlisted Maven coordinates for $fork_version"
+progress "RUN_COMPLETED" "-" "SUCCESS" "all 46 coordinates are remotely identical and receipt is written"
+echo "Published or safely resumed and verified exactly 46 allowlisted Maven coordinates for $fork_version"

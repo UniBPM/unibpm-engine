@@ -4,7 +4,7 @@
     <groupId>org.camunda.bpm</groupId>
     <artifactId>camunda-database-settings</artifactId>
     <relativePath>../database</relativePath>
-    <version>7.24.0-unibpm.2</version>
+    <version>7.25.0</version>
   </parent>
   <groupId>org.camunda.bpm.springboot.project</groupId>
   <artifactId>camunda-bpm-spring-boot-4-starter-root</artifactId>
@@ -14,51 +14,13 @@
   <description>Separate Spring Boot 4 integration; Boot 3 starters remain available.</description>
   <properties>
     <maven.compiler.release>17</maven.compiler.release>
-    <version.tomcat-boot4>11.0.26</version.tomcat-boot4>
   </properties>
   <dependencyManagement>
     <dependencies>
-      <!-- Keep all Boot-managed Tomcat modules aligned until Boot's BOM includes
-           the fixes in 11.0.26. Importing applications need the same overrides. -->
       <dependency>
-        <groupId>org.apache.tomcat</groupId>
-        <artifactId>tomcat-annotations-api</artifactId>
-        <version>${version.tomcat-boot4}</version>
-      </dependency>
-      <dependency>
-        <groupId>org.apache.tomcat</groupId>
-        <artifactId>tomcat-jdbc</artifactId>
-        <version>${version.tomcat-boot4}</version>
-      </dependency>
-      <dependency>
-        <groupId>org.apache.tomcat</groupId>
-        <artifactId>tomcat-jsp-api</artifactId>
-        <version>${version.tomcat-boot4}</version>
-      </dependency>
-      <dependency>
-        <groupId>org.apache.tomcat.embed</groupId>
-        <artifactId>tomcat-embed-core</artifactId>
-        <version>${version.tomcat-boot4}</version>
-      </dependency>
-      <dependency>
-        <groupId>org.apache.tomcat.embed</groupId>
-        <artifactId>tomcat-embed-el</artifactId>
-        <version>${version.tomcat-boot4}</version>
-      </dependency>
-      <dependency>
-        <groupId>org.apache.tomcat.embed</groupId>
-        <artifactId>tomcat-embed-jasper</artifactId>
-        <version>${version.tomcat-boot4}</version>
-      </dependency>
-      <dependency>
-        <groupId>org.apache.tomcat.embed</groupId>
-        <artifactId>tomcat-embed-websocket</artifactId>
-        <version>${version.tomcat-boot4}</version>
-      </dependency>
-      <dependency>
-        <groupId>org.springframework.boot</groupId>
-        <artifactId>spring-boot-dependencies</artifactId>
-        <version>${version.spring-boot4}</version>
+        <groupId>org.camunda.bpm</groupId>
+        <artifactId>camunda-bom-spring-boot-4</artifactId>
+        <version>${project.version}</version>
         <type>pom</type>
         <scope>import</scope>
       </dependency>

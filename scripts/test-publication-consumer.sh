@@ -7,7 +7,7 @@ cd "$repo_root"
 ./scripts/verify-build-toolchain.sh
 ./scripts/verify-publication-manifest.sh
 
-fork_version="7.24.0-unibpm.2"
+fork_version="7.25.0"
 allowlist="ci/maven-publication-allowlist.txt"
 audit_root="$(mktemp -d "${TMPDIR:-/tmp}/unibpm-publication-consumer.XXXXXX")"
 staging_repo="$audit_root/repository"
@@ -72,8 +72,8 @@ for directory in repository.rglob(version):
     if directory.is_dir():
         parts = directory.relative_to(repository).parts
         actual.add((".".join(parts[:-2]), parts[-2]))
-if len(rows) != 44 or len(expected) != 44:
-    raise SystemExit(f"expected 44 unique allowlist coordinates, got rows={len(rows)} unique={len(expected)}")
+if len(rows) != 46 or len(expected) != 46:
+    raise SystemExit(f"expected 46 unique allowlist coordinates, got rows={len(rows)} unique={len(expected)}")
 if actual != expected:
     raise SystemExit(f"staging coordinate mismatch: missing={sorted(expected-actual)} extra={sorted(actual-expected)}")
 if any(path.suffix == ".war" for path in repository.rglob("*.war")):
@@ -82,7 +82,7 @@ webjar = repository / "org/camunda/bpm/webapp/camunda-webapp-webjar" / version /
 classes = repository / "org/camunda/bpm/webapp/camunda-webapp-jakarta" / version / f"camunda-webapp-jakarta-{version}-classes.jar"
 if not webjar.is_file() or not classes.is_file():
     raise SystemExit("required Webjar or Jakarta classes classifier is missing from staging")
-print("PASS: local staging contains exactly 44 allowlisted coordinates and no WAR")
+print("PASS: local staging contains exactly 46 allowlisted coordinates and no WAR")
 PY
 
 for boot_major in 3 4; do
@@ -94,43 +94,42 @@ consumer_pom="$consumer_dir/pom.xml"
 python3 - "$consumer_pom" "$repository_url" "$fork_version" "$boot_major" <<'PY'
 from pathlib import Path
 import sys
-import xml.etree.ElementTree as ET
 
 path, repository_url, version = Path(sys.argv[1]), sys.argv[2], sys.argv[3]
 boot_major = sys.argv[4]
 boot_version = "4.0.8" if boot_major == "4" else "3.5.5"
 starter_suffix = "-4" if boot_major == "4" else ""
-tomcat_management = ""
 keycloak_dependency = ""
 if boot_major == "4":
+    # The public platform BOM is the only dependency-management input.
+    management = f"""      <dependency>
+        <groupId>org.camunda.bpm</groupId>
+        <artifactId>camunda-bom-spring-boot-4</artifactId>
+        <version>{version}</version>
+        <type>pom</type><scope>import</scope>
+      </dependency>
+"""
     keycloak_dependency = """    <dependency>
       <groupId>org.camunda.bpm.extension</groupId>
       <artifactId>camunda-platform-7-keycloak-spring-7</artifactId>
     </dependency>
+    <dependency>
+      <groupId>org.apache.httpcomponents.core5</groupId>
+      <artifactId>httpcore5-h2</artifactId>
+    </dependency>
 """
-    ns = {"m": "http://maven.apache.org/POM/4.0.0"}
-    starter = ET.parse("spring-boot-4-starter/pom.xml").getroot()
-    tomcat_version = starter.findtext("m:properties/m:version.tomcat-boot4", namespaces=ns)
-    for dependency in starter.findall("m:dependencyManagement/m:dependencies/m:dependency", ns):
-        group = dependency.findtext("m:groupId", namespaces=ns)
-        if group not in {"org.apache.tomcat", "org.apache.tomcat.embed"}:
-            continue
-        artifact = dependency.findtext("m:artifactId", namespaces=ns)
-        tomcat_management += f'''      <dependency>
-        <groupId>{group}</groupId>
-        <artifactId>{artifact}</artifactId>
-        <version>{tomcat_version}</version>
+else:
+    management = f"""      <dependency>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-dependencies</artifactId>
+        <version>{boot_version}</version>
+        <type>pom</type><scope>import</scope>
       </dependency>
-'''
-    keycloak = ET.parse("extensions/keycloak-spring-7/pom.xml").getroot()
-    for dependency in keycloak.findall("m:dependencyManagement/m:dependencies/m:dependency", ns):
-        group = dependency.findtext("m:groupId", namespaces=ns)
-        artifact = dependency.findtext("m:artifactId", namespaces=ns)
-        dependency_version = dependency.findtext("m:version", namespaces=ns)
-        tomcat_management += f"""      <dependency>
-        <groupId>{group}</groupId>
-        <artifactId>{artifact}</artifactId>
-        <version>{dependency_version}</version>
+      <dependency>
+        <groupId>org.camunda.bpm</groupId>
+        <artifactId>camunda-bom</artifactId>
+        <version>{version}</version>
+        <type>pom</type><scope>import</scope>
       </dependency>
 """
 path.write_text(f'''<?xml version="1.0" encoding="UTF-8"?>
@@ -161,22 +160,7 @@ path.write_text(f'''<?xml version="1.0" encoding="UTF-8"?>
   </repositories>
   <dependencyManagement>
     <dependencies>
-{tomcat_management}\
-      <dependency>
-        <groupId>org.springframework.boot</groupId>
-        <artifactId>spring-boot-dependencies</artifactId>
-        <version>{boot_version}</version>
-        <type>pom</type>
-        <scope>import</scope>
-      </dependency>
-      <dependency>
-        <groupId>org.camunda.bpm</groupId>
-        <artifactId>camunda-bom</artifactId>
-        <version>{version}</version>
-        <type>pom</type>
-        <scope>import</scope>
-      </dependency>
-    </dependencies>
+{management}    </dependencies>
   </dependencyManagement>
   <dependencies>
 {keycloak_dependency}    <dependency>
@@ -387,6 +371,66 @@ for raw in tree.splitlines():
 print("PASS: fresh consumer resolved the required fork surface at one fork version with no excluded module")
 PY
 
+if [[ "$boot_major" == "4" ]]; then
+  # Maven inherits Boot's dependency management before it imports a child BOM.
+  # Prove that the old parent is rejected and the public replacement is safe.
+  parent_consumer="$audit_root/parent-consumer-4"
+  unsafe_consumer="$audit_root/unsafe-parent-consumer-4"
+  python3 - "$consumer_pom" "$parent_consumer" "$unsafe_consumer" "$fork_version" <<'PYPARENT'
+from pathlib import Path
+import copy
+import sys
+import xml.etree.ElementTree as ET
+
+ns = "http://maven.apache.org/POM/4.0.0"
+ET.register_namespace("", ns)
+q = lambda name: "{" + ns + "}" + name
+base = ET.parse(sys.argv[1]).getroot()
+for directory, group, artifact, version, keep_import in (
+    (sys.argv[2], "org.camunda.bpm", "camunda-spring-boot-4-parent", sys.argv[4], False),
+    (sys.argv[3], "org.springframework.boot", "spring-boot-starter-parent", "4.0.8", True),
+):
+    root = copy.deepcopy(base)
+    parent = ET.Element(q("parent"))
+    for key, value in (("groupId", group), ("artifactId", artifact), ("version", version), ("relativePath", "")):
+        ET.SubElement(parent, q(key)).text = value
+    root.insert(1, parent)
+    if not keep_import:
+        root.remove(root.find(q("dependencyManagement")))
+    Path(directory).mkdir(parents=True, exist_ok=True)
+    ET.indent(root, space="  ")
+    ET.ElementTree(root).write(Path(directory) / "pom.xml", encoding="utf-8", xml_declaration=True)
+PYPARENT
+  for variant in "$unsafe_consumer" "$parent_consumer"; do
+    ./mvnw -B -ntp --settings "$consumer_settings" -f "$variant/pom.xml" \
+      -Dmaven.repo.local="$fresh_m2" dependency:tree -Dverbose \
+      -DoutputFile="$variant/dependency-tree.txt"
+  done
+  python3 - "$unsafe_consumer/dependency-tree.txt" "$parent_consumer/dependency-tree.txt" <<'PYCHECKPARENT'
+from pathlib import Path
+import sys
+sys.path.insert(0, str(Path("scripts/lib").resolve()))
+from fork_release import verify_consumer_tomcat, verify_keycloak_http_components
+
+unsafe, supported = [Path(p).read_text() for p in sys.argv[1:]]
+try:
+    verify_keycloak_http_components(unsafe)
+except ValueError:
+    pass
+else:
+    raise SystemExit("negative control did not detect Boot parent overriding the platform BOM")
+verify_keycloak_http_components(supported)
+verify_consumer_tomcat(supported, "4")
+print("PASS: public application parent preserves HTTP and Tomcat pins; unsafe Boot parent detected")
+PYCHECKPARENT
+  cp -R "$consumer_dir/src" "$parent_consumer/src"
+  ./mvnw -B -ntp --settings "$consumer_settings" -f "$parent_consumer/pom.xml" \
+    -Dmaven.repo.local="$fresh_m2" test
+  mkdir -p build/reports/publication-consumer-4-parent
+  cp "$parent_consumer"/target/surefire-reports/TEST-*.xml build/reports/publication-consumer-4-parent/
+  cp "$parent_consumer/dependency-tree.txt" build/reports/publication-consumer-4-parent/
+fi
+
 # Resolve the minimal starter separately so optional web/JPA/Actuator/Spin APIs
 # cannot hide missing-class or JDBC autoconfiguration failures.
 core_consumer_dir="$audit_root/core-consumer-$boot_major"
@@ -438,8 +482,8 @@ fi
 cat > build/reports/publication-consumer-smoke.txt <<'EOF'
 UniBPM publication consumer smoke test
 Result: SUCCESS
-Fork version: 7.24.0-unibpm.2
-Staged publication coordinates: 44
+Fork version: 7.25.0
+Staged publication coordinates: 46
 Fresh Maven dependency cache: YES
 dependency:tree: SUCCESS
 dependency:go-offline: SUCCESS
@@ -451,7 +495,9 @@ Boot 3 / Spring 6 and Boot 4 / Spring 7 verified separately: YES
 Tomcat versions: Boot 3 = 10.1.44; Boot 4 = 11.0.26
 Engine, Spin JSON, rollback, REQUIRES_NEW, jobs, REST, health and Webapp login: SUCCESS
 Core starter without web, JPA, Actuator or Spin: SUCCESS
-Keycloak Spring 7 JAR: 12 HTTP/startup tests, including token and admin group: SUCCESS
+Keycloak Spring 7 JAR: HTTP/startup tests, URI retry, form encoding and property binding: SUCCESS
+Boot 4 dependency management: public platform BOM only; no injected overrides
+Boot 4 parent inheritance: public application parent tested; original Boot parent downgrade rejected
 Spin JSON resolved: YES
 Excluded fork modules resolved: NO
 Fork-owned 7.24.0 runtime artifacts resolved: NO

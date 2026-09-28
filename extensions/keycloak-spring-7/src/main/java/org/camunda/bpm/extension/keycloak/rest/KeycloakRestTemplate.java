@@ -2,9 +2,11 @@
 
 package org.camunda.bpm.extension.keycloak.rest;
 
+import java.net.URI;
 import org.camunda.bpm.extension.keycloak.KeycloakContextProvider;
 import org.camunda.bpm.extension.keycloak.util.KeycloakPluginLogger;
 import org.springframework.http.HttpEntity;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.client.HttpClientErrorException;
@@ -51,14 +53,29 @@ public class KeycloakRestTemplate extends org.springframework.web.client.RestTem
     } catch (HttpClientErrorException.Unauthorized u) {
       // retry once in case of HTTP 401
       KeycloakPluginLogger.INSTANCE.requestFailedUnauthorized(url);
-      keycloakContextProvider.invalidateToken();
-      return super.exchange(
-          url,
-          method,
-          keycloakContextProvider.createApiRequestEntity(),
-          responseType,
-          uriVariables);
+      return super.exchange(url, method, refreshRequest(requestEntity), responseType, uriVariables);
     }
+  }
+
+  @Override
+  public <T> ResponseEntity<T> exchange(
+      URI url, HttpMethod method, HttpEntity<?> requestEntity, Class<T> responseType)
+      throws RestClientException {
+    try {
+      return super.exchange(url, method, requestEntity, responseType);
+    } catch (HttpClientErrorException.Unauthorized unauthorized) {
+      KeycloakPluginLogger.INSTANCE.requestFailedUnauthorized(url.toString());
+      return super.exchange(url, method, refreshRequest(requestEntity), responseType);
+    }
+  }
+
+  private HttpEntity<?> refreshRequest(HttpEntity<?> original) {
+    keycloakContextProvider.invalidateToken();
+    HttpHeaders fresh = keycloakContextProvider.createApiRequestEntity().getHeaders();
+    HttpHeaders headers = new HttpHeaders();
+    headers.putAll(original == null ? fresh : original.getHeaders());
+    headers.set(HttpHeaders.AUTHORIZATION, fresh.getFirst(HttpHeaders.AUTHORIZATION));
+    return new HttpEntity<>(original == null ? null : original.getBody(), headers);
   }
 
   /**

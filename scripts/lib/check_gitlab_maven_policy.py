@@ -19,7 +19,7 @@ from enum import Enum
 GITLAB_URL_ENV = "GITLAB_URL"
 GITLAB_NAMESPACE_ENV = "GITLAB_NAMESPACE"
 GITLAB_TOKEN_ENV = "GITLAB_API_TOKEN"
-EXPECTED_PACKAGE_COUNT = 44
+EXPECTED_PACKAGE_COUNT = 46
 MIN_TARGETED_GITLAB_VERSION = (17, 9)
 MAX_EXCEPTION_REGEX_LENGTH = 255
 MAX_RESPONSE_BYTES = 1024 * 1024
@@ -91,6 +91,8 @@ def graphql_url(gitlab_url: str) -> str:
 def release_family_prefix(target_version: str) -> str:
     match = re.fullmatch(r"(.+-unibpm\.)[0-9]+", target_version)
     if not match:
+        match = re.fullmatch(r"(7\.25\.)[0-9]+", target_version)
+    if not match:
         raise unknown("target Maven version does not identify a safe UniBPM release family")
     return match.group(1)
 
@@ -146,7 +148,7 @@ def supported_regex(pattern: str) -> re.Pattern[str]:
     reduced = pattern.replace(r"\.", "").replace(r"\-", "").replace(r"\/", "")
     reduced = reduced.replace("[0-9]", "")
     if "\\" in reduced or any(
-        character not in "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789._/:+*^$-"
+        character not in "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789._/:+*^$-|"
         for character in reduced
     ):
         raise unknown(
@@ -156,7 +158,7 @@ def supported_regex(pattern: str) -> re.Pattern[str]:
 
 
 def matches(compiled: re.Pattern[str], value: str) -> bool:
-    """Model GitLab's full-value match for the supported, non-alternating subset."""
+    """Model GitLab's full-value match for the supported RE2-safe subset."""
     return compiled.fullmatch(value) is not None
 
 
@@ -215,8 +217,8 @@ def evaluate_global_immutable(
 
     literal = literal_value(pattern)
     if literal is not None:
-        prefix = release_family_prefix(target_version)
-        if re.fullmatch(re.escape(prefix) + r"[0-9]+", literal):
+        prefixes = {release_family_prefix(target_version), "7.24.0-unibpm."}
+        if any(re.fullmatch(re.escape(prefix) + r"[0-9]+", literal) for prefix in prefixes):
             return PolicyEvaluation(
                 PolicyState.UNSAFE,
                 "the exception re-allows a member of the UniBPM release family",
@@ -252,7 +254,13 @@ def evaluate_targeted_immutable(
         return PolicyEvaluation(exc.state, str(exc).split(": ", 1)[-1])
 
     body = pattern.removeprefix("^").removesuffix("$")
-    if body == release_family_regex(target_version):
+    family = release_family_regex(target_version)
+    # Keep already-published 7.24 fork versions immutable while releasing 7.25.
+    legacy = r"7\.24\.0-unibpm\.[0-9]+"
+    accepted = {family}
+    if target_version.startswith("7.25."):
+        accepted = {legacy + "|" + family, family + "|" + legacy}
+    if body in accepted:
         return PolicyEvaluation(
             PolicyState.SAFE_TARGETED_IMMUTABLE,
             "the exception blocks every version in the UniBPM release family",

@@ -4,8 +4,11 @@ import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
 import java.io.IOException;
 import java.net.InetSocketAddress;
+import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.camunda.bpm.extension.keycloak.plugin.KeycloakIdentityProviderPlugin;
@@ -25,6 +28,7 @@ public final class KeycloakHttpStub implements AutoCloseable {
   volatile boolean missingGroup;
   volatile boolean malformedToken;
   volatile boolean refreshToken;
+  volatile String refreshTokenValue = "refresh-token";
   volatile boolean rejectRefresh;
   volatile int expiresIn = 300;
   private final HttpServer server;
@@ -72,7 +76,7 @@ public final class KeycloakHttpStub implements AutoCloseable {
                   + sequence
                   + "\",\"token_type\":\"Bearer\",\"expires_in\":"
                   + expiresIn
-                  + (refreshToken ? ",\"refresh_token\":\"refresh-token\"" : "")
+                  + (refreshToken ? ",\"refresh_token\":\"" + refreshTokenValue + "\"" : "")
                   + "}";
       if (rejectRefresh && body.contains("grant_type=refresh_token")) {
         status = 400;
@@ -111,5 +115,18 @@ public final class KeycloakHttpStub implements AutoCloseable {
   }
 
   record Request(
-      String method, String path, String authorization, String contentType, String body) {}
+      String method, String path, String authorization, String contentType, String body) {
+    Map<String, String> form() {
+      Map<String, String> values = new LinkedHashMap<>();
+      for (String pair : body.split("&")) {
+        String[] parts = pair.split("=", 2);
+        String key = URLDecoder.decode(parts[0], StandardCharsets.UTF_8);
+        String value = URLDecoder.decode(parts.length == 2 ? parts[1] : "", StandardCharsets.UTF_8);
+        if (values.put(key, value) != null) {
+          throw new AssertionError("Duplicate form parameter: " + key);
+        }
+      }
+      return values;
+    }
+  }
 }

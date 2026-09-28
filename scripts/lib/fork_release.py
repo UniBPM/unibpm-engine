@@ -17,7 +17,7 @@ from pathlib import Path
 
 BASE_REF = "upstream/7.24"
 BASE_VERSION = "7.24.0"
-FORK_VERSION = "7.24.0-unibpm.2"
+FORK_VERSION = "7.25.0"
 NS = {"m": "http://maven.apache.org/POM/4.0.0"}
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -69,9 +69,13 @@ SUPPORTING_ARTIFACTS = [
     ("org.camunda.bpm", "camunda-bom-root", "pom", ""),
     ("org.camunda.bpm", "camunda-bom", "pom", ""),
     ("org.camunda.bpm.springboot.project", "camunda-bpm-spring-boot-4-starter-root", "pom", ""),
+    ("org.camunda.bpm", "camunda-bom-spring-boot-4", "pom", ""),
+    ("org.camunda.bpm", "camunda-spring-boot-4-parent", "pom", ""),
 ]
 
 BOOT4_POMS = {
+    "bom/camunda-bom-spring-boot-4/pom.xml",
+    "bom/camunda-spring-boot-4-parent/pom.xml",
     "extensions/keycloak-spring-7/pom.xml",
     "engine-spring/core-7/pom.xml",
     "spring-boot-4-starter/pom.xml",
@@ -474,7 +478,7 @@ def verify_third_party(write_report: bool = True) -> None:
 
 
 def boot4_dependency_declarations(root: ET.Element, internal: set[tuple[str, str]]) -> dict:
-    return {
+    result = {
         "properties": {local_name(e.tag): (e.text or "").strip() for e in root.findall("m:properties/*", NS)},
         "externalDeclarations": [
             list(record) for record in dependency_records(root)
@@ -482,6 +486,10 @@ def boot4_dependency_declarations(root: ET.Element, internal: set[tuple[str, str
             and record[0] not in {"${project.groupId}"}
         ],
     }
+    parent = root.find("m:parent", NS)
+    if parent is not None and (child_text(parent, "groupId"), child_text(parent, "artifactId")) not in internal:
+        result["externalParent"] = [child_text(parent, name) for name in ("groupId", "artifactId", "version")]
+    return result
 
 
 def direct_dependency_management(root: ET.Element) -> list[tuple[str, str, str, str, str]]:
@@ -839,6 +847,8 @@ def verify_manifest() -> None:
 def verify_supported_static() -> None:
     expected_roots = [
         ":camunda-bom",
+        ":camunda-bom-spring-boot-4",
+        ":camunda-spring-boot-4-parent",
         ":camunda-bpm-spring-boot-starter-rest",
         ":camunda-bpm-spring-boot-starter-webapp",
         ":camunda-engine-plugin-spin",

@@ -8,8 +8,6 @@ import static org.camunda.bpm.extension.keycloak.json.JsonUtil.parseAsJsonArray;
 import static org.camunda.bpm.extension.keycloak.json.JsonUtil.parseAsJsonObjectAndGetMemberAsString;
 
 import com.google.gson.JsonObject;
-import java.io.UnsupportedEncodingException;
-import java.net.URLEncoder;
 import java.util.List;
 import org.camunda.bpm.engine.BadUserRequestException;
 import org.camunda.bpm.engine.identity.Group;
@@ -33,6 +31,8 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.util.LinkedMultiValueMap;
+import org.springframework.util.MultiValueMap;
 import org.springframework.util.StringUtils;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClientException;
@@ -237,18 +237,13 @@ public class KeycloakIdentityProviderSession implements ReadOnlyIdentityProvider
           ContentType.APPLICATION_FORM_URLENCODED
               + ";charset="
               + keycloakConfiguration.getCharset());
-      HttpEntity<String> request =
-          new HttpEntity<>(
-              "client_id="
-                  + keycloakConfiguration.getClientId()
-                  + "&client_secret="
-                  + keycloakConfiguration.getClientSecret()
-                  + "&username="
-                  + userName
-                  + "&password="
-                  + URLEncoder.encode(password, keycloakConfiguration.getCharset())
-                  + "&grant_type=password",
-              headers);
+      MultiValueMap<String, String> form = new LinkedMultiValueMap<>();
+      form.add("client_id", keycloakConfiguration.getClientId());
+      form.add("client_secret", keycloakConfiguration.getClientSecret());
+      form.add("username", userName);
+      form.add("password", password);
+      form.add("grant_type", "password");
+      HttpEntity<MultiValueMap<String, String>> request = new HttpEntity<>(form, headers);
       restTemplate.postForEntity(
           keycloakConfiguration.getKeycloakIssuerUrl() + "/protocol/openid-connect/token",
           request,
@@ -260,7 +255,7 @@ public class KeycloakIdentityProviderSession implements ReadOnlyIdentityProvider
       }
       throw new IdentityProviderException(
           "Unable to authenticate user at " + keycloakConfiguration.getKeycloakIssuerUrl(), hcee);
-    } catch (RestClientException | UnsupportedEncodingException rce) {
+    } catch (RestClientException rce) {
       throw new IdentityProviderException(
           "Unable to authenticate user at " + keycloakConfiguration.getKeycloakIssuerUrl(), rce);
     }

@@ -5,6 +5,8 @@ import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.UUID;
 import org.camunda.bpm.engine.ProcessEngine;
 import org.camunda.bpm.engine.impl.cfg.ProcessEngineConfigurationImpl;
@@ -16,7 +18,12 @@ import org.springframework.boot.SpringApplication;
 import org.springframework.boot.SpringBootConfiguration;
 import org.springframework.boot.WebApplicationType;
 import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
+import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.context.ConfigurableApplicationContext;
+import org.springframework.context.annotation.ComponentScan;
+import org.springframework.context.annotation.FilterType;
+import org.springframework.context.annotation.Import;
+import org.springframework.stereotype.Component;
 
 /** Starts an actual Boot 4 engine; tokens and identity queries go over HTTP. */
 public class KeycloakRuntimeSmokeTest {
@@ -27,6 +34,50 @@ public class KeycloakRuntimeSmokeTest {
         "org.camunda.bpm.spring.boot.starter.webapp.CamundaBpmWebappAutoConfiguration"
       })
   static class Application {}
+
+  @SpringBootConfiguration
+  @Import(Application.class)
+  @ComponentScan(
+      useDefaultFilters = false,
+      basePackageClasses = BoundPlugin.class,
+      includeFilters =
+          @ComponentScan.Filter(type = FilterType.ASSIGNABLE_TYPE, classes = BoundPlugin.class))
+  static class BindingApplication {}
+
+  /** Consumer-style plugin with configuration bound before engine creation. */
+  @Component
+  @ConfigurationProperties(prefix = "plugin.identity.keycloak")
+  public static class BoundPlugin extends KeycloakIdentityProviderPlugin {}
+
+  @Test
+  public void componentBindsKeycloakPropertiesBeforeEngineStartup() throws Exception {
+    try (KeycloakHttpStub stub = new KeycloakHttpStub();
+        ConfigurableApplicationContext context =
+            start(
+                new SpringApplication(BindingApplication.class),
+                "--plugin.identity.keycloak.keycloak-issuer-url="
+                    + stub.baseUrl()
+                    + "/realms/smoke",
+                "--plugin.identity.keycloak.keycloak-admin-url="
+                    + stub.baseUrl()
+                    + "/admin/realms/smoke",
+                "--plugin.identity.keycloak.client-id=bound-client",
+                "--plugin.identity.keycloak.client-secret=bound-secret",
+                "--plugin.identity.keycloak.administrator-group-name=camunda-admin",
+                "--plugin.identity.keycloak.use-group-path-as-camunda-group-id=true",
+                "--plugin.identity.keycloak.max-http-connections=7")) {
+      BoundPlugin plugin = context.getBean(BoundPlugin.class);
+      assertEquals("bound-client", plugin.getClientId());
+      assertEquals(7, plugin.getMaxHttpConnections());
+      ProcessEngineConfigurationImpl config =
+          (ProcessEngineConfigurationImpl)
+              context.getBean(ProcessEngine.class).getProcessEngineConfiguration();
+      assertTrue(config.getAdminGroups().contains("camunda-admin"));
+      assertEquals("bound-client", stub.requests.get(0).form().get("client_id"));
+      assertEquals("bound-secret", stub.requests.get(0).form().get("client_secret"));
+      assertEquals(1, stub.tokenRequests.get());
+    }
+  }
 
   @Test
   public void startupObtainsTokenResolvesAdminAndQueriesIdentities() throws Exception {
@@ -112,20 +163,29 @@ public class KeycloakRuntimeSmokeTest {
 
   private ConfigurableApplicationContext start(KeycloakIdentityProviderPlugin plugin) {
     SpringApplication application = new SpringApplication(Application.class);
-    application.setWebApplicationType(WebApplicationType.NONE);
     application.addInitializers(
         context ->
             context.getBeanFactory().registerSingleton("keycloakIdentityProviderPlugin", plugin));
-    return application.run(
-        "--spring.main.banner-mode=off",
-        "--spring.datasource.url=jdbc:h2:mem:" + UUID.randomUUID(),
-        "--spring.datasource.username=sa",
-        "--spring.datasource.password=",
-        "--camunda.bpm.process-engine-name=keycloakVerification",
-        "--camunda.bpm.database.schema-update=true",
-        "--camunda.bpm.authorization.enabled=true",
-        "--camunda.bpm.job-execution.enabled=false",
-        "--camunda.bpm.metrics.enabled=false",
-        "--camunda.bpm.generic-properties.properties.enforce-history-time-to-live=false");
+    return start(application);
+  }
+
+  private ConfigurableApplicationContext start(
+      SpringApplication application, String... properties) {
+    application.setWebApplicationType(WebApplicationType.NONE);
+    var arguments =
+        new ArrayList<>(
+            Arrays.asList(
+                "--spring.main.banner-mode=off",
+                "--spring.datasource.url=jdbc:h2:mem:" + UUID.randomUUID(),
+                "--spring.datasource.username=sa",
+                "--spring.datasource.password=",
+                "--camunda.bpm.process-engine-name=keycloakVerification",
+                "--camunda.bpm.database.schema-update=true",
+                "--camunda.bpm.authorization.enabled=true",
+                "--camunda.bpm.job-execution.enabled=false",
+                "--camunda.bpm.metrics.enabled=false",
+                "--camunda.bpm.generic-properties.properties.enforce-history-time-to-live=false"));
+    arguments.addAll(Arrays.asList(properties));
+    return application.run(arguments.toArray(String[]::new));
   }
 }

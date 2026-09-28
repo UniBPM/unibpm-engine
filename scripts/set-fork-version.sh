@@ -5,7 +5,7 @@ repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$repo_root"
 
 base_version="7.24.0"
-fork_version="7.24.0-unibpm.2"
+fork_version="7.25.0"
 
 ./scripts/verify-build-toolchain.sh
 

@@ -5,7 +5,7 @@
   <parent>
     <groupId>org.camunda.bpm</groupId>
     <artifactId>camunda-root</artifactId>
-    <version>7.24.0-unibpm.2</version>
+    <version>7.25.0</version>
     <relativePath>../</relativePath>
   </parent>
 
@@ -20,6 +20,8 @@
   <modules>
     <module>camunda-only-bom</module>
     <module>camunda-bom</module>
+    <module>camunda-bom-spring-boot-4</module>
+    <module>camunda-spring-boot-4-parent</module>
   </modules>
 
 </project>

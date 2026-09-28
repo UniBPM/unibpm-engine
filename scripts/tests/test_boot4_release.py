@@ -52,7 +52,7 @@ class Boot4ReleaseTest(unittest.TestCase):
 
     def test_unapproved_boot4_bom_is_rejected(self):
         roots = copy.deepcopy(self.roots)
-        path = "spring-boot-4-starter/pom.xml"
+        path = "bom/camunda-bom-spring-boot-4/pom.xml"
         for dep in roots[path].findall("m:dependencyManagement/m:dependencies/m:dependency", release.NS):
             if dep.findtext("m:artifactId", namespaces=release.NS) == "spring-boot-dependencies":
                 dep.find("m:version", release.NS).text = "4.1.1"
@@ -67,7 +67,7 @@ class Boot4ReleaseTest(unittest.TestCase):
         for mutation in ("remove", "downgrade"):
             with self.subTest(mutation=mutation):
                 roots = copy.deepcopy(self.roots)
-                path = "spring-boot-4-starter/pom.xml"
+                path = "bom/camunda-bom-spring-boot-4/pom.xml"
                 deps = roots[path].find("m:dependencyManagement/m:dependencies", release.NS)
                 dep = next(d for d in deps if d.findtext("m:artifactId", namespaces=release.NS) == "tomcat-jdbc")
                 if mutation == "remove":
@@ -105,6 +105,49 @@ class Boot4ReleaseTest(unittest.TestCase):
                     direct.append(dep)
                 with self.assertRaisesRegex(ValueError, "Run 3"):
                     release.without_run3_tomcat_override(root)
+
+    def test_public_platform_bom_http_pins_cannot_be_removed_or_downgraded(self):
+        for artifact, previous in (("httpclient5", "5.5.2"), ("httpcore5", "5.3.6"),
+                                   ("httpcore5-h2", "5.3.6")):
+            for mutation in ("remove", "downgrade"):
+                with self.subTest(artifact=artifact, mutation=mutation):
+                    roots = copy.deepcopy(self.roots)
+                    deps = roots["bom/camunda-bom-spring-boot-4/pom.xml"].find(
+                        "m:dependencyManagement/m:dependencies", release.NS)
+                    dep = next(d for d in deps if d.findtext("m:artifactId", namespaces=release.NS) == artifact)
+                    if mutation == "remove":
+                        deps.remove(dep)
+                    else:
+                        dep.find("m:version", release.NS).text = previous
+                    errors = io.StringIO()
+                    with mock.patch.object(release, "third_party_snapshot", side_effect=[({}, {}), ({"version.spring-boot4": {"4.0.8"}}, {})]), \
+                            mock.patch.object(release, "pom_roots", return_value=roots), \
+                            contextlib.redirect_stderr(errors), self.assertRaises(SystemExit):
+                        release.verify_third_party(write_report=False)
+                    self.assertIn("unapproved Boot 4 dependency declarations", errors.getvalue())
+
+    def test_public_platform_bom_cannot_be_omitted_from_publication(self):
+        rows = [r for r in release.read_allowlist() if r["artifact_id"] != "camunda-bom-spring-boot-4"]
+        errors = io.StringIO()
+        with contextlib.redirect_stderr(errors), self.assertRaises(SystemExit):
+            release.validate_allowlist(rows)
+        self.assertIn("camunda-bom-spring-boot-4", errors.getvalue())
+
+    def test_application_parent_rejects_inherited_dependency_downgrades(self):
+        for xpath, value in (("m:parent/m:version", "4.0.7"),
+                             ("m:properties/m:tomcat.version", "11.0.24"),
+                             ("m:properties/m:httpclient5.version", "5.5.2"),
+                             ("m:properties/m:httpcore5.version", "5.3.6")):
+            with self.subTest(xpath=xpath):
+                roots = copy.deepcopy(self.roots)
+                path = "bom/camunda-spring-boot-4-parent/pom.xml"
+                roots[path].find(xpath, release.NS).text = value
+                errors = io.StringIO()
+                with mock.patch.object(release, "third_party_snapshot", side_effect=[({}, {}), ({"version.spring-boot4": {"4.0.8"}}, {})]), \
+                        mock.patch.object(release, "pom_roots", return_value=roots), \
+                        contextlib.redirect_stderr(errors), self.assertRaises(SystemExit):
+                    release.verify_third_party(write_report=False)
+                self.assertIn("unapproved Boot 4 dependency declarations", errors.getvalue())
 
     def test_run3_exception_does_not_hide_changes_outside_approved_entries(self):
         baseline = release.pom_roots(release.BASE_REF)

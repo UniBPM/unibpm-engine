@@ -1,8 +1,8 @@
 # GitLab CI and protected release runbook
 
 This runbook applies to the `reunico/unibpm-engine` fork release prepared by
-task 8037. The pipeline verifies the accepted 30-runtime-artifact, 14-supporting-
-POM, 44-coordinate Maven surface and the separate Boot 3 and Boot 4 Run distributions.
+task 8037. The pipeline verifies the accepted 30-runtime-artifact, 15-supporting-
+POM, 46-coordinate Maven surface and the separate Boot 3 and Boot 4 Run distributions.
 Run does not broaden the public Maven surface; retained modules outside these
 explicit boundaries remain unsupported.
 
@@ -47,11 +47,11 @@ job, including dependency scanning, and the real immutable-package-policy gate
 succeed. The publisher repeats all three ref checks before any network write.
 It is never started automatically on a `development` commit.
 
-An exact tag matching `^7\.24\.0-unibpm\.[0-9]+$` creates a pipeline that waits
+An exact tag matching `^(7\.24\.0-unibpm\.[0-9]+|7\.25\.[0-9]+)$` creates a pipeline that waits
 at `pipeline:start`, then runs the same read-only
 verification set. Tag pipelines contain neither Maven policy nor Maven
 publication jobs and therefore cannot overwrite the artifacts published before
-consumer migration. The final `7.24.0-unibpm.2` tag is created later, after dev
+consumer migration. The final release tag is created later, after dev
 and stage verification, on the exact commit recorded by the publication
 receipt.
 
@@ -110,7 +110,7 @@ every digest before restoring it.
 `fork:fresh-consumer` then uses temporary staging, bootstrap, and consumer Maven
 repositories created by `scripts/test-publication-consumer.sh`. Its cache is
 disabled, so the shared runner cache cannot provide any fork artifact. The
-temporary consumer verifies all 44 publication coordinates, the complete
+temporary consumer verifies all 46 publication coordinates, the complete
 30-coordinate runtime inventory across separate Boot 3 and Boot 4 applications, the Webjar-to-Jakarta-classes path, and the absence
 of excluded fork modules or upstream fork versions.
 
@@ -133,7 +133,7 @@ service is not such a claim.
 
 `fork:sbom` generates CycloneDX 1.6 JSON with the CycloneDX Maven plugin from
 the separately resolved Boot 3 and Boot 4 consumer graphs. Their merged SBOM is a release inventory, not one application classpath. It validates that all 30 supported fork
-runtime coordinates are present at `7.24.0-unibpm.2`, the Jakarta Webapp entry
+runtime coordinates are present at the version selected by the manifest, the Jakarta Webapp entry
 is the `classes` classifier, and no extra or forbidden fork module appears.
 The SBOM and its SHA-256 are retained as job artifacts and are not uploaded.
 The same job requires every component to have license metadata and requires the
@@ -196,13 +196,13 @@ packages**. For the shared `reunico` group, keep **Allow duplicates** **ON** and
 set **Exceptions** exactly to:
 
 ```text
-7\.24\.0-unibpm\.[0-9]+
+7\.24\.0-unibpm\.[0-9]+|7\.25\.[0-9]+
 ```
 
 In GitLab's current Maven contract, the exception is full-value matched
 independently against the slash-separated package repository path and the
 package version. When duplicates are ON, a match prohibits duplicates. The
-recommended expression therefore makes every UniBPM `7.24.0-unibpm.<integer>`
+recommended expression therefore makes every UniBPM `7.24.0-unibpm.<integer>` and `7.25.<integer>`
 package immutable without changing duplicate behavior for unrelated names and
 versions. This targeted mode requires GitLab 17.9 or newer; the checker reads
 the instance version from the same GraphQL response and fails closed for an
@@ -223,7 +223,7 @@ approved maintainers, and confirm its pipeline reports
 manual action before the first Maven publication; repository files cannot prove
 or change the live setting.
 
-Protect `7.24.0-unibpm.*`, or the stricter equivalent supported by the installed
+Protect both `7.24.0-unibpm.*` and `7.25.*`, or the stricter equivalents supported by the installed
 GitLab version, and limit tag creation to release maintainers. Verify that an
 exact release tag pipeline points at the commit from the retained publication
 receipt. The tag pipeline is read-only for Maven packages.
@@ -272,7 +272,7 @@ checksum, and the Docker scope decision. A manually executed publication job
 also retains normalized publication checksums, the append-only progress report,
 and JSON/text publication receipts. The receipt records the exact fork version,
 source commit/ref, pipeline, repository URL, publication-manifest SHA-256,
-44-coordinate count, and publication time. It contains no credentials and must
+46-coordinate count, and publication time. It contains no credentials and must
 be preserved for the later GitLab Release. Credentials, settings files, private
 keys, and environment dumps are never archived.
 
@@ -284,10 +284,10 @@ passes for the latest MR commit and review succeeds; protect
 read-only `GITLAB_API_TOKEN`; and require the protected `development` pipeline,
 including `fork:dependency-scan`, to pass.
 
-1. Manually publish the 44 Maven artifacts from the protected `development`
+1. Manually publish the 46 Maven artifacts from the protected `development`
    commit.
 2. Preserve the publication receipt and its exact source SHA.
-3. Switch the separate UniBPM consumer BOM/version to `7.24.0-unibpm.2`.
+3. Switch the separate UniBPM consumer BOM/version to the published version.
 4. Verify the consumer dependency tree.
 5. Build the consumer.
 6. Verify PostgreSQL 16 and Camunda schema invariance.
@@ -295,7 +295,7 @@ including `fork:dependency-scan`, to pass.
 8. Update the existing Compose/Helm deployment definitions.
 9. Deploy and smoke-test dev.
 10. Deploy and smoke-test stage.
-11. Create final tag `7.24.0-unibpm.2` on the exact published fork commit.
+11. Create the final release tag on the exact published fork commit.
 12. Prepare the GitLab Release and attach/preserve the release evidence.
 
 Steps 3-12 are not performed by this change. In particular, consumer migration,
@@ -321,7 +321,7 @@ JUnit, server logs, library inventory and archive checksum are retained for
 GitLab artifact size limit sufficient for the publication bundle plus all four Run
 archives (ZIP and TAR.GZ for each Boot line).
 
-The Maven publication SBOM remains scoped to its 44 coordinates; it must not be
+The Maven publication SBOM remains scoped to its 46 coordinates; it must not be
 presented as a complete Run distribution SBOM. Run adds LDAP, Connect, XML,
 scripting and optional OAuth2 libraries. Archive verification inventories the
 packaged JARs; project release acceptance must scan the selected Run deployment,

@@ -34,9 +34,9 @@ def runtime_paths() -> list[PurePosixPath]:
     ]
     rows = list(csv.DictReader(lines, delimiter="|"))
     runtime = [row for row in rows if row["kind"] == "runtime"]
-    if len(rows) != 44 or len(runtime) != 30:
+    if len(rows) != 46 or len(runtime) != 30:
         raise SystemExit(
-            f"publication allowlist must contain 44 rows and 30 runtime rows; "
+            f"publication allowlist must contain 46 rows and 30 runtime rows; "
             f"found {len(rows)} and {len(runtime)}"
         )
     paths: list[PurePosixPath] = []

@@ -16,6 +16,8 @@ import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.util.LinkedMultiValueMap;
+import org.springframework.util.MultiValueMap;
 import org.springframework.web.client.RestClientException;
 
 /**
@@ -55,14 +57,11 @@ public class KeycloakContextProvider {
     headers.add(
         HttpHeaders.CONTENT_TYPE,
         ContentType.APPLICATION_FORM_URLENCODED + ";charset=" + keycloakConfiguration.getCharset());
-    HttpEntity<String> request =
-        new HttpEntity<String>(
-            "client_id="
-                + keycloakConfiguration.getClientId()
-                + "&client_secret="
-                + keycloakConfiguration.getClientSecret()
-                + "&grant_type=client_credentials",
-            headers);
+    MultiValueMap<String, String> form = new LinkedMultiValueMap<>();
+    form.add("client_id", keycloakConfiguration.getClientId());
+    form.add("client_secret", keycloakConfiguration.getClientSecret());
+    form.add("grant_type", "client_credentials");
+    HttpEntity<MultiValueMap<String, String>> request = new HttpEntity<>(form, headers);
 
     try {
       ResponseEntity<String> response =
@@ -109,16 +108,12 @@ public class KeycloakContextProvider {
     headers.add(
         HttpHeaders.CONTENT_TYPE,
         ContentType.APPLICATION_FORM_URLENCODED + ";charset=" + keycloakConfiguration.getCharset());
-    HttpEntity<String> request =
-        new HttpEntity<String>(
-            "client_id="
-                + keycloakConfiguration.getClientId()
-                + "&client_secret="
-                + keycloakConfiguration.getClientSecret()
-                + "&refresh_token="
-                + context.getRefreshToken()
-                + "&grant_type=refresh_token",
-            headers);
+    MultiValueMap<String, String> form = new LinkedMultiValueMap<>();
+    form.add("client_id", keycloakConfiguration.getClientId());
+    form.add("client_secret", keycloakConfiguration.getClientSecret());
+    form.add("refresh_token", context.getRefreshToken());
+    form.add("grant_type", "refresh_token");
+    HttpEntity<MultiValueMap<String, String>> request = new HttpEntity<>(form, headers);
 
     try {
       ResponseEntity<String> response =

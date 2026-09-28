@@ -1,5 +1,5 @@
 UniBPM supported BOM scope report
-Coordinate: org.camunda.bpm:camunda-bom:7.24.0-unibpm.2
+Coordinate: org.camunda.bpm:camunda-bom:7.25.0
 Approved runtime entries: 30
 Unsupported entries: 0
 Enterprise entries: 0

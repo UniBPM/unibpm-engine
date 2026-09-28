@@ -206,58 +206,9 @@
   },
   "spring-boot-4-starter/pom.xml": {
     "properties": {
-      "maven.compiler.release": "17",
-      "version.tomcat-boot4": "11.0.26"
+      "maven.compiler.release": "17"
     },
     "externalDeclarations": [
-      [
-        "org.apache.tomcat",
-        "tomcat-annotations-api",
-        "${version.tomcat-boot4}",
-        "dependency"
-      ],
-      [
-        "org.apache.tomcat",
-        "tomcat-jdbc",
-        "${version.tomcat-boot4}",
-        "dependency"
-      ],
-      [
-        "org.apache.tomcat",
-        "tomcat-jsp-api",
-        "${version.tomcat-boot4}",
-        "dependency"
-      ],
-      [
-        "org.apache.tomcat.embed",
-        "tomcat-embed-core",
-        "${version.tomcat-boot4}",
-        "dependency"
-      ],
-      [
-        "org.apache.tomcat.embed",
-        "tomcat-embed-el",
-        "${version.tomcat-boot4}",
-        "dependency"
-      ],
-      [
-        "org.apache.tomcat.embed",
-        "tomcat-embed-jasper",
-        "${version.tomcat-boot4}",
-        "dependency"
-      ],
-      [
-        "org.apache.tomcat.embed",
-        "tomcat-embed-websocket",
-        "${version.tomcat-boot4}",
-        "dependency"
-      ],
-      [
-        "org.springframework.boot",
-        "spring-boot-dependencies",
-        "${version.spring-boot4}",
-        "dependency"
-      ],
       [
         "jakarta.platform",
         "jakarta.jakartaee-bom",
@@ -1030,24 +981,6 @@
     "properties": {},
     "externalDeclarations": [
       [
-        "org.apache.httpcomponents.client5",
-        "httpclient5",
-        "5.6.3",
-        "dependency"
-      ],
-      [
-        "org.apache.httpcomponents.core5",
-        "httpcore5",
-        "5.4.3",
-        "dependency"
-      ],
-      [
-        "org.apache.httpcomponents.core5",
-        "httpcore5-h2",
-        "5.4.3",
-        "dependency"
-      ],
-      [
         "org.springframework",
         "spring-web",
         "",
@@ -1095,6 +1028,92 @@
         "3.14.1",
         "plugin"
       ]
+    ]
+  },
+  "bom/camunda-bom-spring-boot-4/pom.xml": {
+    "properties": {
+      "version.tomcat-boot4": "11.0.26"
+    },
+    "externalDeclarations": [
+      [
+        "org.apache.httpcomponents.client5",
+        "httpclient5",
+        "5.6.3",
+        "dependency"
+      ],
+      [
+        "org.apache.httpcomponents.core5",
+        "httpcore5",
+        "5.4.3",
+        "dependency"
+      ],
+      [
+        "org.apache.httpcomponents.core5",
+        "httpcore5-h2",
+        "5.4.3",
+        "dependency"
+      ],
+      [
+        "org.apache.tomcat",
+        "tomcat-annotations-api",
+        "${version.tomcat-boot4}",
+        "dependency"
+      ],
+      [
+        "org.apache.tomcat",
+        "tomcat-jdbc",
+        "${version.tomcat-boot4}",
+        "dependency"
+      ],
+      [
+        "org.apache.tomcat",
+        "tomcat-jsp-api",
+        "${version.tomcat-boot4}",
+        "dependency"
+      ],
+      [
+        "org.apache.tomcat.embed",
+        "tomcat-embed-core",
+        "${version.tomcat-boot4}",
+        "dependency"
+      ],
+      [
+        "org.apache.tomcat.embed",
+        "tomcat-embed-el",
+        "${version.tomcat-boot4}",
+        "dependency"
+      ],
+      [
+        "org.apache.tomcat.embed",
+        "tomcat-embed-jasper",
+        "${version.tomcat-boot4}",
+        "dependency"
+      ],
+      [
+        "org.apache.tomcat.embed",
+        "tomcat-embed-websocket",
+        "${version.tomcat-boot4}",
+        "dependency"
+      ],
+      [
+        "org.springframework.boot",
+        "spring-boot-dependencies",
+        "4.0.8",
+        "dependency"
+      ]
+    ]
+  },
+  "bom/camunda-spring-boot-4-parent/pom.xml": {
+    "properties": {
+      "tomcat.version": "11.0.26",
+      "httpclient5.version": "5.6.3",
+      "httpcore5.version": "5.4.3"
+    },
+    "externalDeclarations": [],
+    "externalParent": [
+      "org.springframework.boot",
+      "spring-boot-starter-parent",
+      "4.0.8"
     ]
   }
 }

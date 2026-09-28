@@ -1,6 +1,7 @@
 # Fork versioning
 
-The current source version is `7.24.0-unibpm.2`; the first release was `7.24.0-unibpm.1`. It is derived from the immutable Camunda Platform `7.24.0` tag without rewriting the tag, imported history, or `upstream/7.24`.
+The source version is defined in the root POM. The scripts keep reactor versions
+and internal references aligned without rewriting upstream tags or history.
 
 Run `scripts/set-fork-version.sh` from a clean baseline checkout. The script uses the Maven Versions Plugin with `processAllModules=true`, disables backup POMs, then runs structural verification and writes `build/reports/version-change-report.txt`. It is idempotent at the target version.
 
@@ -14,5 +15,3 @@ The controlled change covers reactor project versions, internal parents, and exp
   [its architecture decision](ADR-SPRING-BOOT-4.md).
 
 `scripts/verify-fork-version.sh` rejects missing modules, partial reactor version changes, unknown old internal references, and Versions Plugin backup files. `scripts/verify-third-party-versions.sh` compares version properties and explicitly versioned external dependency/plugin coordinates with `upstream/7.24`.
-
-Future fork releases must keep the `7.24.0-unibpm.N` lineage unless a separate architecture decision approves a new upstream baseline or compatibility policy.

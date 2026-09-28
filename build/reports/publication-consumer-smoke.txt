@@ -1,7 +1,7 @@
 UniBPM publication consumer smoke test
 Result: SUCCESS
-Fork version: 7.24.0-unibpm.2
-Staged publication coordinates: 44
+Fork version: 7.25.0
+Staged publication coordinates: 46
 Fresh Maven dependency cache: YES
 dependency:tree: SUCCESS
 dependency:go-offline: SUCCESS
@@ -13,7 +13,9 @@ Boot 3 / Spring 6 and Boot 4 / Spring 7 verified separately: YES
 Tomcat versions: Boot 3 = 10.1.44; Boot 4 = 11.0.26
 Engine, Spin JSON, rollback, REQUIRES_NEW, jobs, REST, health and Webapp login: SUCCESS
 Core starter without web, JPA, Actuator or Spin: SUCCESS
-Keycloak Spring 7 JAR: 12 HTTP/startup tests, including token and admin group: SUCCESS
+Keycloak Spring 7 JAR: HTTP/startup tests, URI retry, form encoding and property binding: SUCCESS
+Boot 4 dependency management: public platform BOM only; no injected overrides
+Boot 4 parent inheritance: public application parent tested; original Boot parent downgrade rejected
 Spin JSON resolved: YES
 Excluded fork modules resolved: NO
 Fork-owned 7.24.0 runtime artifacts resolved: NO

@@ -17,7 +17,7 @@ configuration, and manual Owner/Maintainer actions are documented in
 - `CI_COMMIT_SHA` is a complete SHA and exactly matches the checked-out commit.
 - Java major 17 and the upstream Maven 3.8.8 Wrapper are active; the scripts do not select a workstation-specific JDK.
 - The supported `clean verify` reactor, all compatibility/static guards, the
-  report-only dependency scan, the 44-coordinate manifest, and the isolated
+  report-only dependency scan, the 46-coordinate manifest, and the isolated
   fresh-cache consumer test pass before the first remote request or upload.
 - Every primary artifact and its publication POM exists locally and has a recorded SHA-256. The allowlist contains no WAR.
 - GitLab predefined `CI_API_V4_URL`, `CI_PROJECT_ID`, `CI_PROJECT_PATH`, and the per-job `CI_JOB_TOKEN` identify and authenticate the same-project Maven endpoint. Project ID must be `14` and path must be `reunico/unibpm-engine`.
@@ -44,10 +44,10 @@ For the shared `reunico` group, the recommended configuration is:
 
 ```text
 Maven Allow duplicates = ON
-Exceptions = 7\.24\.0-unibpm\.[0-9]+
+Exceptions = 7\.24\.0-unibpm\.[0-9]+|7\.25\.[0-9]+
 ```
 
-With duplicates enabled, a matching exception prohibits duplicates. Every one of the 44 UniBPM publication coordinates has a version in that family, so the version match makes every release package immutable. Package names and versions outside that family do not match, so unrelated Maven projects retain their existing duplicate and SNAPSHOT behavior.
+With duplicates enabled, a matching exception prohibits duplicates. Every one of the 46 UniBPM publication coordinates has a version in that family, so the version match makes every release package immutable. Package names and versions outside that family do not match, so unrelated Maven projects retain their existing duplicate and SNAPSHOT behavior.
 
 Immediately after remote file preflight and immediately before the first upload
 or safe-resume decision, `check_gitlab_maven_policy.py` queries the supported
@@ -69,7 +69,7 @@ After every local check succeeds, the script performs an authenticated `GET` for
 
 Authentication/authorization failures, redirects, TLS errors, timeouts, network errors, server errors, unexpected statuses, and different content all abort publication. They are never interpreted as absence. The helper uses the platform TLS trust store, refuses redirects so the authentication header is not forwarded, and does not expose the token in process arguments or output.
 
-All 44 coordinates are preflighted before the first upload. A non-POM coordinate is safe only when its primary artifact and POM are both absent or both identical. If only one file is present, the coordinate is partial and requires manual recovery. This client-side observation does not eliminate the race between preflight and upload; mandatory server-side duplicate rejection closes the conflicting-content race. No release coordinate may be overwritten.
+All 46 coordinates are preflighted before the first upload. A non-POM coordinate is safe only when its primary artifact and POM are both absent or both identical. If only one file is present, the coordinate is partial and requires manual recovery. This client-side observation does not eliminate the race between preflight and upload; mandatory server-side duplicate rejection closes the conflicting-content race. No release coordinate may be overwritten.
 
 ## Upload and recovery behavior
 
@@ -78,16 +78,16 @@ The preferred repository capability is atomic `stage → verify complete release
 When atomic promotion is unavailable, the script uses an explicit idempotent recovery protocol:
 
 1. Build and test the complete supported reactor.
-2. Validate effective publication closure and all 44 local inputs.
+2. Validate effective publication closure and all 46 local inputs.
 3. Generate normalized SHA-256 evidence for every primary artifact and POM.
 4. Stage only the allowlist and pass the fresh-cache consumer's `dependency:tree`, `dependency:go-offline`, and `test` phases.
 5. Authenticated-preflight all remote files before the first upload.
 6. Query GitLab namespace package policy and prove targeted duplicate rejection
    for the complete UniBPM release family/publication surface.
-7. Upload in dependency order with the supported BOM last.
+7. Upload in dependency order with the shared BOM, platform BOM and application parent last.
 8. Immediately read back the primary artifact and POM and require exact SHA-256 matches.
 9. Append each transition to `build/reports/publication-progress.tsv`.
-10. After all 44 coordinates are remotely proven identical, write JSON and text
+10. After all 46 coordinates are remotely proven identical, write JSON and text
     publication receipts containing the exact source commit and non-secret
     publication metadata.
 
@@ -96,15 +96,15 @@ On rerun, a fully identical coordinate is skipped and recorded as a safe resume.
 The progress report is append-only and contains UTC time, event, Maven coordinate, state, and a non-sensitive detail. The checksum report uses Maven repository-relative paths, not local workstation paths.
 
 `build/reports/maven-publication-receipt.json` and `.txt` are created only after
-the successful final remote verification. They record `7.24.0-unibpm.2`, the
+the successful final remote verification. They record the published version, the
 exact `development` commit SHA/ref, pipeline ID/URL when available, repository
-URL, publication-manifest SHA-256, the count of 44 coordinates, and UTC
+URL, publication-manifest SHA-256, the count of 46 coordinates, and UTC
 publication time. They contain no token or credential and must be retained for
 the later final tag and GitLab Release.
 
 ## Exact publication surface
 
-The upload script invokes only `deploy:deploy-file`; it never runs reactor `deploy`. It publishes 14 supporting POMs and 30 runtime artifacts in dependency order, for 44 unique Maven coordinates total.
+The upload script invokes only `deploy:deploy-file`; it never runs reactor `deploy`. It publishes 16 supporting POMs and 30 runtime artifacts in dependency order, for 46 unique Maven coordinates total.
 
 Published root POMs are self-contained: any root that formerly imported the non-published `camunda-core-internal-dependencies` POM contains the corresponding upstream 7.24.0 dependency-management catalog. The shared parent carries only the narrower cross-reactor constraints needed by supported modules.
 
@@ -121,7 +121,7 @@ The Webapp steps upload `camunda-webapp-jakarta` as packaging `jar`, classifier 
 4. As a GitLab Owner of the shared `reunico` group, open **Settings → Packages
    and registries → Maven duplicate packages**, leave **Allow duplicates**
    **ON**, and set **Exceptions** exactly to
-   `7\.24\.0-unibpm\.[0-9]+`.
+   `7\.24\.0-unibpm\.[0-9]+|7\.25\.[0-9]+`.
 5. Configure `GITLAB_URL`, the governing `GITLAB_NAMESPACE`, and a
    protected/masked `GITLAB_API_TOKEN` for read-only policy verification.
 6. Confirm predefined project ID `14`, project path
@@ -133,20 +133,9 @@ The Webapp steps upload `camunda-webapp-jakarta` as packaging `jar`, classifier 
    `fork:dependency-scan` and `release:maven-policy`, to pass.
 9. Run `release:maven-publish` manually and retain its manifest, normalized
    checksums, progress report, receipt, and verification evidence.
-10. Confirm exactly 44 allowlisted coordinates in the registry and confirm the
+10. Confirm exactly 46 allowlisted coordinates in the registry and confirm the
     main Jakarta Webapp WAR is absent.
 11. Update the consumer only in a separate reviewed change, then perform the
     dependency/build/PostgreSQL/Jib/Compose/Helm/dev/stage sequence.
-12. Only after dev and stage pass, create final tag `7.24.0-unibpm.2` on the
+12. Only after dev and stage pass, create the final release tag on the
     exact receipt SHA. Its tag pipeline performs no Maven write.
-
-## Approved replacement of `.2` with the Keycloak extension
-
-The Keycloak addition keeps `7.24.0-unibpm.2` at the maintainer's request.
-Before publishing this replacement, remove the previous `.2` Maven packages
-through GitLab administration and refresh that version in consumer caches.
-The publisher still rejects conflicting or partial remote content; it does not
-delete packages or disable immutability. A successful publication receipt must
-describe the new 44-coordinate manifest.
-Existing Git tags and GitLab Releases are not moved by these scripts; the
-replacement release must reference the new receipt's source SHA.

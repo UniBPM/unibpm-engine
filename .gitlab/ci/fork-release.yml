@@ -11,7 +11,7 @@ stages:
 workflow:
   rules:
     - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
-    - if: '$CI_COMMIT_TAG =~ /^7\.24\.0-unibpm\.[0-9]+$/'
+    - if: '$CI_COMMIT_TAG =~ /^(7\.24\.0-unibpm\.[0-9]+|7\.25\.[0-9]+)$/'
     # An open MR gets its own pipeline; suppress only the duplicate push pipeline.
     - if: '$CI_COMMIT_BRANCH && $CI_OPEN_MERGE_REQUESTS && $CI_PIPELINE_SOURCE == "push"'
       when: never
@@ -44,7 +44,7 @@ default:
 .fork-verification:
   rules:
     - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
-    - if: '$CI_COMMIT_TAG =~ /^7\.24\.0-unibpm\.[0-9]+$/'
+    - if: '$CI_COMMIT_TAG =~ /^(7\.24\.0-unibpm\.[0-9]+|7\.25\.[0-9]+)$/'
     - if: '$CI_COMMIT_BRANCH'
     - when: never
 
@@ -171,6 +171,7 @@ fork:fresh-consumer:
       - build/reports/publication-consumer-smoke.txt
       - build/reports/publication-consumer-3/
       - build/reports/publication-consumer-4/
+      - build/reports/publication-consumer-4-parent/
 
 fork:camunda-run:
   extends: .fork-verification

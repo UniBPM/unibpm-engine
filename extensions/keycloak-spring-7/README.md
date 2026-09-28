@@ -43,7 +43,7 @@ commit `ec49655ed70bfd21d75fdf66a2d1e563cd8fcc0b`, каталог `extension/src
 Для последующей автономной работы установить зависимости и BOM в локальный кеш:
 
 ```bash
-./mvnw -B -ntp -pl :camunda-bom,:camunda-platform-7-keycloak-spring-7 -am install
+./mvnw -B -ntp -pl :camunda-bom,:camunda-bom-spring-boot-4,:camunda-platform-7-keycloak-spring-7 -am install
 ```
 
 После этого собирать только плагин:
@@ -56,7 +56,7 @@ commit `ec49655ed70bfd21d75fdf66a2d1e563cd8fcc0b`, каталог `extension/src
 где уже опубликована согласованная версия форка; см. [публикацию Maven](../../docs/MAVEN-PUBLICATION.md).
 Без доступного BOM и зависимостей форка автономная сборка не заработает.
 
-Результат: `extensions/keycloak-spring-7/target/camunda-platform-7-keycloak-spring-7-7.24.0-unibpm.2.jar`.
+Результат: `extensions/keycloak-spring-7/target/camunda-platform-7-keycloak-spring-7-*.jar`.
 Для установки этого JAR в локальный Maven-кеш замените `verify` на `install`.
 
 ## Общая сборка и релиз
@@ -66,11 +66,6 @@ commit `ec49655ed70bfd21d75fdf66a2d1e563cd8fcc0b`, каталог `extension/src
 набором. Новая job не нужна: действующие `fork:maven-verify`, `fork:fresh-consumer`,
 SBOM/security jobs и `release:maven-publish` включают этот артефакт.
 
-Теперь публикуется **44 координаты: 30 runtime + 14 POM**. Версия остаётся
-`7.24.0-unibpm.2`. Это согласованный перевыпуск `.2`: старые пакеты нужно удалить
-до публикации изменённых файлов, а у потребителей обновить кеш этой версии.
-Публикатор не перезаписывает и не удаляет существующие файлы.
-
 ## Подключение к приложению Boot 4
 
 Удалите зависимость `camunda-platform-7-keycloak:7.24.0` и добавьте:
@@ -79,45 +74,51 @@ SBOM/security jobs и `release:maven-publish` включают этот арте
 <dependency>
   <groupId>org.camunda.bpm.extension</groupId>
   <artifactId>camunda-platform-7-keycloak-spring-7</artifactId>
-  <version>7.24.0-unibpm.2</version>
+  <version>7.25.0</version>
 </dependency>
 ```
 
-Если используется обновлённый `camunda-bom:7.24.0-unibpm.2`, тег `version` можно
-опустить. Не оставляйте оба плагина одновременно: Java-пакеты у них одинаковые.
-Существующий bean `KeycloakIdentityProviderPlugin` (в том числе его подкласс) и его настройки
-можно сохранить. Один JAR сам по себе не настраивает сервер Keycloak и SSO.
-
-**Для приложения с BOM Spring Boot 4.0.8 нужны также явные overrides в его
-`dependencyManagement`**. BOM приложения имеет приоритет над транзитивными
-зависимостями плагина и иначе вернёт HttpClient 5.5.2 / HttpCore 5.3.6:
+Для Boot 4 импортируйте публичный BOM платформы:
 
 ```xml
 <dependencyManagement>
   <dependencies>
-    <!-- Добавить рядом с существующими BOM/import и Tomcat overrides. -->
     <dependency>
-      <groupId>org.apache.httpcomponents.client5</groupId>
-      <artifactId>httpclient5</artifactId>
-      <version>5.6.3</version>
-    </dependency>
-    <dependency>
-      <groupId>org.apache.httpcomponents.core5</groupId>
-      <artifactId>httpcore5</artifactId>
-      <version>5.4.3</version>
-    </dependency>
-    <dependency>
-      <groupId>org.apache.httpcomponents.core5</groupId>
-      <artifactId>httpcore5-h2</artifactId>
-      <version>5.4.3</version>
+      <groupId>org.camunda.bpm</groupId>
+      <artifactId>camunda-bom-spring-boot-4</artifactId>
+      <version>7.25.0</version>
+      <type>pom</type>
+      <scope>import</scope>
     </dependency>
   </dependencies>
 </dependencyManagement>
 ```
 
-После обновления Boot до BOM с исправленными версиями эти overrides можно
-пересмотреть. Fresh consumer проверяет фактически разрешённые версии всех трёх
-артефактов; наличие плагина само по себе не считается проверкой безопасности.
+Он включает согласованные версии форка, Boot 4.0.8, Tomcat и HTTP-транспорта.
+Версию зависимости плагина тогда можно опустить. Отдельные HTTP-overrides не нужны.
+
+Если приложение наследуется от `spring-boot-starter-parent`, замените его нашим
+публичным parent, который сохраняет настройки сборки Boot и включает наш BOM:
+
+```xml
+<parent>
+  <groupId>org.camunda.bpm</groupId>
+  <artifactId>camunda-spring-boot-4-parent</artifactId>
+  <version>7.25.0</version>
+  <relativePath/>
+</parent>
+```
+
+Простой импорт BOM поверх исходного Boot parent недостаточен: унаследованный
+`dependencyManagement` имеет приоритет. Для собственного parent импортируйте
+наш BOM на том уровне, где выбирается Spring Boot, перед другими BOM; удалите
+конфликтующее управление версиями. Явные версии приложения всё ещё имеют
+приоритет. Boot 3 продолжает использовать прежний `camunda-bom`.
+
+Не оставляйте оба плагина одновременно: Java-пакеты у них одинаковые.
+Существующий bean `KeycloakIdentityProviderPlugin` и его настройки сохраняются.
+Также проверен вариант `@Component` + `@ConfigurationProperties(prefix="plugin.identity.keycloak")`.
+Один JAR сам по себе не настраивает сервер Keycloak и SSO.
 
 ## Проверки
 
@@ -128,7 +129,7 @@ Authorization header, получение группы администратор
 отсутствующей admin group.
 
 `KeycloakHttpCompatibilityTest` проверяет обновление токена, повтор после 401,
-ограничение повторов и обработку неправильных ответов. Эти же тесты выполняются
+ограничение повторов для String/URI, кодирование полей формы и обработку неправильных ответов. Эти же тесты выполняются
 в fresh consumer **из собранного JAR**, с отдельным пустым Maven-кешем.
 Это проверка HTTP-контракта и совместимости библиотек; перед выкладкой остаётся
 проверить реальный realm и вход через SSO на тестовом UniBPM.
