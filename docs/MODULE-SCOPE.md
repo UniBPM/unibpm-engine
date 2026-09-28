@@ -2,7 +2,7 @@
 
 ## Supported Maven runtime artifacts
 
-The authoritative ordered list is the 29 `runtime` entries in `ci/maven-publication-allowlist.txt`. It covers:
+The authoritative ordered list is the 30 `runtime` entries in `ci/maven-publication-allowlist.txt`. It covers:
 
 - Spring Boot 3 and Boot 4 core, REST, and Webapp starters;
 - Spring Framework 6 and 7 engine integration and the process engine;
@@ -11,7 +11,8 @@ The authoritative ordered list is the 29 `runtime` entries in `ci/maven-publicat
 - Commons logging, utilities, and typed values;
 - Jakarta REST core;
 - Jakarta Webapps through `camunda-webapp-jakarta:jar:classes` and the `camunda-webapp-webjar` required by the upstream Webapp starter; the primary WAR remains build-only;
-- Spin core, Spin JSON/Jackson, and the Spin engine plugin.
+- Spin core, Spin JSON/Jackson, and the Spin engine plugin;
+- the Spring 7 Keycloak identity provider (explicit opt-in; not bundled in Run).
 
 ## Supporting POMs
 
@@ -35,4 +36,4 @@ No module or source directory is removed for the first fork release. `scripts/co
 
 ## Verification roots
 
-The supported build starts from the ten selectors in `ci/maven-verify-roots.txt` and runs `clean verify` with Java 17, the Maven 3.8.8 Wrapper, tests enabled, and the `Europe/Berlin` timezone. Maven may expand the reactor through `-am`; publication remains independently allowlisted.
+The supported build starts from the eleven selectors in `ci/maven-verify-roots.txt` and runs `clean verify` with Java 17, the Maven 3.8.8 Wrapper, tests enabled, and the `Europe/Berlin` timezone. Maven may expand the reactor through `-am`; publication remains independently allowlisted.

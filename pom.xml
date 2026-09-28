@@ -95,6 +95,7 @@
         <module>examples</module>
 
         <module>engine-plugins</module>
+        <module>extensions/keycloak-spring-7</module>
 
         <module>distro/license-book</module>
         <module>distro/jboss</module>

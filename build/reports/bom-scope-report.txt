@@ -1,6 +1,6 @@
 UniBPM supported BOM scope report
 Coordinate: org.camunda.bpm:camunda-bom:7.24.0-unibpm.2
-Approved runtime entries: 29
+Approved runtime entries: 30
 Unsupported entries: 0
 Enterprise entries: 0
 All fork versions: ${project.version}
@@ -36,3 +36,4 @@ Managed coordinates:
 - org.camunda.bpm.springboot:camunda-bpm-spring-boot-starter-4-rest:jar:-
 - org.camunda.bpm.springboot:camunda-bpm-spring-boot-starter-4-webapp-core:jar:-
 - org.camunda.bpm.springboot:camunda-bpm-spring-boot-starter-4-webapp:jar:-
+- org.camunda.bpm.extension:camunda-platform-7-keycloak-spring-7:jar:-

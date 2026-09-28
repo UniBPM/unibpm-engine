@@ -1,8 +1,8 @@
 UniBPM Maven publication manifest
 Version: 7.24.0-unibpm.2
-Runtime artifacts: 29
+Runtime artifacts: 30
 Supporting POM artifacts: 14
-Total artifacts: 43
+Total artifacts: 44
 Publication executed: NO
 
 01. runtime org.camunda.bpm.springboot:camunda-bpm-spring-boot-starter-rest:jar:-:7.24.0-unibpm.2
@@ -150,72 +150,77 @@ Publication executed: NO
     output: spring-boot-4-starter/starter-webapp/target/camunda-bpm-spring-boot-starter-4-webapp-7.24.0-unibpm.2.jar
     reason: Spring Boot 4 integration
     consumer path: Boot 4 consumer; separate classpath from Boot 3
-30. supporting-pom org.camunda.bpm:camunda-root:pom:-:7.24.0-unibpm.2
+30. runtime org.camunda.bpm.extension:camunda-platform-7-keycloak-spring-7:jar:-:7.24.0-unibpm.2
+    module: extensions/keycloak-spring-7
+    output: extensions/keycloak-spring-7/target/camunda-platform-7-keycloak-spring-7-7.24.0-unibpm.2.jar
+    reason: Keycloak identity provider for Spring 7
+    consumer path: Boot 4 consumer; replace upstream plugin, never load both
+31. supporting-pom org.camunda.bpm:camunda-root:pom:-:7.24.0-unibpm.2
     module: .
     output: pom.xml
     reason: Root of approved parent chains
     consumer path: Parent of camunda-parent and camunda-bom-root
-31. supporting-pom org.camunda.bpm:camunda-parent:pom:-:7.24.0-unibpm.2
+32. supporting-pom org.camunda.bpm:camunda-parent:pom:-:7.24.0-unibpm.2
     module: parent
     output: parent/pom.xml
     reason: Shared build and dependency management
     consumer path: Parent of supported module roots
-32. supporting-pom org.camunda.bpm:camunda-database-settings:pom:-:7.24.0-unibpm.2
+33. supporting-pom org.camunda.bpm:camunda-database-settings:pom:-:7.24.0-unibpm.2
     module: database
     output: database/pom.xml
     reason: Database profile settings inherited by runtime modules
     consumer path: Parent of engine Spring REST Webapp and starter roots
-33. supporting-pom org.camunda.bpm.model:camunda-model-apis:pom:-:7.24.0-unibpm.2
+34. supporting-pom org.camunda.bpm.model:camunda-model-apis:pom:-:7.24.0-unibpm.2
     module: model-api
     output: model-api/pom.xml
     reason: Model API parent
     consumer path: Parent of BPMN XML CMMN and DMN model artifacts
-34. supporting-pom org.camunda.commons:camunda-commons-root:pom:-:7.24.0-unibpm.2
+35. supporting-pom org.camunda.commons:camunda-commons-root:pom:-:7.24.0-unibpm.2
     module: commons
     output: commons/pom.xml
     reason: Commons parent
     consumer path: Parent of logging utils and typed-values
-35. supporting-pom org.camunda.bpm.dmn:camunda-engine-dmn-root:pom:-:7.24.0-unibpm.2
+36. supporting-pom org.camunda.bpm.dmn:camunda-engine-dmn-root:pom:-:7.24.0-unibpm.2
     module: engine-dmn
     output: engine-dmn/pom.xml
     reason: DMN parent
     consumer path: Parent of DMN and FEEL runtime artifacts
-36. supporting-pom org.camunda.bpm:camunda-engine-plugins:pom:-:7.24.0-unibpm.2
+37. supporting-pom org.camunda.bpm:camunda-engine-plugins:pom:-:7.24.0-unibpm.2
     module: engine-plugins
     output: engine-plugins/pom.xml
     reason: Engine plugin parent
     consumer path: Parent of Spin engine plugin
-37. supporting-pom org.camunda.bpm:camunda-engine-rest-root:pom:-:7.24.0-unibpm.2
+38. supporting-pom org.camunda.bpm:camunda-engine-rest-root:pom:-:7.24.0-unibpm.2
     module: engine-rest
     output: engine-rest/pom.xml
     reason: REST parent
     consumer path: Parent of Jakarta REST runtime artifact
-38. supporting-pom org.camunda.spin:camunda-spin-root:pom:-:7.24.0-unibpm.2
+39. supporting-pom org.camunda.spin:camunda-spin-root:pom:-:7.24.0-unibpm.2
     module: spin
     output: spin/pom.xml
     reason: Spin parent
     consumer path: Parent of Spin core and JSON artifacts
-39. supporting-pom org.camunda.bpm.springboot.project:camunda-bpm-spring-boot-starter-root:pom:-:7.24.0-unibpm.2
+40. supporting-pom org.camunda.bpm.springboot.project:camunda-bpm-spring-boot-starter-root:pom:-:7.24.0-unibpm.2
     module: spring-boot-starter
     output: spring-boot-starter/pom.xml
     reason: Spring Boot starter parent
     consumer path: Parent of REST core and Webapp starters
-40. supporting-pom org.camunda.bpm.webapp:camunda-webapp-root:pom:-:7.24.0-unibpm.2
+41. supporting-pom org.camunda.bpm.webapp:camunda-webapp-root:pom:-:7.24.0-unibpm.2
     module: webapps
     output: webapps/pom.xml
     reason: Jakarta Webapp parent and classes attachment configuration
     consumer path: Parent of camunda-webapp-jakarta
-41. supporting-pom org.camunda.bpm:camunda-bom-root:pom:-:7.24.0-unibpm.2
+42. supporting-pom org.camunda.bpm:camunda-bom-root:pom:-:7.24.0-unibpm.2
     module: bom
     output: bom/pom.xml
     reason: BOM parent
     consumer path: Parent of UniBPM-supported BOM
-42. supporting-pom org.camunda.bpm:camunda-bom:pom:-:7.24.0-unibpm.2
+43. supporting-pom org.camunda.bpm:camunda-bom:pom:-:7.24.0-unibpm.2
     module: bom/camunda-bom
     output: bom/camunda-bom/pom.xml
     reason: Consumer-facing supported dependency management
     consumer path: Imported by UniBPM consumers
-43. supporting-pom org.camunda.bpm.springboot.project:camunda-bpm-spring-boot-4-starter-root:pom:-:7.24.0-unibpm.2
+44. supporting-pom org.camunda.bpm.springboot.project:camunda-bpm-spring-boot-4-starter-root:pom:-:7.24.0-unibpm.2
     module: spring-boot-4-starter
     output: spring-boot-4-starter/pom.xml
     reason: Spring Boot 4 dependency management

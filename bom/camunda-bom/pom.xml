@@ -183,6 +183,11 @@
         <artifactId>camunda-bpm-spring-boot-starter-4-webapp</artifactId>
         <version>${project.version}</version>
       </dependency>
+      <dependency>
+        <groupId>org.camunda.bpm.extension</groupId>
+        <artifactId>camunda-platform-7-keycloak-spring-7</artifactId>
+        <version>${project.version}</version>
+      </dependency>
     </dependencies>
   </dependencyManagement>
 </project>

@@ -150,6 +150,19 @@ class Boot4ReleaseTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "missing"):
             release.verify_consumer_tomcat("", "4")
 
+    def test_keycloak_http_versions_reject_consumer_bom_downgrades(self):
+        tree = ("org.apache.httpcomponents.client5:httpclient5:jar:5.6.3:compile\n"
+                "org.apache.httpcomponents.core5:httpcore5:jar:5.4.3:compile\n"
+                "org.apache.httpcomponents.core5:httpcore5-h2:jar:5.4.3:compile")
+        release.verify_keycloak_http_components(tree)
+        release.verify_keycloak_http_components(tree +
+            "\n(org.apache.httpcomponents.client5:httpclient5:jar:5.5.2:compile - omitted for conflict)")
+        for current, previous in (("5.6.3", "5.5.2"), ("5.4.3", "5.3.6")):
+            with self.subTest(version=previous), self.assertRaisesRegex(ValueError, "unexpected Keycloak HTTP"):
+                release.verify_keycloak_http_components(tree.replace(current, previous))
+        with self.assertRaisesRegex(ValueError, "missing"):
+            release.verify_keycloak_http_components("")
+
     def test_reactor_report_does_not_double_count_surefire_3_class_results(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

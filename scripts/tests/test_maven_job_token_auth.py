@@ -146,7 +146,7 @@ class MavenJobTokenAuthTest(unittest.TestCase):
             manifest = directory / "publication-manifest.json"
             json_output = directory / "receipt.json"
             text_output = directory / "receipt.txt"
-            manifest.write_text('{"totalArtifactCount": 43}\n', encoding="utf-8")
+            manifest.write_text('{"totalArtifactCount": 44}\n', encoding="utf-8")
             environment = os.environ.copy()
             environment["CI_JOB_TOKEN"] = SENTINEL
             result = subprocess.run(
@@ -168,7 +168,7 @@ class MavenJobTokenAuthTest(unittest.TestCase):
                     "--pipeline-url",
                     "https://gitlab.example/reunico/unibpm-engine/-/pipelines/8037",
                     "--coordinate-count",
-                    "43",
+                    "44",
                     "--json-output",
                     str(json_output),
                     "--text-output",
@@ -189,7 +189,7 @@ class MavenJobTokenAuthTest(unittest.TestCase):
         self.assertEqual("a" * 40, receipt["gitCommitSha"])
         self.assertEqual("development", receipt["gitRef"])
         self.assertEqual("8037", receipt["pipelineId"])
-        self.assertEqual(43, receipt["publishedCoordinateCount"])
+        self.assertEqual(44, receipt["publishedCoordinateCount"])
         self.assertRegex(receipt["publicationManifestSha256"], r"^[0-9a-f]{64}$")
         self.assertNotIn(SENTINEL, all_output)
 

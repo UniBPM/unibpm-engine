@@ -1,0 +1,5 @@
+Camunda Platform 7 Keycloak Identity Provider
+Source: https://github.com/camunda-community-hub/camunda-platform-7-keycloak
+Tag: 7.24.0; commit: ec49655ed70bfd21d75fdf66a2d1e563cd8fcc0b
+Licensed under Apache License 2.0 (see LICENSE).
+UniBPM modifications: Spring Framework 7 compatibility; fork build and tests.

@@ -123,3 +123,12 @@ Boot 3/4 SBOMs and the combined release inventory.
 The [architecture decision](ADR-SPRING-BOOT-4.md) describes the implementation.
 The [verification report](SPRING-BOOT-4-IMPLEMENTATION.md) records local results
 and the remaining CI and consumer acceptance work.
+
+## Keycloak identity provider
+
+Для Boot 4 замените upstream `camunda-platform-7-keycloak:7.24.0` на
+`org.camunda.bpm.extension:camunda-platform-7-keycloak-spring-7:7.24.0-unibpm.2`.
+Не подключайте оба JAR одновременно. Настройки и Java-пакеты сохранены.
+Для BOM Boot 4.0.8 также добавьте overrides HttpClient / HttpCore из
+[инструкции модуля Keycloak](../extensions/keycloak-spring-7/README.md):
+иначе BOM приложения вернёт прежние уязвимые версии HTTP-транспорта.

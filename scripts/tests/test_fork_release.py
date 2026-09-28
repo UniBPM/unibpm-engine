@@ -25,6 +25,28 @@ SPEC.loader.exec_module(FORK_RELEASE)
 
 class ForkReleaseValidationTest(unittest.TestCase):
 
+    def test_keycloak_import_preserves_upstream_package(self) -> None:
+        path = ("extensions/keycloak-spring-7/src/main/java/"
+                "org/camunda/bpm/extension/keycloak/KeycloakContext.java")
+        with mock.patch.object(FORK_RELEASE, "files_at", side_effect=[[], [path]]), \
+                mock.patch.object(FORK_RELEASE, "compare_git_grep"), \
+                mock.patch.object(FORK_RELEASE, "read_at", return_value=
+                                  "package org.camunda.bpm.extension.keycloak;"), \
+                contextlib.redirect_stdout(io.StringIO()):
+            FORK_RELEASE.verify_java_packages()
+
+    def test_keycloak_import_cannot_replace_engine_package(self) -> None:
+        path = ("extensions/keycloak-spring-7/src/main/java/"
+                "org/camunda/bpm/extension/keycloak/KeycloakContext.java")
+        with mock.patch.object(FORK_RELEASE, "files_at", side_effect=[[], [path]]), \
+                mock.patch.object(FORK_RELEASE, "compare_git_grep"), \
+                mock.patch.object(FORK_RELEASE, "read_at", return_value=
+                                  "package org.camunda.bpm.engine;"), \
+                contextlib.redirect_stdout(io.StringIO()), \
+                contextlib.redirect_stderr(io.StringIO()), \
+                self.assertRaises(SystemExit):
+            FORK_RELEASE.verify_java_packages()
+
     def test_maven_policy_callers_use_gitlab_package_paths_and_safe_modes(self) -> None:
         callers = (
             "scripts/ci/verify-protected-maven-policy.sh",

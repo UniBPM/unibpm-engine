@@ -1025,5 +1025,76 @@
         "plugin"
       ]
     ]
+  },
+  "extensions/keycloak-spring-7/pom.xml": {
+    "properties": {},
+    "externalDeclarations": [
+      [
+        "org.apache.httpcomponents.client5",
+        "httpclient5",
+        "5.6.3",
+        "dependency"
+      ],
+      [
+        "org.apache.httpcomponents.core5",
+        "httpcore5",
+        "5.4.3",
+        "dependency"
+      ],
+      [
+        "org.apache.httpcomponents.core5",
+        "httpcore5-h2",
+        "5.4.3",
+        "dependency"
+      ],
+      [
+        "org.springframework",
+        "spring-web",
+        "",
+        "dependency"
+      ],
+      [
+        "org.apache.httpcomponents.client5",
+        "httpclient5",
+        "",
+        "dependency"
+      ],
+      [
+        "commons-codec",
+        "commons-codec",
+        "",
+        "dependency"
+      ],
+      [
+        "com.google.code.gson",
+        "gson",
+        "",
+        "dependency"
+      ],
+      [
+        "com.github.ben-manes.caffeine",
+        "caffeine",
+        "",
+        "dependency"
+      ],
+      [
+        "com.h2database",
+        "h2",
+        "",
+        "dependency"
+      ],
+      [
+        "junit",
+        "junit",
+        "",
+        "dependency"
+      ],
+      [
+        "org.apache.maven.plugins",
+        "maven-compiler-plugin",
+        "3.14.1",
+        "plugin"
+      ]
+    ]
   }
 }

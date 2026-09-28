@@ -72,8 +72,8 @@ for directory in repository.rglob(version):
     if directory.is_dir():
         parts = directory.relative_to(repository).parts
         actual.add((".".join(parts[:-2]), parts[-2]))
-if len(rows) != 43 or len(expected) != 43:
-    raise SystemExit(f"expected 43 unique allowlist coordinates, got rows={len(rows)} unique={len(expected)}")
+if len(rows) != 44 or len(expected) != 44:
+    raise SystemExit(f"expected 44 unique allowlist coordinates, got rows={len(rows)} unique={len(expected)}")
 if actual != expected:
     raise SystemExit(f"staging coordinate mismatch: missing={sorted(expected-actual)} extra={sorted(actual-expected)}")
 if any(path.suffix == ".war" for path in repository.rglob("*.war")):
@@ -82,7 +82,7 @@ webjar = repository / "org/camunda/bpm/webapp/camunda-webapp-webjar" / version /
 classes = repository / "org/camunda/bpm/webapp/camunda-webapp-jakarta" / version / f"camunda-webapp-jakarta-{version}-classes.jar"
 if not webjar.is_file() or not classes.is_file():
     raise SystemExit("required Webjar or Jakarta classes classifier is missing from staging")
-print("PASS: local staging contains exactly 43 allowlisted coordinates and no WAR")
+print("PASS: local staging contains exactly 44 allowlisted coordinates and no WAR")
 PY
 
 for boot_major in 3 4; do
@@ -101,7 +101,13 @@ boot_major = sys.argv[4]
 boot_version = "4.0.8" if boot_major == "4" else "3.5.5"
 starter_suffix = "-4" if boot_major == "4" else ""
 tomcat_management = ""
+keycloak_dependency = ""
 if boot_major == "4":
+    keycloak_dependency = """    <dependency>
+      <groupId>org.camunda.bpm.extension</groupId>
+      <artifactId>camunda-platform-7-keycloak-spring-7</artifactId>
+    </dependency>
+"""
     ns = {"m": "http://maven.apache.org/POM/4.0.0"}
     starter = ET.parse("spring-boot-4-starter/pom.xml").getroot()
     tomcat_version = starter.findtext("m:properties/m:version.tomcat-boot4", namespaces=ns)
@@ -116,6 +122,17 @@ if boot_major == "4":
         <version>{tomcat_version}</version>
       </dependency>
 '''
+    keycloak = ET.parse("extensions/keycloak-spring-7/pom.xml").getroot()
+    for dependency in keycloak.findall("m:dependencyManagement/m:dependencies/m:dependency", ns):
+        group = dependency.findtext("m:groupId", namespaces=ns)
+        artifact = dependency.findtext("m:artifactId", namespaces=ns)
+        dependency_version = dependency.findtext("m:version", namespaces=ns)
+        tomcat_management += f"""      <dependency>
+        <groupId>{group}</groupId>
+        <artifactId>{artifact}</artifactId>
+        <version>{dependency_version}</version>
+      </dependency>
+"""
 path.write_text(f'''<?xml version="1.0" encoding="UTF-8"?>
 <project xmlns="http://maven.apache.org/POM/4.0.0"
          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
@@ -162,7 +179,7 @@ path.write_text(f'''<?xml version="1.0" encoding="UTF-8"?>
     </dependencies>
   </dependencyManagement>
   <dependencies>
-    <dependency>
+{keycloak_dependency}    <dependency>
       <groupId>org.camunda.bpm.springboot</groupId>
       <artifactId>camunda-bpm-spring-boot-starter{starter_suffix}-rest</artifactId>
     </dependency>
@@ -228,6 +245,10 @@ PY
 mkdir -p "$consumer_dir/src/test/java/org/unibpm/verification"
 cp spring-boot-4-starter/starter-webapp/src/test/java/org/unibpm/verification/BootRuntimeSmokeTest.java \
   "$consumer_dir/src/test/java/org/unibpm/verification/"
+if [[ "$boot_major" == "4" ]]; then
+  cp extensions/keycloak-spring-7/src/test/java/org/unibpm/verification/*.java \
+    "$consumer_dir/src/test/java/org/unibpm/verification/"
+fi
 
 consumer_settings="$consumer_dir/settings.xml"
 python3 - "$consumer_settings" "$repository_url" <<'PY'
@@ -312,9 +333,11 @@ tree = Path(sys.argv[1]).read_text(encoding="utf-8")
 version = sys.argv[2]
 boot_major = sys.argv[3]
 sys.path.insert(0, str(Path("scripts/lib").resolve()))
-from fork_release import verify_consumer_tomcat
+from fork_release import verify_consumer_tomcat, verify_keycloak_http_components
 try:
     verify_consumer_tomcat(tree, boot_major)
+    if boot_major == "4":
+        verify_keycloak_http_components(tree)
 except ValueError as error:
     raise SystemExit(str(error)) from error
 spring_major = "7" if boot_major == "4" else "6"
@@ -325,6 +348,10 @@ required = [
     f"org.camunda.bpm:camunda-engine-spring-{spring_major}:jar:{version}",
     f"org.camunda.spin:camunda-spin-dataformat-json-jackson:jar:{version}",
 ]
+if boot_major == "4":
+    required.append(f"org.camunda.bpm.extension:camunda-platform-7-keycloak-spring-7:jar:{version}")
+if re.search(r"org.camunda.bpm.extension:camunda-platform-7-keycloak:jar:", tree):
+    raise SystemExit("upstream Keycloak plugin must not coexist with the Spring 7 fork")
 missing = [coordinate for coordinate in required if coordinate not in tree]
 if missing:
     raise SystemExit(f"required consumer dependency paths are missing: {missing}")
@@ -412,7 +439,7 @@ cat > build/reports/publication-consumer-smoke.txt <<'EOF'
 UniBPM publication consumer smoke test
 Result: SUCCESS
 Fork version: 7.24.0-unibpm.2
-Staged publication coordinates: 43
+Staged publication coordinates: 44
 Fresh Maven dependency cache: YES
 dependency:tree: SUCCESS
 dependency:go-offline: SUCCESS
@@ -424,6 +451,7 @@ Boot 3 / Spring 6 and Boot 4 / Spring 7 verified separately: YES
 Tomcat versions: Boot 3 = 10.1.44; Boot 4 = 11.0.26
 Engine, Spin JSON, rollback, REQUIRES_NEW, jobs, REST, health and Webapp login: SUCCESS
 Core starter without web, JPA, Actuator or Spin: SUCCESS
+Keycloak Spring 7 JAR: 12 HTTP/startup tests, including token and admin group: SUCCESS
 Spin JSON resolved: YES
 Excluded fork modules resolved: NO
 Fork-owned 7.24.0 runtime artifacts resolved: NO

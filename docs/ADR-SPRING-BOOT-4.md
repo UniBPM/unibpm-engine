@@ -19,7 +19,10 @@ Run distribution extension is described below.
 Add `camunda-engine-spring-7` and four separate starters:
 `camunda-bpm-spring-boot-starter-4`, `…-4-rest`, `…-4-webapp-core`, `…-4-webapp`.
 Their parent is `camunda-bpm-spring-boot-4-starter-root`.
-The resulting publication is exactly 29 runtime artifacts and 14 supporting
+The opt-in `camunda-platform-7-keycloak-spring-7` extension reuses this parent
+and adds the community Keycloak identity provider compiled against Spring 7.
+It is not a transitive dependency of the starters or a bundled Run module.
+The resulting publication is exactly 30 runtime artifacts and 14 supporting
 POMs. The Boot 4 test helper is build-only. No Run, security starter, External
 Task client, Connect, CDI, XML Spin or application-server coordinate is added
 to the public Maven surface.
@@ -66,7 +69,7 @@ The verification reactor includes both starter lines. Boot 4 runs existing
 unit and integration tests, with adaptations for moved Boot APIs, test HTTP
 client configuration, error properties and JSON field order.
 
-Publication verification stages only the 43 allowlisted coordinates and uses
+Publication verification stages only the 44 allowlisted coordinates and uses
 separate empty Maven caches for Boot 3 and Boot 4 applications. Both execute
 the same application test: engine startup, Spin JSON persistence, transaction
 rollback and REQUIRES_NEW, async job execution, task history, REST, health,
@@ -95,7 +98,7 @@ Invoice sources. Only Boot 4 API adaptations are overridden; the Boot 3 source
 line is retained. Security selects OAuth2 from the actual client registration repository bean,
 after Boot has processed both property-based and programmatic registrations.
 Run's internal modules and bundled Connect/LDAP/Spin XML dependencies do not
-extend the public 43-coordinate Maven allowlist.
+extend the public 44-coordinate Maven allowlist.
 
 The distribution is built by the verification reactor and exercised after
 extraction by `fork:camunda-run` on `ci-build`. Its local defaults bind to

@@ -1,10 +1,10 @@
 # Maven publication scope
 
-The publication boundary for `7.24.0-unibpm.2` is deny-by-default. `ci/maven-publication-allowlist.txt` is the authoritative, machine-verified list and contains exactly 43 entries: 29 runtime artifacts and 14 supporting POM artifacts.
+The publication boundary for `7.24.0-unibpm.2` is deny-by-default. `ci/maven-publication-allowlist.txt` is the authoritative, machine-verified list and contains exactly 44 entries: 30 runtime artifacts and 14 supporting POM artifacts.
 
 Each entry records its module path, Maven coordinate, version, packaging, classifier, expected local output, publication reason, and consumer dependency path. `build/reports/publication-manifest.txt` and `.json` are generated from this file and must be current before any future release job can start.
 
-The supported BOM manages exactly the 29 runtime coordinates. It deliberately does not advertise retained source modules, build-only artifacts, test utilities, distributions, legacy Javax artifacts, or Enterprise Edition artifacts.
+The supported BOM manages exactly the 30 runtime coordinates. It deliberately does not advertise retained source modules, build-only artifacts, test utilities, distributions, legacy Javax artifacts, or Enterprise Edition artifacts.
 
 The Jakarta Webapp is classifier-sensitive. The only approved coordinate is:
 
@@ -27,5 +27,7 @@ Building an artifact, installing it into a local Maven repository, or seeing it 
 Camunda BPM Run for Boot 3 and Boot 4 is built separately as ZIP/TAR.GZ. The
 verification roots `:camunda-bpm-run` and `:camunda-bpm-run-4` do not add Maven
 publication coordinates or BOM entries. Its core, security and optional module artifacts are internal
-assembly inputs. See [BUILDING.md](BUILDING.md). Published fork versions remain
-immutable; a changed release must receive a new fork version before publishing.
+assembly inputs. See [BUILDING.md](BUILDING.md). Published fork files cannot be overwritten by the publisher. For the explicitly approved
+replacement of `.2` with the Keycloak extension, the previous `.2` packages must be
+removed before republishing, and consumer Maven caches must be refreshed.
+The pipeline never deletes packages or relaxes duplicate protection.

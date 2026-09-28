@@ -349,6 +349,18 @@
       "version": "7.24.0-unibpm.2"
     },
     {
+      "artifact_id": "camunda-platform-7-keycloak-spring-7",
+      "classifier": "-",
+      "consumer_dependency_path": "Boot 4 consumer; replace upstream plugin, never load both",
+      "expected_output": "extensions/keycloak-spring-7/target/camunda-platform-7-keycloak-spring-7-7.24.0-unibpm.2.jar",
+      "group_id": "org.camunda.bpm.extension",
+      "kind": "runtime",
+      "module_path": "extensions/keycloak-spring-7",
+      "packaging": "jar",
+      "publication_reason": "Keycloak identity provider for Spring 7",
+      "version": "7.24.0-unibpm.2"
+    },
+    {
       "artifact_id": "camunda-root",
       "classifier": "-",
       "consumer_dependency_path": "Parent of camunda-parent and camunda-bom-root",
@@ -519,8 +531,8 @@
   ],
   "forkVersion": "7.24.0-unibpm.2",
   "publicationExecuted": false,
-  "runtimeArtifactCount": 29,
+  "runtimeArtifactCount": 30,
   "schemaVersion": 1,
   "supportingPomArtifactCount": 14,
-  "totalArtifactCount": 43
+  "totalArtifactCount": 44
 }

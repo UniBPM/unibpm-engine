@@ -113,7 +113,7 @@ def main() -> None:
         "- Connect is absent from both the supported BOM and publication allowlist.",
         "",
         "Publication note:",
-        "- Reactor inclusion does not grant publication permission; only the exact 43-entry allowlist does.",
+        "- Reactor inclusion does not grant publication permission; only the exact 44-entry allowlist does.",
     ])
     output = ROOT / "build/reports/verification-reactor.txt"
     output.parent.mkdir(parents=True, exist_ok=True)

@@ -6,6 +6,10 @@ Base: local `development` at `ab65b56a680956f0bfcc141decbfd6ded055e812`.
 The remote branch was not refreshed because the configured GitLab remote
 requires unavailable HTTPS credentials. No GitHub account access was used.
 
+This is historical evidence for the initial port. The subsequent Keycloak
+extension increases the current publication to 44 coordinates (30 runtime);
+see [its build and test instructions](../extensions/keycloak-spring-7/README.md).
+
 ## Implemented scope
 
 - Added `camunda-engine-spring-7` and four separate Boot 4 starters for core,

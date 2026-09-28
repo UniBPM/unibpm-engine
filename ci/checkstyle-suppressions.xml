@@ -10,4 +10,8 @@
   <suppress checks="AbbreviationAsWordInName"
             files="[/\\]distro[/\\]run-4[/\\]security[/\\]src[/\\]main[/\\]java[/\\].*CamundaSpringSecurityOAuth2AutoConfiguration\.java$"
             message=".*name 'CamundaSpringSecurityOAuth2AutoConfiguration'.*" />
+  <!-- Preserve the upstream Keycloak public/protected API and configuration property. -->
+  <suppress checks="AbbreviationAsWordInName"
+            files="[/\\]extensions[/\\]keycloak-spring-7[/\\]src[/\\]main[/\\]java[/\\].*Keycloak(Configuration|ServiceBase)\.java$"
+            message=".*name '(disableSSLCertificateValidation|isDisableSSLCertificateValidation|setDisableSSLCertificateValidation|getKeycloakUserID|getKeycloakGroupID)'.*" />
 </suppressions>

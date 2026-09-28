@@ -1,7 +1,7 @@
 UniBPM fork version change report
 Baseline: upstream/7.24 (7.24.0)
 Target: 7.24.0-unibpm.2
-Changed POM files: 198
+Changed POM files: 199
 
 Changed POM files and structured version fields:
 - bom/camunda-bom/pom.xml (parent.version: 7.24.0 -> 7.24.0-unibpm.2)
@@ -94,6 +94,7 @@ Changed POM files and structured version fields:
 - examples/invoice-jakarta/pom.xml (parent.version: 7.24.0 -> 7.24.0-unibpm.2)
 - examples/invoice/pom.xml (parent.version: 7.24.0 -> 7.24.0-unibpm.2)
 - examples/pom.xml (parent.version: 7.24.0 -> 7.24.0-unibpm.2)
+- extensions/keycloak-spring-7/pom.xml (new module: ('org.camunda.bpm.extension', 'camunda-platform-7-keycloak-spring-7', '7.24.0-unibpm.2', 'jar'))
 - freemarker-template-engine/pom.xml (project.version: 7.24.0 -> 7.24.0-unibpm.2; parent.version: 7.24.0 -> 7.24.0-unibpm.2)
 - internal-dependencies/pom.xml (parent.version: 7.24.0 -> 7.24.0-unibpm.2)
 - javaee/ejb-client-jakarta/pom.xml (parent.version: 7.24.0 -> 7.24.0-unibpm.2)

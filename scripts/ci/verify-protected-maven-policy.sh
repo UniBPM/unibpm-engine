@@ -41,8 +41,8 @@ while IFS='|' read -r kind module_path group_id artifact_id version packaging cl
   policy_args+=(--package-name "$gitlab_package_name")
   coordinate_count="$((coordinate_count + 1))"
 done < ci/maven-publication-allowlist.txt
-if [[ "$coordinate_count" -ne 43 ]]; then
-  echo "ERROR: protected Maven policy gate expected 43 publication coordinates" >&2
+if [[ "$coordinate_count" -ne 44 ]]; then
+  echo "ERROR: protected Maven policy gate expected 44 publication coordinates" >&2
   exit 1
 fi
 
