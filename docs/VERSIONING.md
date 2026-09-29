@@ -1,5 +1,10 @@
 # Fork versioning
 
+Starting with version 7.25.0, UniBPM Engine continues the Camunda 7 minor release
+lineage independently. Version 7.25.0 and subsequent releases are UniBPM Engine
+releases and do not correspond to upstream Camunda Platform versions. The
+compatibility baseline remains Camunda Platform 7.24.0.
+
 The source version is defined in the root POM. The scripts keep reactor versions
 and internal references aligned without rewriting upstream tags or history.
 
