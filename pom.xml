@@ -11,7 +11,7 @@
 
   <groupId>org.camunda.bpm</groupId>
   <artifactId>camunda-root</artifactId>
-  <version>7.24.0-unibpm.2</version>
+  <version>7.25.0</version>
   <packaging>pom</packaging>
   <name>Camunda Platform - Root Pom</name>
   <inceptionYear>2013</inceptionYear>
@@ -95,6 +95,7 @@
         <module>examples</module>
 
         <module>engine-plugins</module>
+        <module>extensions/keycloak-spring-7</module>
 
         <module>distro/license-book</module>
         <module>distro/jboss</module>

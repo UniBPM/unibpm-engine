@@ -1,7 +1,6 @@
 # ADR: separate Spring Boot 4 integration
 
 Status: accepted for implementation on 2026-09-18.
-Target fork release: `7.24.0-unibpm.2`.
 
 ## Context
 
@@ -9,7 +8,7 @@ UniBPM needs Spring Boot 4 for its embedded engine application. The existing
 Boot 3 users must remain supported. The upstream baseline and the engine's
 database, REST and serialization contracts remain Camunda 7.24.0.
 
-This decision extends ADR-8037-MODULE-SCOPE for the second fork release. Its
+This decision extends ADR-8037-MODULE-SCOPE. Its
 source retention, immutable upstream baseline, publication controls and
 excluded integrations remain in force for Maven publication. The subsequent
 Run distribution extension is described below.
@@ -19,7 +18,10 @@ Run distribution extension is described below.
 Add `camunda-engine-spring-7` and four separate starters:
 `camunda-bpm-spring-boot-starter-4`, `…-4-rest`, `…-4-webapp-core`, `…-4-webapp`.
 Their parent is `camunda-bpm-spring-boot-4-starter-root`.
-The resulting publication is exactly 29 runtime artifacts and 14 supporting
+The opt-in `camunda-platform-7-keycloak-spring-7` extension reuses this parent
+and adds the community Keycloak identity provider compiled against Spring 7.
+It is not a transitive dependency of the starters or a bundled Run module.
+The resulting publication is exactly 30 runtime artifacts and 16 supporting
 POMs. The Boot 4 test helper is build-only. No Run, security starter, External
 Task client, Connect, CDI, XML Spin or application-server coordinate is added
 to the public Maven surface.
@@ -27,15 +29,19 @@ to the public Maven surface.
 Boot 4 uses 4.0.8 dependency management, including Framework 7.0.9 and Jackson
 2 compatibility through `spring-boot-jackson2`. Jakarta EE 11 supplies APIs
 not managed by Boot. Boot 3 keeps its existing 3.5.5 / Framework 6.2.10 baseline.
-Consumers select exactly one starter line and import the matching Spring Boot
-BOM before the UniBPM BOM. Both lines continue to expose `org.camunda.*` APIs.
-
-Until the chosen Boot BOM includes the security fixes in Tomcat 11.0.26,
-the Boot 4 starter parent explicitly manages all seven Boot-managed Tomcat
-coordinates at that version. Applications importing Boot's BOM must apply
-the same explicit overrides from the [consumer guide](SPRING-BOOT-4-MIGRATION.md);
-transitive starter dependency management cannot override an application's BOM.
-The shared fork BOM and public Boot 3 starter dependency management remain unchanged.
+Consumers select exactly one starter line. Boot 4 uses the public
+`camunda-bom-spring-boot-4`, which imports the supported fork catalogue and
+Boot 4.0.8 and directly manages Tomcat 11.0.26 and the fixed HTTP transport
+(HttpClient 5.6.3, HttpCore 5.4.3). The starter parent imports the same platform.
+Consumers need no copied overrides. A separately retained Boot BOM must follow
+this platform import; explicit application management still has Maven precedence.
+Applications that inherit the Boot starter parent use the public
+`camunda-spring-boot-4-parent` instead. It retains Boot build defaults, imports
+the platform BOM and overrides Boot's HTTP/Tomcat version properties; otherwise
+inherited dependency management takes precedence over an imported BOM. The fresh
+consumer checks both supported variants and detects the original parent downgrade.
+Both lines expose `org.camunda.*` APIs. The shared fork BOM's runtime catalogue
+and public Boot 3 dependency-management contract remain unchanged.
 Run 3 alone overrides the same seven Tomcat coordinates to 10.1.60 in
 `distro/run/pom.xml`; its archive is verified separately from public consumers.
 Publication consumers verify resolved Tomcat versions for both lines.
@@ -66,7 +72,7 @@ The verification reactor includes both starter lines. Boot 4 runs existing
 unit and integration tests, with adaptations for moved Boot APIs, test HTTP
 client configuration, error properties and JSON field order.
 
-Publication verification stages only the 43 allowlisted coordinates and uses
+Publication verification stages only the 46 allowlisted coordinates and uses
 separate empty Maven caches for Boot 3 and Boot 4 applications. Both execute
 the same application test: engine startup, Spin JSON persistence, transaction
 rollback and REQUIRES_NEW, async job execution, task history, REST, health,
@@ -95,7 +101,7 @@ Invoice sources. Only Boot 4 API adaptations are overridden; the Boot 3 source
 line is retained. Security selects OAuth2 from the actual client registration repository bean,
 after Boot has processed both property-based and programmatic registrations.
 Run's internal modules and bundled Connect/LDAP/Spin XML dependencies do not
-extend the public 43-coordinate Maven allowlist.
+extend the public 46-coordinate Maven allowlist.
 
 The distribution is built by the verification reactor and exercised after
 extraction by `fork:camunda-run` on `ci-build`. Its local defaults bind to

@@ -39,8 +39,8 @@ def expected_runtime() -> set[tuple[str, str, str]]:
         for row in rows
         if row["kind"] == "runtime"
     }
-    if len(expected) != 29:
-        raise SystemExit(f"expected 29 runtime allowlist coordinates, found {len(expected)}")
+    if len(expected) != 30:
+        raise SystemExit(f"expected 30 runtime allowlist coordinates, found {len(expected)}")
     return expected
 
 

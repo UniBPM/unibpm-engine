@@ -1,64 +1,19 @@
 # Using UniBPM with Spring Boot 4
 
-The `7.24.0-unibpm.2` source line adds Boot 4 integration while retaining Boot 3.
+The fork supports Boot 4 integration while retaining Boot 3.
 Artifact availability still depends on the protected release publication job.
 
 ## Consumer dependencies
 
-Use Java 17 or later and import the matching Boot BOM before the UniBPM BOM:
+Use Java 17 or 21 and import the public Boot 4 platform BOM:
 
 ```xml
-<properties>
-  <unibpm.tomcat.version>11.0.26</unibpm.tomcat.version>
-</properties>
 <dependencyManagement>
   <dependencies>
     <dependency>
-      <groupId>org.apache.tomcat</groupId>
-      <artifactId>tomcat-annotations-api</artifactId>
-      <version>${unibpm.tomcat.version}</version>
-    </dependency>
-    <dependency>
-      <groupId>org.apache.tomcat</groupId>
-      <artifactId>tomcat-jdbc</artifactId>
-      <version>${unibpm.tomcat.version}</version>
-    </dependency>
-    <dependency>
-      <groupId>org.apache.tomcat</groupId>
-      <artifactId>tomcat-jsp-api</artifactId>
-      <version>${unibpm.tomcat.version}</version>
-    </dependency>
-    <dependency>
-      <groupId>org.apache.tomcat.embed</groupId>
-      <artifactId>tomcat-embed-core</artifactId>
-      <version>${unibpm.tomcat.version}</version>
-    </dependency>
-    <dependency>
-      <groupId>org.apache.tomcat.embed</groupId>
-      <artifactId>tomcat-embed-el</artifactId>
-      <version>${unibpm.tomcat.version}</version>
-    </dependency>
-    <dependency>
-      <groupId>org.apache.tomcat.embed</groupId>
-      <artifactId>tomcat-embed-jasper</artifactId>
-      <version>${unibpm.tomcat.version}</version>
-    </dependency>
-    <dependency>
-      <groupId>org.apache.tomcat.embed</groupId>
-      <artifactId>tomcat-embed-websocket</artifactId>
-      <version>${unibpm.tomcat.version}</version>
-    </dependency>
-    <dependency>
-      <groupId>org.springframework.boot</groupId>
-      <artifactId>spring-boot-dependencies</artifactId>
-      <version>4.0.8</version>
-      <type>pom</type>
-      <scope>import</scope>
-    </dependency>
-    <dependency>
       <groupId>org.camunda.bpm</groupId>
-      <artifactId>camunda-bom</artifactId>
-      <version>7.24.0-unibpm.2</version>
+      <artifactId>camunda-bom-spring-boot-4</artifactId>
+      <version>7.25.0</version>
       <type>pom</type>
       <scope>import</scope>
     </dependency>
@@ -66,17 +21,20 @@ Use Java 17 or later and import the matching Boot BOM before the UniBPM BOM:
 </dependencyManagement>
 ```
 
-The explicit Tomcat entries are required with the imported Boot 4.0.8 BOM:
-it still manages 11.0.24, affected by the
-[Tomcat advisories fixed in 11.0.26](https://tomcat.apache.org/security-11.html#Fixed_in_Apache_Tomcat_11.0.26).
-The starter's own dependency management cannot override the consuming
-application's BOM. Setting `tomcat.version` alone works when inheriting
-`spring-boot-starter-parent`, but does not override an imported Boot BOM.
-Keep all seven coordinates aligned, including optional JDBC/JSP modules;
-management entries do not add these modules to the runtime. This override
-belongs only to the Boot 4 application. Boot 3 stays on its existing BOM.
-Remove the override only after adopting and testing a Boot BOM that manages
-the fixed Tomcat release or newer.
+This BOM imports the supported fork catalogue and Boot 4.0.8, and manages all
+seven Tomcat coordinates at 11.0.26 plus HttpClient 5.6.3 / HttpCore 5.4.3.
+No copied Tomcat or HTTP overrides are required in the application.
+If a separate Boot BOM import is retained, put the UniBPM platform import first.
+Explicit application dependency-management entries still take precedence;
+verify the resolved dependency tree when maintaining application overrides.
+If the application inherits `spring-boot-starter-parent`, replace that parent
+with `org.camunda.bpm:camunda-spring-boot-4-parent:7.25.0` (and an empty
+`relativePath`). It retains Boot's build defaults and supplies the platform BOM.
+Importing our BOM underneath the original Boot parent does not override its
+inherited management. With a custom parent, select the platform BOM at the level
+where Boot is managed and remove conflicting entries. Verify the resolved tree.
+
+Boot 3 keeps its existing Boot BOM plus `camunda-bom` setup.
 
 | Boot 3 dependency | Boot 4 dependency |
 | --- | --- |
@@ -123,3 +81,11 @@ Boot 3/4 SBOMs and the combined release inventory.
 The [architecture decision](ADR-SPRING-BOOT-4.md) describes the implementation.
 The [verification report](SPRING-BOOT-4-IMPLEMENTATION.md) records local results
 and the remaining CI and consumer acceptance work.
+
+## Keycloak identity provider
+
+Для Boot 4 замените upstream `camunda-platform-7-keycloak:7.24.0` на
+`org.camunda.bpm.extension:camunda-platform-7-keycloak-spring-7:7.25.0`.
+Не подключайте оба JAR одновременно. Настройки и Java-пакеты сохранены.
+Используйте публичный Boot 4 BOM выше; дополнительные HTTP-overrides не нужны.
+Подробности: [модуль Keycloak](../extensions/keycloak-spring-7/README.md).

@@ -137,15 +137,15 @@ export PATH="$JAVA_HOME/bin:$PATH"
 тесты и создаёт два одинаковых по содержимому архива. Для Boot 4:
 
 ```text
-distro/run-4/distro/target/camunda-bpm-run-4-7.24.0-unibpm.2.zip
-distro/run-4/distro/target/camunda-bpm-run-4-7.24.0-unibpm.2.tar.gz
+distro/run-4/distro/target/camunda-bpm-run-4-7.25.0.zip
+distro/run-4/distro/target/camunda-bpm-run-4-7.25.0.tar.gz
 ```
 
 Для Boot 3:
 
 ```text
-distro/run/distro/target/camunda-bpm-run-7.24.0-unibpm.2.zip
-distro/run/distro/target/camunda-bpm-run-7.24.0-unibpm.2.tar.gz
+distro/run/distro/target/camunda-bpm-run-7.25.0.zip
+distro/run/distro/target/camunda-bpm-run-7.25.0.tar.gz
 ```
 
 | Выбор | Spring Boot | Spring Framework | Модуль |
@@ -265,6 +265,11 @@ Run на Boot 3. `distro/run-4` переиспользует исходники 
 отдельным решением для следующего релиза.
 
 Run распространяется как ZIP/TAR.GZ. Его сборка и проверка входят в CI;
-архив можно скачать из артефактов pipeline. Существующие 43 Maven-координаты
+архив можно скачать из артефактов pipeline. Существующие 46 Maven-координаты
 для встраивания движка публикуются отдельно: добавление Run не превращает
 его внутренние модули в публичные Maven-зависимости.
+
+## Keycloak identity provider для Boot 4
+
+Отдельная сборка плагина, сборка с движком и подключение к приложению описаны
+в [инструкции модуля](../extensions/keycloak-spring-7/README.md).

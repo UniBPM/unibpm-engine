@@ -19,7 +19,6 @@ UniBPM Engine — сопровождаемый командой UniBPM fork Camu
 
 - upstream baseline: Camunda Platform `7.24.0`;
 - commit baseline: `2d8b7ed86ba912991613a99eea25ce7c486604d9`;
-- версия fork: `7.24.0-unibpm.2`;
 - сборка и CI: JDK 17; запуск готового Camunda Run на Boot 3/4: JDK 17 или 21;
 - целевая СУБД для обязательной интеграционной проверки: PostgreSQL 16.
 
@@ -53,7 +52,7 @@ security backport, проверки совместимости и аудита �
 
 Для других проектов дополнительно собирается самостоятельный Camunda BPM Run
 на Boot 3 и Boot 4 в ZIP/TAR.GZ (по умолчанию Boot 4): [сборка и локальный запуск](docs/BUILDING.md). Его внутренние
-модули не входят в публичные 43 Maven-координаты. Репозиторий не собирает
+модули не входят в публичные 46 Maven-координаты. Репозиторий не собирает
 production-образ и не задаёт standalone runtime для Tomcat, WildFly или
 JBoss. Проверка реального Jib-образа, Compose/Helm и окружений dev/stage относится
 к consumer/deployment stage.
@@ -131,19 +130,22 @@ JBoss. Проверка реального Jib-образа, Compose/Helm и о�
 - `org.camunda.bpm.webapp:camunda-webapp-jakarta:jar:classes`
 - `org.camunda.bpm.webapp:camunda-webapp-webjar`
 
+### Keycloak для Spring 7
+
+- `org.camunda.bpm.extension:camunda-platform-7-keycloak-spring-7`
+
 ### Spin
 
 - `org.camunda.spin:camunda-spin-dataformat-json-jackson`
 - `org.camunda.spin:camunda-spin-core`
 - `org.camunda.bpm:camunda-engine-plugin-spin`
 
-Для всех координат в этом релизе используется версия
-`7.24.0-unibpm.2`. Тип и classifier входят в идентичность coordinate; особенно
+Тип и classifier входят в идентичность coordinate; особенно
 важен classifier `classes` у `camunda-webapp-jakarta`.
 
 ## 6. Supporting POM
 
-Для разрешения parent chain и BOM публикуются 14 supporting POM:
+Для разрешения parent chain и BOM публикуются 16 supporting POM:
 
 - `org.camunda.bpm:camunda-root`
 - `org.camunda.bpm:camunda-parent`
@@ -159,12 +161,14 @@ JBoss. Проверка реального Jib-образа, Compose/Helm и о�
 - `org.camunda.bpm.webapp:camunda-webapp-root`
 - `org.camunda.bpm:camunda-bom-root`
 - `org.camunda.bpm:camunda-bom`
+- `org.camunda.bpm:camunda-bom-spring-boot-4`
+- `org.camunda.bpm:camunda-spring-boot-4-parent`
 
 Эти POM нужны для разрешимости поддерживаемых runtime-артефактов и не расширяют
 runtime surface:
 
 ```text
-29 runtime + 14 supporting POM = 43 publication coordinates
+30 runtime + 16 supporting POM = 46 publication coordinates
 ```
 
 ## 7. Scope вне публичной Maven-публикации
@@ -232,8 +236,8 @@ scope по процедуре из раздела 19.
 Поддерживаемый embedded Webapp path состоит из двух артефактов:
 
 ```text
-org.camunda.bpm.webapp:camunda-webapp-jakarta:jar:classes:7.24.0-unibpm.2
-org.camunda.bpm.webapp:camunda-webapp-webjar:jar:7.24.0-unibpm.2
+org.camunda.bpm.webapp:camunda-webapp-jakarta:jar:classes:7.25.0
+org.camunda.bpm.webapp:camunda-webapp-webjar:jar:7.25.0
 ```
 
 `classes` JAR содержит Jakarta-классы и ресурсы Cockpit/Admin/Tasklist, а Webjar
@@ -266,7 +270,7 @@ Job `fork:compatibility` проверяет:
 
 - fork version и целостность Maven reactor;
 - отсутствие изменений прежних third-party versions и точную политику новых модулей Boot 4;
-- точное совпадение BOM с 29 runtime coordinates;
+- точное совпадение BOM с 30 runtime coordinates;
 - publication manifest и dependency closure;
 - database resources и `ACT_*` mappings;
 - объявления Java packages;
@@ -287,17 +291,12 @@ version, удаление module POM и удаление Webjar из allowlist.
 Consumer-facing BOM:
 
 ```text
-org.camunda.bpm:camunda-bom:7.24.0-unibpm.2
+org.camunda.bpm:camunda-bom:7.25.0
 ```
 
-Он управляет ровно 29 runtime coordinates и не рекламирует retained modules.
-Версии fork следуют схеме `7.24.0-unibpm.N`. Переход на другой upstream baseline
-или изменение compatibility policy требует отдельного архитектурного решения.
-
-Опубликованная release-версия неизменяема. Исправление выпускается только новым
-значением `N`; перезаписывать уже выпущенные `7.24.0-unibpm.N` нельзя. Для следующего выпуска
-необходимо согласованно обновить versioned POM, allowlist, BOM, manifests,
-release tooling и проверки, а не только создать новый tag.
+Он управляет ровно 30 runtime coordinates и не рекламирует retained modules.
+Для Boot 4 используется `org.camunda.bpm:camunda-bom-spring-boot-4`: он также
+управляет версиями Spring Boot, Tomcat и HTTP-транспорта.
 
 ## 15. Maven Registry и consumer model
 
@@ -313,7 +312,7 @@ https://scm.reunico.com/api/v4/projects/14/packages/maven
 UniBPM подключает этот Maven repository, импортирует custom BOM и использует
 поддерживаемые starters/plugins с одной fork-версией. Fresh-consumer test
 проверяет `dependency:tree`, `dependency:go-offline` и tests с пустым Maven
-cache, все 43 publication coordinates, отдельные runtime-графы Boot 3 и Boot 4, Webjar,
+cache, все 46 publication coordinates, отдельные runtime-графы Boot 3 и Boot 4, Webjar,
 Jakarta classes classifier, REST, Spring 6/7 и Spin JSON; выполняет запуск, транзакции, job executor и Webapp login.
 
 Режим чтения Registry не задаётся репозиторием. Если в текущем окружении GitLab
@@ -335,7 +334,7 @@ GitLab header `Job-Token`. Статический Deploy Token для publicatio
 2. вычисляет SHA-256 всех primary artifacts и POM;
 3. делает authenticated preflight каждой удалённой координаты;
 4. принимает только полностью `ABSENT` или byte-identical `IDENTICAL` state;
-5. через GitLab GraphQL требует `SAFE_TARGETED_IMMUTABLE` для всех 43 packages;
+5. через GitLab GraphQL требует `SAFE_TARGETED_IMMUTABLE` для всех 46 packages;
 6. публикует только allowlist через `deploy:deploy-file` в dependency order, BOM
    последним;
 7. немедленно делает readback и сравнивает SHA-256;
@@ -345,7 +344,7 @@ GitLab header `Job-Token`. Статический Deploy Token для publicatio
 
 ```text
 Maven Allow duplicates = ON
-Exceptions = 7\.24\.0-unibpm\.[0-9]+
+Exceptions = 7\.24\.0-unibpm\.[0-9]+|7\.25\.[0-9]+
 ```
 
 В принятой GitLab-семантике matching exception запрещает duplicate для fork
@@ -388,7 +387,7 @@ Read-only verification set после `pipeline:start`:
 Только protected `development` дополнительно получает:
 
 - `release:maven-policy` — live-проверка targeted immutability;
-- manual `release:maven-publish` — publication 43 coordinates.
+- manual `release:maven-publish` — publication 46 coordinates.
 
 Pipeline release tag также ожидает `pipeline:start`, затем выполняет read-only
 verification и не публикует Maven artifacts.
@@ -397,7 +396,7 @@ verification и не публикует Maven artifacts.
 
 `fork:sbom` создаёт **FORK PUBLICATION DEPENDENCY-EXPOSURE SBOM** для
 synthetic consumer graph, а не SBOM фактического UniBPM Jib image. SBOM обязан
-содержать все 29 runtime artifacts с правильной версией/classifier и не должен
+содержать все 30 runtime artifacts с правильной версией/classifier и не должен
 содержать неподдерживаемые fork modules. В том же job проверяются полнота license
 metadata и точное соответствие approved license labels.
 
@@ -424,7 +423,7 @@ checksum input проверяются до запуска. Для первого
 6. обновить manifests, compatibility/scope guards и negative controls;
 7. выполнить supported reactor и fresh-cache consumer verification;
 8. повторить PostgreSQL, SBOM, license и dependency-scan gates;
-9. выпустить новое значение `7.24.0-unibpm.N`.
+9. выполнить публикацию через release pipeline.
 
 Нельзя добавлять coordinate только потому, что её модуль уже существует или
 собирается. Нельзя дописывать artifact в уже опубликованный release и нельзя
@@ -489,18 +488,7 @@ POM, dependency, BOM, allowlist, CI/release scripts или compatibility surface
 Если этот документ противоречит machine-readable release configuration,
 авторитетна machine-readable configuration.
 
-## 22. Текущее состояние релиза
-
-Ветка Spring Boot 4 готовит версию `7.24.0-unibpm.2`: 29 runtime artifacts,
-14 supporting POM, всего 43 coordinates. Публикация версии 2 из этой ветки
-не выполнялась. Локальные проверки и их границы описаны в
-[отчёте реализации](docs/SPRING-BOOT-4-IMPLEMENTATION.md).
-
-Для выпуска требуются проверки reviewed commit в CI, protected publication,
-receipt и acceptance отдельного приложения UniBPM. Локальная сборка не
-подтверждает доступность новой версии в Maven Registry.
-
 ## Релизы
 
 - [UniBPM Engine 7.24.0-unibpm.1 — release notes и evidence](docs/releases/7.24.0-unibpm.1/RELEASE-NOTES.ru.md).
-- [Подключение Spring Boot 4 в версии 7.24.0-unibpm.2](docs/SPRING-BOOT-4-MIGRATION.md).
+- [Подключение Spring Boot 4](docs/SPRING-BOOT-4-MIGRATION.md).

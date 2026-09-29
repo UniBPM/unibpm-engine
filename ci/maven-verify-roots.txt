@@ -1,5 +1,7 @@
 # UniBPM-supported Maven verification roots. One Maven artifactId selector per line.
 :camunda-bom
+:camunda-bom-spring-boot-4
+:camunda-spring-boot-4-parent
 :camunda-bpm-spring-boot-starter-rest
 :camunda-bpm-spring-boot-starter-webapp
 :camunda-engine-plugin-spin
@@ -9,3 +11,4 @@
 :camunda-bpm-spring-boot-starter-4-webapp
 :camunda-bpm-run
 :camunda-bpm-run-4
+:camunda-platform-7-keycloak-spring-7

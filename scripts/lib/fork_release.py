@@ -17,7 +17,7 @@ from pathlib import Path
 
 BASE_REF = "upstream/7.24"
 BASE_VERSION = "7.24.0"
-FORK_VERSION = "7.24.0-unibpm.2"
+FORK_VERSION = "7.25.0"
 NS = {"m": "http://maven.apache.org/POM/4.0.0"}
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -51,6 +51,7 @@ RUNTIME_ARTIFACTS = [
     ("org.camunda.bpm.springboot", "camunda-bpm-spring-boot-starter-4-rest", "jar", ""),
     ("org.camunda.bpm.springboot", "camunda-bpm-spring-boot-starter-4-webapp-core", "jar", ""),
     ("org.camunda.bpm.springboot", "camunda-bpm-spring-boot-starter-4-webapp", "jar", ""),
+    ("org.camunda.bpm.extension", "camunda-platform-7-keycloak-spring-7", "jar", ""),
 ]
 
 SUPPORTING_ARTIFACTS = [
@@ -68,9 +69,14 @@ SUPPORTING_ARTIFACTS = [
     ("org.camunda.bpm", "camunda-bom-root", "pom", ""),
     ("org.camunda.bpm", "camunda-bom", "pom", ""),
     ("org.camunda.bpm.springboot.project", "camunda-bpm-spring-boot-4-starter-root", "pom", ""),
+    ("org.camunda.bpm", "camunda-bom-spring-boot-4", "pom", ""),
+    ("org.camunda.bpm", "camunda-spring-boot-4-parent", "pom", ""),
 ]
 
 BOOT4_POMS = {
+    "bom/camunda-bom-spring-boot-4/pom.xml",
+    "bom/camunda-spring-boot-4-parent/pom.xml",
+    "extensions/keycloak-spring-7/pom.xml",
     "engine-spring/core-7/pom.xml",
     "spring-boot-4-starter/pom.xml",
     *{f"spring-boot-4-starter/{module}/pom.xml" for module in (
@@ -408,6 +414,23 @@ def verify_consumer_tomcat(tree: str, boot_major: str) -> None:
         raise ValueError(f"required embedded Tomcat dependencies are missing: {sorted(required - resolved)}")
 
 
+def verify_keycloak_http_components(tree: str) -> None:
+    """Reject consumer BOM downgrades of the Keycloak HTTP transport."""
+    expected = {"httpclient5": "5.6.3", "httpcore5": "5.4.3", "httpcore5-h2": "5.4.3"}
+    resolved = set()
+    for line in tree.splitlines():
+        if "omitted for" in line:
+            continue
+        match = re.search(r"org\.apache\.httpcomponents\.(?:client5|core5):([^: ]+):jar:([^: ]+):", line)
+        if match and match.group(1) in expected:
+            artifact, version = match.groups()
+            if version != expected[artifact]:
+                raise ValueError(f"unexpected Keycloak HTTP dependency: {line.strip()}; expected {expected[artifact]}")
+            resolved.add(artifact)
+    if resolved != set(expected):
+        raise ValueError(f"required Keycloak HTTP dependencies are missing: {sorted(set(expected) - resolved)}")
+
+
 def verify_third_party(write_report: bool = True) -> None:
     before_props, before_coords = third_party_snapshot(BASE_REF)
     after_props, after_coords = third_party_snapshot(None, BOOT4_POMS)
@@ -455,7 +478,7 @@ def verify_third_party(write_report: bool = True) -> None:
 
 
 def boot4_dependency_declarations(root: ET.Element, internal: set[tuple[str, str]]) -> dict:
-    return {
+    result = {
         "properties": {local_name(e.tag): (e.text or "").strip() for e in root.findall("m:properties/*", NS)},
         "externalDeclarations": [
             list(record) for record in dependency_records(root)
@@ -463,6 +486,10 @@ def boot4_dependency_declarations(root: ET.Element, internal: set[tuple[str, str
             and record[0] not in {"${project.groupId}"}
         ],
     }
+    parent = root.find("m:parent", NS)
+    if parent is not None and (child_text(parent, "groupId"), child_text(parent, "artifactId")) not in internal:
+        result["externalParent"] = [child_text(parent, name) for name in ("groupId", "artifactId", "version")]
+    return result
 
 
 def direct_dependency_management(root: ET.Element) -> list[tuple[str, str, str, str, str]]:
@@ -820,6 +847,8 @@ def verify_manifest() -> None:
 def verify_supported_static() -> None:
     expected_roots = [
         ":camunda-bom",
+        ":camunda-bom-spring-boot-4",
+        ":camunda-spring-boot-4-parent",
         ":camunda-bpm-spring-boot-starter-rest",
         ":camunda-bpm-spring-boot-starter-webapp",
         ":camunda-engine-plugin-spin",
@@ -829,6 +858,7 @@ def verify_supported_static() -> None:
         ":camunda-bpm-spring-boot-starter-4-webapp",
         ":camunda-bpm-run",
         ":camunda-bpm-run-4",
+        ":camunda-platform-7-keycloak-spring-7",
     ]
     roots_path = ROOT / "ci/maven-verify-roots.txt"
     actual_roots = [line for line in roots_path.read_text(encoding="utf-8").splitlines() if line and not line.startswith("#")]
@@ -1096,8 +1126,15 @@ def verify_java_packages() -> None:
         elif path in {
             "spring-boot-4-starter/starter-webapp/src/test/java/org/unibpm/verification/BootRuntimeSmokeTest.java",
             "spring-boot-4-starter/starter-webapp/src/test/java/org/unibpm/verification/CoreRuntimeSmokeTest.java",
+            "extensions/keycloak-spring-7/src/test/java/org/unibpm/verification/KeycloakHttpStub.java",
+            "extensions/keycloak-spring-7/src/test/java/org/unibpm/verification/KeycloakHttpCompatibilityTest.java",
+            "extensions/keycloak-spring-7/src/test/java/org/unibpm/verification/KeycloakRuntimeSmokeTest.java",
         }:
             expected = ["org.unibpm.verification"]
+        elif path.startswith("extensions/keycloak-spring-7/src/main/java/org/camunda/bpm/extension/keycloak/"):
+            # The imported extension keeps its upstream API packages. Do not permit
+            # it to add classes to the engine or Spring integration packages.
+            expected = [str(Path(path.split("/src/main/java/", 1)[1]).parent).replace("/", ".")]
         else:
             errors.append(f"unapproved new Java source: {path}")
             continue

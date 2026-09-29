@@ -16,7 +16,7 @@ import zipfile
 
 
 ROOT = Path(__file__).resolve().parents[2]
-VERSION = "7.24.0-unibpm.2"
+VERSION = "7.25.0"
 
 
 class RunLauncherTest(unittest.TestCase):
@@ -46,7 +46,7 @@ with (root / "build-calls").open("a") as log:
 if os.environ.get("BUILD_EXIT") != "0":
     sys.exit(int(os.environ["BUILD_EXIT"]))
 suffix = "" if boot == "3" else "-4"
-target = root / f"distro/run{suffix}/distro/target/camunda-bpm-run{suffix}-7.24.0-unibpm.2.zip"
+target = root / f"distro/run{suffix}/distro/target/camunda-bpm-run{suffix}-7.25.0.zip"
 target.parent.mkdir(parents=True, exist_ok=True)
 shutil.copyfile(root / f"fixture-{boot}.zip", target)
 ''')
