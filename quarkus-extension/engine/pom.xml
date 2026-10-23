@@ -6,7 +6,7 @@
   <parent>
     <artifactId>camunda-bpm-quarkus-parent</artifactId>
     <groupId>org.camunda.bpm.quarkus</groupId>
-    <version>7.25.0</version>
+    <version>7.25.1</version>
   </parent>
 
   <artifactId>camunda-bpm-quarkus-engine-parent</artifactId>

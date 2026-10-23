@@ -236,8 +236,8 @@ scope по процедуре из раздела 19.
 Поддерживаемый embedded Webapp path состоит из двух артефактов:
 
 ```text
-org.camunda.bpm.webapp:camunda-webapp-jakarta:jar:classes:7.25.0
-org.camunda.bpm.webapp:camunda-webapp-webjar:jar:7.25.0
+org.camunda.bpm.webapp:camunda-webapp-jakarta:jar:classes:7.25.1
+org.camunda.bpm.webapp:camunda-webapp-webjar:jar:7.25.1
 ```
 
 `classes` JAR содержит Jakarta-классы и ресурсы Cockpit/Admin/Tasklist, а Webjar
@@ -291,7 +291,7 @@ version, удаление module POM и удаление Webjar из allowlist.
 Consumer-facing BOM:
 
 ```text
-org.camunda.bpm:camunda-bom:7.25.0
+org.camunda.bpm:camunda-bom:7.25.1
 ```
 
 Он управляет ровно 30 runtime coordinates и не рекламирует retained modules.

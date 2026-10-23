@@ -13,7 +13,7 @@ Use Java 17 or 21 and import the public Boot 4 platform BOM:
     <dependency>
       <groupId>org.camunda.bpm</groupId>
       <artifactId>camunda-bom-spring-boot-4</artifactId>
-      <version>7.25.0</version>
+      <version>7.25.1</version>
       <type>pom</type>
       <scope>import</scope>
     </dependency>
@@ -21,14 +21,14 @@ Use Java 17 or 21 and import the public Boot 4 platform BOM:
 </dependencyManagement>
 ```
 
-This BOM imports the supported fork catalogue and Boot 4.0.8, and manages all
-seven Tomcat coordinates at 11.0.26 plus HttpClient 5.6.3 / HttpCore 5.4.3.
+This BOM imports the supported fork catalogue and Boot 4.1.1, and manages all
+seven Tomcat coordinates at 11.0.27 plus HttpClient 5.6.4 / HttpCore 5.4.3.
 No copied Tomcat or HTTP overrides are required in the application.
 If a separate Boot BOM import is retained, put the UniBPM platform import first.
 Explicit application dependency-management entries still take precedence;
 verify the resolved dependency tree when maintaining application overrides.
 If the application inherits `spring-boot-starter-parent`, replace that parent
-with `org.camunda.bpm:camunda-spring-boot-4-parent:7.25.0` (and an empty
+with `org.camunda.bpm:camunda-spring-boot-4-parent:7.25.1` (and an empty
 `relativePath`). It retains Boot's build defaults and supplies the platform BOM.
 Importing our BOM underneath the original Boot parent does not override its
 inherited management. With a custom parent, select the platform BOM at the level
@@ -63,6 +63,10 @@ for the application itself. In particular, custom health contributors use
 uses `spring.web.error.include-message`, replacing `server.error.include-message`.
 Keep production error visibility at the application's intended setting.
 
+For applications already on Boot 4.0, also review the
+[Boot 4.1 upgrade notes](https://github.com/spring-projects/spring-boot/wiki/Spring-Boot-4.1-Release-Notes#upgrading-from-spring-boot-40).
+Keep the platform's Tomcat override: Boot 4.1.1 manages an older Tomcat version.
+
 Rebuild the consumer Jib image and verify its Spring Security integration,
 authentication, process applications, custom plugins, REST payloads, stored
 Spin variables, async jobs and real PostgreSQL data. This fork does not change
@@ -85,7 +89,7 @@ and the remaining CI and consumer acceptance work.
 ## Keycloak identity provider
 
 Для Boot 4 замените upstream `camunda-platform-7-keycloak:7.24.0` на
-`org.camunda.bpm.extension:camunda-platform-7-keycloak-spring-7:7.25.0`.
+`org.camunda.bpm.extension:camunda-platform-7-keycloak-spring-7:7.25.1`.
 Не подключайте оба JAR одновременно. Настройки и Java-пакеты сохранены.
 Используйте публичный Boot 4 BOM выше; дополнительные HTTP-overrides не нужны.
 Подробности: [модуль Keycloak](../extensions/keycloak-spring-7/README.md).

@@ -7,7 +7,7 @@ cd "$repo_root"
 ./scripts/verify-build-toolchain.sh
 ./scripts/verify-publication-manifest.sh
 
-fork_version="7.25.0"
+fork_version="7.25.1"
 allowlist="ci/maven-publication-allowlist.txt"
 audit_root="$(mktemp -d "${TMPDIR:-/tmp}/unibpm-publication-consumer.XXXXXX")"
 staging_repo="$audit_root/repository"
@@ -97,7 +97,7 @@ import sys
 
 path, repository_url, version = Path(sys.argv[1]), sys.argv[2], sys.argv[3]
 boot_major = sys.argv[4]
-boot_version = "4.0.8" if boot_major == "4" else "3.5.5"
+boot_version = "4.1.1" if boot_major == "4" else "3.5.5"
 starter_suffix = "-4" if boot_major == "4" else ""
 keycloak_dependency = ""
 if boot_major == "4":
@@ -388,7 +388,7 @@ q = lambda name: "{" + ns + "}" + name
 base = ET.parse(sys.argv[1]).getroot()
 for directory, group, artifact, version, keep_import in (
     (sys.argv[2], "org.camunda.bpm", "camunda-spring-boot-4-parent", sys.argv[4], False),
-    (sys.argv[3], "org.springframework.boot", "spring-boot-starter-parent", "4.0.8", True),
+    (sys.argv[3], "org.springframework.boot", "spring-boot-starter-parent", "4.1.1", True),
 ):
     root = copy.deepcopy(base)
     parent = ET.Element(q("parent"))
@@ -413,12 +413,15 @@ sys.path.insert(0, str(Path("scripts/lib").resolve()))
 from fork_release import verify_consumer_tomcat, verify_keycloak_http_components
 
 unsafe, supported = [Path(p).read_text() for p in sys.argv[1:]]
+# Boot 4.1.1 already manages the required HTTP versions, but its inherited
+# Tomcat 11.0.24 management still overrides the platform BOM's 11.0.27.
+verify_keycloak_http_components(unsafe)
 try:
-    verify_keycloak_http_components(unsafe)
+    verify_consumer_tomcat(unsafe, "4")
 except ValueError:
     pass
 else:
-    raise SystemExit("negative control did not detect Boot parent overriding the platform BOM")
+    raise SystemExit("negative control did not detect Boot parent overriding the platform Tomcat version")
 verify_keycloak_http_components(supported)
 verify_consumer_tomcat(supported, "4")
 print("PASS: public application parent preserves HTTP and Tomcat pins; unsafe Boot parent detected")
@@ -482,7 +485,7 @@ fi
 cat > build/reports/publication-consumer-smoke.txt <<'EOF'
 UniBPM publication consumer smoke test
 Result: SUCCESS
-Fork version: 7.25.0
+Fork version: 7.25.1
 Staged publication coordinates: 46
 Fresh Maven dependency cache: YES
 dependency:tree: SUCCESS
@@ -492,7 +495,7 @@ Webjar resolved: YES
 Jakarta Webapp classes classifier resolved: YES
 Jakarta REST resolved: YES
 Boot 3 / Spring 6 and Boot 4 / Spring 7 verified separately: YES
-Tomcat versions: Boot 3 = 10.1.44; Boot 4 = 11.0.26
+Tomcat versions: Boot 3 = 10.1.44; Boot 4 = 11.0.27
 Engine, Spin JSON, rollback, REQUIRES_NEW, jobs, REST, health and Webapp login: SUCCESS
 Core starter without web, JPA, Actuator or Spin: SUCCESS
 Keycloak Spring 7 JAR: HTTP/startup tests, URI retry, form encoding and property binding: SUCCESS

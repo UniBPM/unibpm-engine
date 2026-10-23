@@ -6,13 +6,13 @@
   <parent>
     <groupId>org.camunda.bpm</groupId>
     <artifactId>camunda-root</artifactId>
-    <version>7.25.0</version>
+    <version>7.25.1</version>
     <relativePath>../../pom.xml</relativePath>
   </parent>
 
   <groupId>org.camunda.connect</groupId>
   <artifactId>camunda-connect-bom</artifactId>
-  <version>7.25.0</version>
+  <version>7.25.1</version>
   <name>Camunda Platform - connect - bom</name>
   <packaging>pom</packaging>
 

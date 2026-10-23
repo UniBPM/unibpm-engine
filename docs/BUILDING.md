@@ -7,7 +7,7 @@
 запуска не нужны. В дистрибутив входят REST API, Cockpit, Tasklist, Admin,
 пример Invoice и необязательная интеграция OAuth2.
 
-В Run 4 включён Tomcat **11.0.26**, в Run 3 — **10.1.60**. Обновление Tomcat
+В Run 4 включён Tomcat **11.0.27**, в Run 3 — **10.1.60**. Обновление Tomcat
 в Run 3 действует только на дистрибутив; зависимости публичных Boot 3 стартеров
 остались прежними. После обновления исходников пересоберите архив (`--rebuild`).
 
@@ -137,20 +137,20 @@ export PATH="$JAVA_HOME/bin:$PATH"
 тесты и создаёт два одинаковых по содержимому архива. Для Boot 4:
 
 ```text
-distro/run-4/distro/target/camunda-bpm-run-4-7.25.0.zip
-distro/run-4/distro/target/camunda-bpm-run-4-7.25.0.tar.gz
+distro/run-4/distro/target/camunda-bpm-run-4-7.25.1.zip
+distro/run-4/distro/target/camunda-bpm-run-4-7.25.1.tar.gz
 ```
 
 Для Boot 3:
 
 ```text
-distro/run/distro/target/camunda-bpm-run-7.25.0.zip
-distro/run/distro/target/camunda-bpm-run-7.25.0.tar.gz
+distro/run/distro/target/camunda-bpm-run-7.25.1.zip
+distro/run/distro/target/camunda-bpm-run-7.25.1.tar.gz
 ```
 
 | Выбор | Spring Boot | Spring Framework | Модуль |
 | --- | --- | --- | --- |
-| `--boot 4` (по умолчанию) | 4.0.8 | 7.0.9 | `distro/run-4` |
+| `--boot 4` (по умолчанию) | 4.1.1 | 7.0.9 | `distro/run-4` |
 | `--boot 3` | 3.5.5 | 6.2.10 | `distro/run` |
 
 Выбор выполняется при сборке: каждый архив содержит один согласованный стек.

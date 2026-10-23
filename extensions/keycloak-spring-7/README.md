@@ -1,7 +1,7 @@
 # Keycloak identity provider для Spring 7
 
 Модуль адаптирует community-расширение Keycloak для нашего Camunda 7.24 / Spring
-Boot 4.0.8 / Spring Framework 7. Исходники находятся здесь, в `src/main/java`;
+Boot 4.1.1 / Spring Framework 7. Исходники находятся здесь, в `src/main/java`;
 скачивать исходники с GitHub во время сборки не требуется.
 
 Источник: [camunda-community-hub/camunda-platform-7-keycloak, тег 7.24.0](https://github.com/camunda-community-hub/camunda-platform-7-keycloak/tree/7.24.0),
@@ -19,8 +19,9 @@ commit `ec49655ed70bfd21d75fdf66a2d1e563cd8fcc0b`, каталог `extension/src
 - Java-пакеты, класс `KeycloakIdentityProviderPlugin` и настройки сохранены.
   Код отформатирован под проверки форка; публичные имена API сохранены.
 - Зависимости управляются существующим Boot 4 parent форка; bytecode — Java 17.
-- HTTP-транспорт обновлён до HttpClient 5.6.3 / HttpCore 5.4.3: это закрывает
-  CVE-2026-64607, CVE-2026-54399 и CVE-2026-54428 в версиях из Boot 4.0.8 BOM.
+- HTTP-транспорт использует HttpClient 5.6.4 / HttpCore 5.4.3 и сохраняет
+  исправления CVE-2026-64607, CVE-2026-54399 и CVE-2026-54428, добавленные
+  при переходе с исходного Boot 4.0.8 BOM.
   Основание: [Apache HttpClient 5.6.3](https://github.com/apache/httpcomponents-client/releases/tag/rel/v5.6.3)
   и [Apache HttpCore 5.4.3](https://github.com/apache/httpcomponents-core/releases/tag/rel/v5.4.3).
 
@@ -74,7 +75,7 @@ SBOM/security jobs и `release:maven-publish` включают этот арте
 <dependency>
   <groupId>org.camunda.bpm.extension</groupId>
   <artifactId>camunda-platform-7-keycloak-spring-7</artifactId>
-  <version>7.25.0</version>
+  <version>7.25.1</version>
 </dependency>
 ```
 
@@ -86,7 +87,7 @@ SBOM/security jobs и `release:maven-publish` включают этот арте
     <dependency>
       <groupId>org.camunda.bpm</groupId>
       <artifactId>camunda-bom-spring-boot-4</artifactId>
-      <version>7.25.0</version>
+      <version>7.25.1</version>
       <type>pom</type>
       <scope>import</scope>
     </dependency>
@@ -94,7 +95,7 @@ SBOM/security jobs и `release:maven-publish` включают этот арте
 </dependencyManagement>
 ```
 
-Он включает согласованные версии форка, Boot 4.0.8, Tomcat и HTTP-транспорта.
+Он включает согласованные версии форка, Boot 4.1.1, Tomcat и HTTP-транспорта.
 Версию зависимости плагина тогда можно опустить. Отдельные HTTP-overrides не нужны.
 
 Если приложение наследуется от `spring-boot-starter-parent`, замените его нашим
@@ -104,7 +105,7 @@ SBOM/security jobs и `release:maven-publish` включают этот арте
 <parent>
   <groupId>org.camunda.bpm</groupId>
   <artifactId>camunda-spring-boot-4-parent</artifactId>
-  <version>7.25.0</version>
+  <version>7.25.1</version>
   <relativePath/>
 </parent>
 ```

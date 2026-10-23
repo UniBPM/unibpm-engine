@@ -185,7 +185,7 @@ public class BootRuntimeSmokeTest {
               .followRedirects(HttpClient.Redirect.NORMAL)
               .build();
       assertTrue(get(client, base + "/engine-rest/engine").body().contains("default"));
-      assertTrue(get(client, base + "/engine-rest/version").body().contains("7.25.0"));
+      assertTrue(get(client, base + "/engine-rest/version").body().contains("7.25.1"));
       assertTrue(get(client, base + "/actuator/health").body().contains("UP"));
       for (String app : new String[] {"admin", "cockpit", "tasklist"}) {
         var page = get(client, base + "/camunda/app/" + app + "/default/");

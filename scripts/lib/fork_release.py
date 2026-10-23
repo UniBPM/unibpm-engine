@@ -17,7 +17,7 @@ from pathlib import Path
 
 BASE_REF = "upstream/7.24"
 BASE_VERSION = "7.24.0"
-FORK_VERSION = "7.25.0"
+FORK_VERSION = "7.25.1"
 NS = {"m": "http://maven.apache.org/POM/4.0.0"}
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -398,7 +398,7 @@ def third_party_snapshot(ref: str | None, exclude_paths: set[str] | None = None)
 
 def verify_consumer_tomcat(tree: str, boot_major: str) -> None:
     """Check selected versions, including optional Tomcat modules when present."""
-    expected = {"3": "10.1.44", "4": "11.0.26"}[boot_major]
+    expected = {"3": "10.1.44", "4": "11.0.27"}[boot_major]
     resolved = set()
     for line in tree.splitlines():
         if "omitted for" in line:
@@ -416,7 +416,7 @@ def verify_consumer_tomcat(tree: str, boot_major: str) -> None:
 
 def verify_keycloak_http_components(tree: str) -> None:
     """Reject consumer BOM downgrades of the Keycloak HTTP transport."""
-    expected = {"httpclient5": "5.6.3", "httpcore5": "5.4.3", "httpcore5-h2": "5.4.3"}
+    expected = {"httpclient5": "5.6.4", "httpcore5": "5.4.3", "httpcore5-h2": "5.4.3"}
     resolved = set()
     for line in tree.splitlines():
         if "omitted for" in line:
@@ -435,8 +435,8 @@ def verify_third_party(write_report: bool = True) -> None:
     before_props, before_coords = third_party_snapshot(BASE_REF)
     after_props, after_coords = third_party_snapshot(None, BOOT4_POMS)
     errors: list[str] = []
-    if after_props.pop("version.spring-boot4", set()) != {"4.0.8"}:
-        errors.append("the isolated Spring Boot 4 version must be exactly 4.0.8")
+    if after_props.pop("version.spring-boot4", set()) != {"4.1.1"}:
+        errors.append("the isolated Spring Boot 4 version must be exactly 4.1.1")
     # Only these new modules may use the reviewed Boot 4 dependency declarations.
     # Only the validated Run 3 distribution Tomcat pins are removed above;
     # every other old-module declaration undergoes the upstream comparison.
