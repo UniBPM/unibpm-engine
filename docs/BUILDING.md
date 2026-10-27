@@ -150,7 +150,7 @@ distro/run/distro/target/camunda-bpm-run-7.25.1.tar.gz
 
 | Выбор | Spring Boot | Spring Framework | Модуль |
 | --- | --- | --- | --- |
-| `--boot 4` (по умолчанию) | 4.1.1 | 7.0.9 | `distro/run-4` |
+| `--boot 4` (по умолчанию) | 4.1.2 | 7.0.10 | `distro/run-4` |
 | `--boot 3` | 3.5.5 | 6.2.10 | `distro/run` |
 
 Выбор выполняется при сборке: каждый архив содержит один согласованный стек.

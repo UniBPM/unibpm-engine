@@ -416,7 +416,7 @@ def verify_consumer_tomcat(tree: str, boot_major: str) -> None:
 
 def verify_keycloak_http_components(tree: str) -> None:
     """Reject consumer BOM downgrades of the Keycloak HTTP transport."""
-    expected = {"httpclient5": "5.6.4", "httpcore5": "5.4.3", "httpcore5-h2": "5.4.3"}
+    expected = {"httpclient5": "5.6.5", "httpcore5": "5.4.4", "httpcore5-h2": "5.4.4"}
     resolved = set()
     for line in tree.splitlines():
         if "omitted for" in line:
@@ -435,8 +435,8 @@ def verify_third_party(write_report: bool = True) -> None:
     before_props, before_coords = third_party_snapshot(BASE_REF)
     after_props, after_coords = third_party_snapshot(None, BOOT4_POMS)
     errors: list[str] = []
-    if after_props.pop("version.spring-boot4", set()) != {"4.1.1"}:
-        errors.append("the isolated Spring Boot 4 version must be exactly 4.1.1")
+    if after_props.pop("version.spring-boot4", set()) != {"4.1.2"}:
+        errors.append("the isolated Spring Boot 4 version must be exactly 4.1.2")
     # Only these new modules may use the reviewed Boot 4 dependency declarations.
     # Only the validated Run 3 distribution Tomcat pins are removed above;
     # every other old-module declaration undergoes the upstream comparison.

@@ -97,7 +97,7 @@ import sys
 
 path, repository_url, version = Path(sys.argv[1]), sys.argv[2], sys.argv[3]
 boot_major = sys.argv[4]
-boot_version = "4.1.1" if boot_major == "4" else "3.5.5"
+boot_version = "4.1.2" if boot_major == "4" else "3.5.5"
 starter_suffix = "-4" if boot_major == "4" else ""
 keycloak_dependency = ""
 if boot_major == "4":
@@ -373,7 +373,7 @@ PY
 
 if [[ "$boot_major" == "4" ]]; then
   # Maven inherits Boot's dependency management before it imports a child BOM.
-  # Prove that the old parent is rejected and the public replacement is safe.
+  # Explicitly downgrade Tomcat so this control does not depend on Boot's defaults.
   parent_consumer="$audit_root/parent-consumer-4"
   unsafe_consumer="$audit_root/unsafe-parent-consumer-4"
   python3 - "$consumer_pom" "$parent_consumer" "$unsafe_consumer" "$fork_version" <<'PYPARENT'
@@ -388,7 +388,7 @@ q = lambda name: "{" + ns + "}" + name
 base = ET.parse(sys.argv[1]).getroot()
 for directory, group, artifact, version, keep_import in (
     (sys.argv[2], "org.camunda.bpm", "camunda-spring-boot-4-parent", sys.argv[4], False),
-    (sys.argv[3], "org.springframework.boot", "spring-boot-starter-parent", "4.1.1", True),
+    (sys.argv[3], "org.springframework.boot", "spring-boot-starter-parent", "4.1.2", True),
 ):
     root = copy.deepcopy(base)
     parent = ET.Element(q("parent"))
@@ -397,6 +397,8 @@ for directory, group, artifact, version, keep_import in (
     root.insert(1, parent)
     if not keep_import:
         root.remove(root.find(q("dependencyManagement")))
+    else:
+        ET.SubElement(root.find(q("properties")), q("tomcat.version")).text = "11.0.26"
     Path(directory).mkdir(parents=True, exist_ok=True)
     ET.indent(root, space="  ")
     ET.ElementTree(root).write(Path(directory) / "pom.xml", encoding="utf-8", xml_declaration=True)
@@ -413,18 +415,19 @@ sys.path.insert(0, str(Path("scripts/lib").resolve()))
 from fork_release import verify_consumer_tomcat, verify_keycloak_http_components
 
 unsafe, supported = [Path(p).read_text() for p in sys.argv[1:]]
-# Boot 4.1.1 already manages the required HTTP versions, but its inherited
-# Tomcat 11.0.24 management still overrides the platform BOM's 11.0.27.
+# The deliberately downgraded parent must resolve the wrong Tomcat version,
+# even when the current Boot release and the platform normally agree.
 verify_keycloak_http_components(unsafe)
 try:
     verify_consumer_tomcat(unsafe, "4")
-except ValueError:
-    pass
+except ValueError as error:
+    if "unexpected Boot 4 Tomcat dependency:" not in str(error) or "11.0.26" not in str(error):
+        raise SystemExit(f"negative control failed for the wrong reason: {error}") from error
 else:
-    raise SystemExit("negative control did not detect Boot parent overriding the platform Tomcat version")
+    raise SystemExit("negative control did not detect the explicit parent Tomcat downgrade")
 verify_keycloak_http_components(supported)
 verify_consumer_tomcat(supported, "4")
-print("PASS: public application parent preserves HTTP and Tomcat pins; unsafe Boot parent detected")
+print("PASS: public application parent preserves HTTP and Tomcat pins; explicit parent Tomcat downgrade detected")
 PYCHECKPARENT
   cp -R "$consumer_dir/src" "$parent_consumer/src"
   ./mvnw -B -ntp --settings "$consumer_settings" -f "$parent_consumer/pom.xml" \
@@ -500,7 +503,7 @@ Engine, Spin JSON, rollback, REQUIRES_NEW, jobs, REST, health and Webapp login: 
 Core starter without web, JPA, Actuator or Spin: SUCCESS
 Keycloak Spring 7 JAR: HTTP/startup tests, URI retry, form encoding and property binding: SUCCESS
 Boot 4 dependency management: public platform BOM only; no injected overrides
-Boot 4 parent inheritance: public application parent tested; original Boot parent downgrade rejected
+Boot 4 parent inheritance: public application parent tested; explicit parent Tomcat downgrade rejected
 Spin JSON resolved: YES
 Excluded fork modules resolved: NO
 Fork-owned 7.24.0 runtime artifacts resolved: NO

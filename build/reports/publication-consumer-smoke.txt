@@ -15,7 +15,7 @@ Engine, Spin JSON, rollback, REQUIRES_NEW, jobs, REST, health and Webapp login: 
 Core starter without web, JPA, Actuator or Spin: SUCCESS
 Keycloak Spring 7 JAR: HTTP/startup tests, URI retry, form encoding and property binding: SUCCESS
 Boot 4 dependency management: public platform BOM only; no injected overrides
-Boot 4 parent inheritance: public application parent tested; original Boot parent downgrade rejected
+Boot 4 parent inheritance: public application parent tested; explicit parent Tomcat downgrade rejected
 Spin JSON resolved: YES
 Excluded fork modules resolved: NO
 Fork-owned 7.24.0 runtime artifacts resolved: NO
