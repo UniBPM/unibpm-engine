@@ -26,20 +26,21 @@ POMs. The Boot 4 test helper is build-only. No Run, security starter, External
 Task client, Connect, CDI, XML Spin or application-server coordinate is added
 to the public Maven surface.
 
-Boot 4 uses 4.0.8 dependency management, including Framework 7.0.9 and Jackson
+Boot 4 uses 4.1.2 dependency management, including Framework 7.0.10 and Jackson
 2 compatibility through `spring-boot-jackson2`. Jakarta EE 11 supplies APIs
 not managed by Boot. Boot 3 keeps its existing 3.5.5 / Framework 6.2.10 baseline.
 Consumers select exactly one starter line. Boot 4 uses the public
 `camunda-bom-spring-boot-4`, which imports the supported fork catalogue and
-Boot 4.0.8 and directly manages Tomcat 11.0.26 and the fixed HTTP transport
-(HttpClient 5.6.3, HttpCore 5.4.3). The starter parent imports the same platform.
+Boot 4.1.2 and directly manages Tomcat 11.0.27 and the fixed HTTP transport
+(HttpClient 5.6.5, HttpCore 5.4.4). The starter parent imports the same platform.
 Consumers need no copied overrides. A separately retained Boot BOM must follow
 this platform import; explicit application management still has Maven precedence.
 Applications that inherit the Boot starter parent use the public
 `camunda-spring-boot-4-parent` instead. It retains Boot build defaults, imports
 the platform BOM and overrides Boot's HTTP/Tomcat version properties; otherwise
 inherited dependency management takes precedence over an imported BOM. The fresh
-consumer checks both supported variants and detects the original parent downgrade.
+consumer checks both supported variants and rejects an explicitly downgraded
+Tomcat property inherited from the original Boot parent, independently of Boot's defaults.
 Both lines expose `org.camunda.*` APIs. The shared fork BOM's runtime catalogue
 and public Boot 3 dependency-management contract remain unchanged.
 Run 3 alone overrides the same seven Tomcat coordinates to 10.1.60 in

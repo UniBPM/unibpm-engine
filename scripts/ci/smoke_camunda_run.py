@@ -147,7 +147,7 @@ class PackagedRunTest(unittest.TestCase):
         names += core_names
         expected = {
             "3": ("3.5.5", "6.2.10", "10.1.60"),
-            "4": ("4.0.8", "7.0.9", "11.0.26"),
+            "4": ("4.1.2", "7.0.10", "11.0.27"),
         }[self.boot_major]
         for artifact, version in zip(("spring-boot", "spring-core", "tomcat-embed-core"), expected):
             self.assertIn(f"{artifact}-{version}.jar", names)

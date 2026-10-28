@@ -344,22 +344,26 @@ public class HttpRequestConfigTest {
   @Test
   public void shouldNotChangeDefaultConfig() {
     // given
+    wireMockRule.stubFor(get(urlEqualTo("/example")).willReturn(aResponse().withStatus(200)));
     HttpClient client = (HttpClient) Whitebox.getInternalState(connector, "httpClient");
-    connector
-        .createRequest()
-        .url(EXAMPLE_URL)
-        .get()
-        .configOption(RequestConfigOption.CONNECTION_TIMEOUT.getName(), Timeout.ofSeconds(10))
-        .configOption(
-            RequestConfigOption.CONNECTION_REQUEST_TIMEOUT.getName(), Timeout.ofSeconds(10))
-        .configOption(RequestConfigOption.CONNECTION_KEEP_ALIVE.getName(), Timeout.ofSeconds(10))
-        .configOption(RequestConfigOption.MAX_REDIRECTS.getName(), 0)
-        .execute();
+    HttpResponse response =
+        connector
+            .createRequest()
+            .url("http://localhost:" + wireMockRule.port() + "/example")
+            .get()
+            .configOption(RequestConfigOption.CONNECTION_TIMEOUT.getName(), Timeout.ofSeconds(10))
+            .configOption(
+                RequestConfigOption.CONNECTION_REQUEST_TIMEOUT.getName(), Timeout.ofSeconds(10))
+            .configOption(
+                RequestConfigOption.CONNECTION_KEEP_ALIVE.getName(), Timeout.ofSeconds(10))
+            .configOption(RequestConfigOption.MAX_REDIRECTS.getName(), 0)
+            .execute();
 
     // when
     RequestConfig config = (RequestConfig) Whitebox.getInternalState(client, "defaultConfig");
 
     // then
+    assertThat(response.getStatusCode()).isEqualTo(200);
     assertThat(config.getMaxRedirects()).isEqualTo(50);
     assertThat(config.getConnectTimeout()).isNull();
     assertThat(config.getConnectionRequestTimeout()).isEqualTo(Timeout.ofMinutes(3));

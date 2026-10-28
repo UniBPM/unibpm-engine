@@ -125,7 +125,7 @@ class MavenJobTokenAuthTest(unittest.TestCase):
                 "CI_JOB_TOKEN": SENTINEL,
                 "CI_COMMIT_REF_PROTECTED": "true",
                 "CI_COMMIT_BRANCH": "development",
-                "CI_COMMIT_TAG": "7.25.0",
+                "CI_COMMIT_TAG": "7.25.1",
             }
         )
         result = subprocess.run(
@@ -158,7 +158,7 @@ class MavenJobTokenAuthTest(unittest.TestCase):
                     "--repository-url",
                     "https://gitlab.example/api/v4/projects/14/packages/maven",
                     "--fork-version",
-                    "7.25.0",
+                    "7.25.1",
                     "--git-commit-sha",
                     "a" * 40,
                     "--git-ref",
@@ -185,7 +185,7 @@ class MavenJobTokenAuthTest(unittest.TestCase):
                 encoding="utf-8"
             ) + text_output.read_text(encoding="utf-8")
 
-        self.assertEqual("7.25.0", receipt["forkVersion"])
+        self.assertEqual("7.25.1", receipt["forkVersion"])
         self.assertEqual("a" * 40, receipt["gitCommitSha"])
         self.assertEqual("development", receipt["gitRef"])
         self.assertEqual("8037", receipt["pipelineId"])

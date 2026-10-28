@@ -151,7 +151,7 @@ class GitLabMavenPolicyTest(unittest.TestCase):
             )))
 
     def test_new_release_family_and_combined_legacy_protection_pass(self) -> None:
-        self.version = "7.25.0"
+        self.version = "7.25.1"
         for pattern in (
             r"7\.24\.0-unibpm\.[0-9]+|7\.25\.[0-9]+",
             r"7\.25\.[0-9]+|7\.24\.0-unibpm\.[0-9]+",
@@ -161,28 +161,28 @@ class GitLabMavenPolicyTest(unittest.TestCase):
                 self.assertEqual(CHECK.PolicyState.SAFE_TARGETED_IMMUTABLE, state)
 
     def test_new_only_policy_does_not_protect_legacy_release(self) -> None:
-        self.version = "7.25.0"
+        self.version = "7.25.1"
         with self.assertRaisesRegex(CHECK.GitLabPolicyError, "UNSAFE"):
             self.check(Response(self.payload(allowed=True, exception=r"7\.25\.[0-9]+")))
 
     def test_global_off_cannot_reallow_legacy_release(self) -> None:
-        self.version = "7.25.0"
+        self.version = "7.25.1"
         for legacy in (r"7\.24\.0-unibpm\.1", r"7\.24\.0-unibpm\.2"):
             with self.subTest(legacy=legacy), self.assertRaisesRegex(CHECK.GitLabPolicyError, "release family"):
                 self.check(Response(self.payload(exception=legacy)))
 
     def test_old_release_policy_does_not_protect_new_release(self) -> None:
-        self.version = "7.25.0"
+        self.version = "7.25.1"
         with self.assertRaisesRegex(CHECK.GitLabPolicyError, "UNSAFE.*does not block"):
             self.check(Response(self.payload(allowed=True, exception=r"7\.24\.0-unibpm\.[0-9]+")))
 
     def test_new_release_policy_must_protect_the_entire_family(self) -> None:
-        self.version = "7.25.0"
+        self.version = "7.25.1"
         with self.assertRaisesRegex(CHECK.GitLabPolicyError, "only the current version"):
-            self.check(Response(self.payload(allowed=True, exception=r"7\.25\.0")))
+            self.check(Response(self.payload(allowed=True, exception=r"7\.25\.1")))
 
     def test_global_off_rejects_combined_exception_allowing_new_release(self) -> None:
-        self.version = "7.25.0"
+        self.version = "7.25.1"
         with self.assertRaisesRegex(CHECK.GitLabPolicyError, "target version"):
             self.check(Response(self.payload(exception=r"7\.24\.0-unibpm\.[0-9]+|7\.25\.[0-9]+")))
 

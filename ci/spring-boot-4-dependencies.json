@@ -1032,25 +1032,25 @@
   },
   "bom/camunda-bom-spring-boot-4/pom.xml": {
     "properties": {
-      "version.tomcat-boot4": "11.0.26"
+      "version.tomcat-boot4": "11.0.27"
     },
     "externalDeclarations": [
       [
         "org.apache.httpcomponents.client5",
         "httpclient5",
-        "5.6.3",
+        "5.6.5",
         "dependency"
       ],
       [
         "org.apache.httpcomponents.core5",
         "httpcore5",
-        "5.4.3",
+        "5.4.4",
         "dependency"
       ],
       [
         "org.apache.httpcomponents.core5",
         "httpcore5-h2",
-        "5.4.3",
+        "5.4.4",
         "dependency"
       ],
       [
@@ -1098,22 +1098,22 @@
       [
         "org.springframework.boot",
         "spring-boot-dependencies",
-        "4.0.8",
+        "4.1.2",
         "dependency"
       ]
     ]
   },
   "bom/camunda-spring-boot-4-parent/pom.xml": {
     "properties": {
-      "tomcat.version": "11.0.26",
-      "httpclient5.version": "5.6.3",
-      "httpcore5.version": "5.4.3"
+      "tomcat.version": "11.0.27",
+      "httpclient5.version": "5.6.5",
+      "httpcore5.version": "5.4.4"
     },
     "externalDeclarations": [],
     "externalParent": [
       "org.springframework.boot",
       "spring-boot-starter-parent",
-      "4.0.8"
+      "4.1.2"
     ]
   }
 }
