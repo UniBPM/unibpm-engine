@@ -28,7 +28,7 @@ fork_version="$(awk -F'|' '
     for (version in versions) print version
   }
 ' ci/maven-publication-allowlist.txt)"
-if [[ "$fork_version" != "7.25.1" ]]; then
+if [[ "$fork_version" != "7.25.2" ]]; then
   echo "ERROR: allowlisted fork version is not the approved release version" >&2
   exit 1
 fi

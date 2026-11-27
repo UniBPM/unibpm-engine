@@ -75,7 +75,7 @@ SBOM/security jobs и `release:maven-publish` включают этот арте
 <dependency>
   <groupId>org.camunda.bpm.extension</groupId>
   <artifactId>camunda-platform-7-keycloak-spring-7</artifactId>
-  <version>7.25.1</version>
+  <version>7.25.2</version>
 </dependency>
 ```
 
@@ -87,7 +87,7 @@ SBOM/security jobs и `release:maven-publish` включают этот арте
     <dependency>
       <groupId>org.camunda.bpm</groupId>
       <artifactId>camunda-bom-spring-boot-4</artifactId>
-      <version>7.25.1</version>
+      <version>7.25.2</version>
       <type>pom</type>
       <scope>import</scope>
     </dependency>
@@ -105,7 +105,7 @@ SBOM/security jobs и `release:maven-publish` включают этот арте
 <parent>
   <groupId>org.camunda.bpm</groupId>
   <artifactId>camunda-spring-boot-4-parent</artifactId>
-  <version>7.25.1</version>
+  <version>7.25.2</version>
   <relativePath/>
 </parent>
 ```

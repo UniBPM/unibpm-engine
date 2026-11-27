@@ -6,7 +6,7 @@ set +x
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$repo_root"
 
-fork_version="7.25.1"
+fork_version="7.25.2"
 release_branch="${CI_COMMIT_BRANCH:-}"
 release_tag="${CI_COMMIT_TAG:-}"
 protected_ref="${CI_COMMIT_REF_PROTECTED:-false}"

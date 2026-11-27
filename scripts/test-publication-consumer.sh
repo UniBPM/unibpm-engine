@@ -7,7 +7,7 @@ cd "$repo_root"
 ./scripts/verify-build-toolchain.sh
 ./scripts/verify-publication-manifest.sh
 
-fork_version="7.25.1"
+fork_version="7.25.2"
 allowlist="ci/maven-publication-allowlist.txt"
 audit_root="$(mktemp -d "${TMPDIR:-/tmp}/unibpm-publication-consumer.XXXXXX")"
 staging_repo="$audit_root/repository"
@@ -493,7 +493,7 @@ fi
 cat > build/reports/publication-consumer-smoke.txt <<'EOF'
 UniBPM publication consumer smoke test
 Result: SUCCESS
-Fork version: 7.25.1
+Fork version: 7.25.2
 Staged publication coordinates: 47
 Fresh Maven dependency cache: YES
 dependency:tree: SUCCESS

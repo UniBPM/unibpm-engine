@@ -9,13 +9,13 @@ The shared `camunda-bom` manages exactly the 31 runtime coordinates. It delibera
 The Jakarta Webapp is classifier-sensitive. The only approved coordinate is:
 
 ```text
-org.camunda.bpm.webapp:camunda-webapp-jakarta:jar:classes:7.25.1
+org.camunda.bpm.webapp:camunda-webapp-jakarta:jar:classes:7.25.2
 ```
 
 The module's main WAR is not approved and must not be uploaded. The Webjar produced from that WAR at build time is independently approved because it is a required compile dependency of `camunda-bpm-spring-boot-starter-webapp`:
 
 ```text
-org.camunda.bpm.webapp:camunda-webapp-webjar:jar:7.25.1
+org.camunda.bpm.webapp:camunda-webapp-webjar:jar:7.25.2
 ```
 
 The original 23-coordinate model omitted this propagating edge and could not resolve in a fresh consumer cache. The corrected 24-coordinate runtime closure includes it without adding another parent or runtime dependency.

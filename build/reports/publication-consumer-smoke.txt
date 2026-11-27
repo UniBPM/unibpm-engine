@@ -1,6 +1,6 @@
 UniBPM publication consumer smoke test
 Result: SUCCESS
-Fork version: 7.25.1
+Fork version: 7.25.2
 Staged publication coordinates: 47
 Fresh Maven dependency cache: YES
 dependency:tree: SUCCESS

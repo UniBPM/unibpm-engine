@@ -137,15 +137,15 @@ export PATH="$JAVA_HOME/bin:$PATH"
 тесты и создаёт два одинаковых по содержимому архива. Для Boot 4:
 
 ```text
-distro/run-4/distro/target/unibpm-engine-run-boot4-7.25.1.zip
-distro/run-4/distro/target/unibpm-engine-run-boot4-7.25.1.tar.gz
+distro/run-4/distro/target/unibpm-engine-run-boot4-7.25.2.zip
+distro/run-4/distro/target/unibpm-engine-run-boot4-7.25.2.tar.gz
 ```
 
 Для Boot 3:
 
 ```text
-distro/run/distro/target/camunda-bpm-run-7.25.1.zip
-distro/run/distro/target/camunda-bpm-run-7.25.1.tar.gz
+distro/run/distro/target/camunda-bpm-run-7.25.2.zip
+distro/run/distro/target/camunda-bpm-run-7.25.2.tar.gz
 ```
 
 | Выбор | Spring Boot | Spring Framework | Модуль |

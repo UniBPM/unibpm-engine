@@ -13,7 +13,7 @@ Use Java 17 or 21 and import the public Boot 4 platform BOM:
     <dependency>
       <groupId>org.camunda.bpm</groupId>
       <artifactId>camunda-bom-spring-boot-4</artifactId>
-      <version>7.25.1</version>
+      <version>7.25.2</version>
       <type>pom</type>
       <scope>import</scope>
     </dependency>
@@ -28,7 +28,7 @@ If a separate Boot BOM import is retained, put the UniBPM platform import first.
 Explicit application dependency-management entries still take precedence;
 verify the resolved dependency tree when maintaining application overrides.
 If the application inherits `spring-boot-starter-parent`, replace that parent
-with `org.camunda.bpm:camunda-spring-boot-4-parent:7.25.1` (and an empty
+with `org.camunda.bpm:camunda-spring-boot-4-parent:7.25.2` (and an empty
 `relativePath`). It retains Boot's build defaults and supplies the platform BOM.
 Importing our BOM underneath the original Boot parent does not override its
 inherited management. With a custom parent, select the platform BOM at the level
@@ -91,7 +91,7 @@ and the remaining CI and consumer acceptance work.
 ## Keycloak identity provider
 
 Для Boot 4 замените upstream `camunda-platform-7-keycloak:7.24.0` на
-`org.camunda.bpm.extension:camunda-platform-7-keycloak-spring-7:7.25.1`.
+`org.camunda.bpm.extension:camunda-platform-7-keycloak-spring-7:7.25.2`.
 Не подключайте оба JAR одновременно. Настройки и Java-пакеты сохранены.
 Используйте публичный Boot 4 BOM выше; дополнительные HTTP-overrides не нужны.
 Подробности: [модуль Keycloak](../extensions/keycloak-spring-7/README.md).

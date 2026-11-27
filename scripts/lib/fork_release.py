@@ -17,7 +17,7 @@ from pathlib import Path
 
 BASE_REF = "upstream/7.24"
 BASE_VERSION = "7.24.0"
-FORK_VERSION = "7.25.1"
+FORK_VERSION = "7.25.2"
 NS = {"m": "http://maven.apache.org/POM/4.0.0"}
 ROOT = Path(__file__).resolve().parents[2]
 
