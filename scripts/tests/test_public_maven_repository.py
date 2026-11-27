@@ -60,13 +60,18 @@ class PublicMavenRepositoryTest(unittest.TestCase):
             "source_classifier": "-", "target_group_id": "com.unibpm.engine", "target_artifact_id": "unibpm-engine",
         }}
         public_coordinate = ("com.unibpm.engine.extension", "unibpm-keycloak-spring-7")
-        url = "https://github.com/reunico/unibpm-engine"
+        url = "https://scm.reunico.com/reunico/unibpm-engine"
+        version = staging["FORK_VERSION"]
         data = staging["make_pom"]({"kind": "runtime", "publication_reason": "Keycloak"}, public_coordinate,
-                                   model, mapping, {boot3, engine}, url)
+                                   model, mapping, {boot3, engine}, url, version)
         result = ET.fromstring(data)
         self.assertEqual(public_coordinate, staging["coordinate"](result))
         self.assertEqual(url, result.findtext(tag("url")))
-        self.assertEqual(url, result.findtext(f"{tag('scm')}/{tag('url')}"))
+        scm = result.find(tag("scm"))
+        self.assertEqual(url, scm.findtext(tag("url")))
+        self.assertEqual(f"scm:git:{url}.git", scm.findtext(tag("connection")))
+        self.assertEqual(f"scm:git:{url}.git", scm.findtext(tag("developerConnection")))
+        self.assertEqual(version, scm.findtext(tag("tag")))
         self.assertIsNotNone(result.find(f"{tag('developers')}/{tag('developer')}"))
         self.assertNotIn(b"camunda-engine-spring-6", data)
         dependencies = result.findall(f".//{tag('dependency')}")

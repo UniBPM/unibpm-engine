@@ -30,7 +30,7 @@ from fork_release import (  # noqa: E402
 
 
 PUBLIC_GROUP = "com.unibpm.engine"
-PUBLIC_PROJECT_URL = "https://github.com/reunico/unibpm-engine"
+PUBLIC_PROJECT_URL = "https://scm.reunico.com/reunico/unibpm-engine"
 PUBLIC_SCOPES = {"shared", "boot4"}
 CONSUMER_POMS = {"camunda-bom", "camunda-bom-spring-boot-4", "camunda-spring-boot-4-parent"}
 OPTIONAL_CONNECT = ("org.camunda.bpm", "camunda-engine-plugin-connect")
@@ -131,6 +131,7 @@ def make_pom(
     published: dict[tuple[str, str], dict[str, str]],
     owned: set[tuple[str, str]],
     project_url: str,
+    scm_tag: str,
 ) -> bytes:
     group, artifact = public_coordinate
     if row["kind"] == "runtime":
@@ -180,7 +181,7 @@ def make_pom(
     scm = ET.SubElement(pom, tag("scm"))
     set_value(scm, "connection", f"scm:git:{project_url}.git")
     set_value(scm, "developerConnection", f"scm:git:{project_url}.git")
-    set_value(scm, "tag", f"v{FORK_VERSION}")
+    set_value(scm, "tag", scm_tag)
     set_value(scm, "url", project_url)
     ET.indent(pom, space="  ")
     return ET.tostring(pom, encoding="utf-8", xml_declaration=True) + b"\n"
@@ -313,6 +314,7 @@ def prepare(
     output: Path,
     project_url: str = PUBLIC_PROJECT_URL,
     *,
+    scm_tag: str = FORK_VERSION,
     include_docs: bool = False,
     signing_key: str | None = None,
 ) -> None:
@@ -324,6 +326,8 @@ def prepare(
             or parsed_url.username is not None or parsed_url.query or parsed_url.fragment
             or project_url.endswith(".git") or any(c.isspace() for c in project_url)):
         raise ValueError("project URL must be an HTTPS Git repository web URL")
+    if subprocess.run(["git", "check-ref-format", f"refs/tags/{scm_tag}"], check=False).returncode:
+        raise ValueError("SCM tag must be a valid Git tag name")
     if output.exists():
         raise ValueError(f"output repository already exists: {output}")
     rows = read_allowlist()
@@ -354,7 +358,7 @@ def prepare(
             directory = staging / Path(*group.split(".")) / artifact / FORK_VERSION
             directory.mkdir(parents=True)
             stem = directory / f"{artifact}-{FORK_VERSION}"
-            pom = make_pom(row, public_coordinate, model, published, owned, project_url)
+            pom = make_pom(row, public_coordinate, model, published, owned, project_url, scm_tag)
             Path(f"{stem}.pom").write_bytes(pom)
             if row["kind"] == "runtime":
                 stage_jar(ROOT / row["expected_output"], Path(f"{stem}.jar"), row, public_coordinate, pom)
@@ -382,12 +386,13 @@ def main() -> None:
     parser.add_argument("--effective-pom", required=True, type=Path)
     parser.add_argument("--output", required=True, type=Path)
     parser.add_argument("--project-url", default=PUBLIC_PROJECT_URL)
+    parser.add_argument("--scm-tag", default=FORK_VERSION, help="Git tag recorded in the generated POMs")
     parser.add_argument("--with-documentation", action="store_true")
     parser.add_argument("--signing-key", help="OpenPGP key fingerprint available to GPG")
     args = parser.parse_args()
     try:
         prepare(args.effective_pom, args.output.absolute(), args.project_url,
-                include_docs=args.with_documentation, signing_key=args.signing_key)
+                scm_tag=args.scm_tag, include_docs=args.with_documentation, signing_key=args.signing_key)
     except (ValueError, OSError, ET.ParseError, BadZipFile, subprocess.CalledProcessError) as error:
         parser.exit(1, f"ERROR: {error}\n")
 
