@@ -1,10 +1,10 @@
 # Maven publication scope
 
-The publication boundary is deny-by-default. `ci/maven-publication-allowlist.txt` is the authoritative, machine-verified list and contains exactly 46 entries: 30 runtime artifacts and 16 supporting POM artifacts.
+The publication boundary is deny-by-default. `ci/maven-publication-allowlist.txt` is the authoritative, machine-verified list and contains exactly 47 entries: 31 runtime artifacts and 16 supporting POM artifacts.
 
 Each entry records its module path, Maven coordinate, version, packaging, classifier, expected local output, publication reason, and consumer dependency path. `build/reports/publication-manifest.txt` and `.json` are generated from this file and must be current before any future release job can start.
 
-The shared `camunda-bom` manages exactly the 30 runtime coordinates. It deliberately does not advertise retained source modules, build-only artifacts, test utilities, distributions, legacy Javax artifacts, or Enterprise Edition artifacts.
+The shared `camunda-bom` manages exactly the 31 runtime coordinates. It deliberately does not advertise retained source modules, build-only artifacts, test utilities, distributions, legacy Javax artifacts, or Enterprise Edition artifacts.
 
 The Jakarta Webapp is classifier-sensitive. The only approved coordinate is:
 

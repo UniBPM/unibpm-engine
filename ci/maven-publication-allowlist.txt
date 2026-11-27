@@ -4,6 +4,7 @@ runtime|spring-boot-starter/starter-rest|org.camunda.bpm.springboot|camunda-bpm-
 runtime|spring-boot-starter/starter|org.camunda.bpm.springboot|camunda-bpm-spring-boot-starter|7.25.1|jar|-|spring-boot-starter/starter/target/camunda-bpm-spring-boot-starter-7.25.1.jar|Core Spring Boot integration|starter-rest and starter-webapp transitive dependency
 runtime|engine-spring/core-6|org.camunda.bpm|camunda-engine-spring-6|7.25.1|jar|-|engine-spring/core-6/target/camunda-engine-spring-6-7.25.1.jar|Spring Framework 6 engine integration|Spring Boot starter transitive dependency
 runtime|engine|org.camunda.bpm|camunda-engine|7.25.1|jar|-|engine/target/camunda-engine-7.25.1.jar|Process engine runtime|Spring engine integration transitive dependency
+runtime|mybatis|org.camunda.bpm|camunda-mybatis|7.25.1|jar|-|mybatis/target/camunda-mybatis-7.25.1.jar|Patched MyBatis runtime|Process engine transitive dependency
 runtime|model-api/bpmn-model|org.camunda.bpm.model|camunda-bpmn-model|7.25.1|jar|-|model-api/bpmn-model/target/camunda-bpmn-model-7.25.1.jar|BPMN model API|Engine transitive dependency
 runtime|model-api/xml-model|org.camunda.bpm.model|camunda-xml-model|7.25.1|jar|-|model-api/xml-model/target/camunda-xml-model-7.25.1.jar|XML model foundation|BPMN CMMN and DMN model transitive dependency
 runtime|model-api/cmmn-model|org.camunda.bpm.model|camunda-cmmn-model|7.25.1|jar|-|model-api/cmmn-model/target/camunda-cmmn-model-7.25.1.jar|CMMN model API used by engine|Engine transitive dependency

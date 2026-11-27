@@ -278,6 +278,9 @@
                   </mapper>
                 </copy>
 
+                <move file="target/modules/org/camunda/bpm/camunda-mybatis/main/camunda-mybatis-${project.version}.jar"
+                      todir="target/modules/org/mybatis/mybatis/main" />
+
                 <copy todir="target/modules" flatten="false">
                   <fileset dir="src/main/modules" />
                 </copy>
@@ -335,10 +338,6 @@
                 </replace>
 
                 <replace dir="target/modules" token="@version.h2@" value="${version.h2}">
-                  <include name="**/module.xml" />
-                </replace>
-
-                <replace dir="target/modules" token="@version.mybatis@" value="${version.mybatis}">
                   <include name="**/module.xml" />
                 </replace>
 

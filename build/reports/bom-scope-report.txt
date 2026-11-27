@@ -1,16 +1,17 @@
 UniBPM supported BOM scope report
 Coordinate: org.camunda.bpm:camunda-bom:7.25.1
-Approved runtime entries: 30
+Approved runtime entries: 31
 Unsupported entries: 0
 Enterprise entries: 0
 All fork versions: ${project.version}
-Existing third-party versions unchanged; isolated Boot 4 dependency policy verified
+Reviewed third-party upgrades and isolated Boot 4 dependency policy verified
 
 Managed coordinates:
 - org.camunda.bpm.springboot:camunda-bpm-spring-boot-starter-rest:jar:-
 - org.camunda.bpm.springboot:camunda-bpm-spring-boot-starter:jar:-
 - org.camunda.bpm:camunda-engine-spring-6:jar:-
 - org.camunda.bpm:camunda-engine:jar:-
+- org.camunda.bpm:camunda-mybatis:jar:-
 - org.camunda.bpm.model:camunda-bpmn-model:jar:-
 - org.camunda.bpm.model:camunda-xml-model:jar:-
 - org.camunda.bpm.model:camunda-cmmn-model:jar:-

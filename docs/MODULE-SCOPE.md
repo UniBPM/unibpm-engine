@@ -2,10 +2,11 @@
 
 ## Supported Maven runtime artifacts
 
-The authoritative ordered list is the 30 `runtime` entries in `ci/maven-publication-allowlist.txt`. It covers:
+The authoritative ordered list is the 31 `runtime` entries in `ci/maven-publication-allowlist.txt`. It covers:
 
 - Spring Boot 3 and Boot 4 core, REST, and Webapp starters;
 - Spring Framework 6 and 7 engine integration and the process engine;
+- the patched MyBatis runtime pulled in by the engine;
 - BPMN, CMMN, DMN, and XML model APIs;
 - JUEL, DMN, JUEL FEEL, and Scala FEEL;
 - Commons logging, utilities, and typed values;

@@ -1,7 +1,7 @@
 UniBPM supported-runtime license compliance
 Result: SUCCESS
-SBOM components reviewed: 242
-Approved license labels observed: 18
+SBOM components reviewed: 233
+Approved license labels observed: 16
 Components without license metadata: 0
 Unapproved license labels: 0
 Prohibited license labels: 0

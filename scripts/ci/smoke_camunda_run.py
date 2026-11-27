@@ -9,6 +9,7 @@ import contextlib
 import hashlib
 import http.client
 import http.cookiejar
+import io
 import json
 import os
 from pathlib import Path
@@ -142,12 +143,29 @@ class PackagedRunTest(unittest.TestCase):
         with zipfile.ZipFile(self.home / f"internal/{self.core_jar}") as core:
             core_names = [Path(n).name for n in core.namelist()
                           if n.startswith("BOOT-INF/lib/") and n.endswith(".jar")]
+            mybatis = [entry for entry in core.namelist()
+                       if entry.startswith("BOOT-INF/lib/camunda-mybatis-") and entry.endswith(".jar")]
+            self.assertEqual(1, len(mybatis), "Expected one patched MyBatis JAR")
+            with zipfile.ZipFile(io.BytesIO(core.read(mybatis[0]))) as runtime:
+                ognl = runtime.read("META-INF/maven/ognl/ognl/pom.properties")
+                self.assertIn(b"version=3.4.16", ognl.splitlines())
+            if self.boot_major == "3":
+                spin_all, = [entry for entry in core.namelist()
+                             if entry.startswith("BOOT-INF/lib/camunda-spin-dataformat-all-")
+                             and entry.endswith(".jar")]
+                with zipfile.ZipFile(io.BytesIO(core.read(spin_all))) as spin:
+                    for artifact in ("jackson-core", "jackson-databind"):
+                        metadata = spin.read(
+                            f"META-INF/maven/com.fasterxml.jackson.core/{artifact}/pom.properties"
+                        )
+                        self.assertIn(b"version=2.21.8", metadata.splitlines())
+        self.assertFalse(any(name.startswith("mybatis-") for name in names + core_names))
         self.assertEqual([], sorted(set(names) & set(core_names)), "Duplicate core libraries")
         self.assertEqual(len(names), len(set(names)), "Libraries duplicated across optional modules")
         names += core_names
         expected = {
-            "3": ("3.5.5", "6.2.10", "10.1.60"),
-            "4": ("4.1.2", "7.0.10", "11.0.27"),
+            "3": ("3.5.16", "6.2.19", "10.1.60"),
+            "4": ("4.1.3", "7.0.11", "11.0.29"),
         }[self.boot_major]
         for artifact, version in zip(("spring-boot", "spring-core", "tomcat-embed-core"), expected):
             self.assertIn(f"{artifact}-{version}.jar", names)
@@ -156,6 +174,9 @@ class PackagedRunTest(unittest.TestCase):
             self.assertNotIn(f"spring-boot-starter-oauth2-client-{expected[0]}.jar", names)
         else:
             self.assertIn(f"spring-boot-starter-oauth2-client-{expected[0]}.jar", names)
+        for library in ("jackson-core-2.21.8", "jackson-databind-2.21.8",
+                        "commons-lang3-3.20.0", "log4j-api-2.25.5", "log4j-to-slf4j-2.25.5"):
+            self.assertIn(f"{library}.jar", names)
         # Check all Boot, Framework and embedded Tomcat JARs against the selected stack.
         for name in names:
             match = re.match(
@@ -274,7 +295,7 @@ def main():
     parser.add_argument("--reports", type=Path)
     args = parser.parse_args()
     run_directory = "run" if args.boot == "3" else "run-4"
-    artifact_id = "camunda-bpm-run" if args.boot == "3" else "camunda-bpm-run-4"
+    artifact_id = "camunda-bpm-run" if args.boot == "3" else "unibpm-engine-run-boot4"
     args.reports = args.reports or ROOT / "build/reports/camunda-run" / f"boot-{args.boot}"
     archives = sorted((ROOT / "distro" / run_directory / "distro/target").glob(f"{artifact_id}-*.zip"))
     if args.archive is None and len(archives) != 1:

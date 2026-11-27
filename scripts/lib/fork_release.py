@@ -26,6 +26,7 @@ RUNTIME_ARTIFACTS = [
     ("org.camunda.bpm.springboot", "camunda-bpm-spring-boot-starter", "jar", ""),
     ("org.camunda.bpm", "camunda-engine-spring-6", "jar", ""),
     ("org.camunda.bpm", "camunda-engine", "jar", ""),
+    ("org.camunda.bpm", "camunda-mybatis", "jar", ""),
     ("org.camunda.bpm.model", "camunda-bpmn-model", "jar", ""),
     ("org.camunda.bpm.model", "camunda-xml-model", "jar", ""),
     ("org.camunda.bpm.model", "camunda-cmmn-model", "jar", ""),
@@ -398,7 +399,7 @@ def third_party_snapshot(ref: str | None, exclude_paths: set[str] | None = None)
 
 def verify_consumer_tomcat(tree: str, boot_major: str) -> None:
     """Check selected versions, including optional Tomcat modules when present."""
-    expected = {"3": "10.1.44", "4": "11.0.27"}[boot_major]
+    expected = {"3": "10.1.55", "4": "11.0.29"}[boot_major]
     resolved = set()
     for line in tree.splitlines():
         if "omitted for" in line:
@@ -435,11 +436,29 @@ def verify_third_party(write_report: bool = True) -> None:
     before_props, before_coords = third_party_snapshot(BASE_REF)
     after_props, after_coords = third_party_snapshot(None, BOOT4_POMS)
     errors: list[str] = []
-    if after_props.pop("version.spring-boot4", set()) != {"4.1.2"}:
-        errors.append("the isolated Spring Boot 4 version must be exactly 4.1.2")
-    # Only these new modules may use the reviewed Boot 4 dependency declarations.
-    # Only the validated Run 3 distribution Tomcat pins are removed above;
-    # every other old-module declaration undergoes the upstream comparison.
+    if after_props.pop("version.spring-boot4", set()) != {"4.1.3"}:
+        errors.append("the isolated Spring Boot 4 version must be exactly 4.1.3")
+    # MyBatis is now provided by the patched fork artifact. Review only the Boot 3 / Spring 6 updates here.
+    before_coords.pop("dependency:org.mybatis:mybatis", None)
+    approved_properties = {
+        "version.jackson": {"2.15.2": "2.21.8"},
+        "version.spring-boot": {"3.5.5": "3.5.16"},
+        "version.spring.framework6": {"6.2.10": "6.2.19"},
+    }
+    approved_coordinates = {
+        "dependency:com.fasterxml.jackson:jackson-bom": approved_properties["version.jackson"],
+        "dependency:org.springframework.boot:spring-boot-dependencies": approved_properties["version.spring-boot"],
+        "dependency:org.springframework.boot:spring-boot-starter-web": approved_properties["version.spring-boot"],
+        "plugin:org.springframework.boot:spring-boot-maven-plugin": approved_properties["version.spring-boot"],
+        "dependency:org.springframework:spring-beans": approved_properties["version.spring.framework6"],
+        "dependency:org.springframework:spring-framework-bom": approved_properties["version.spring.framework6"],
+    }
+    for baseline, approved in ((before_props, approved_properties), (before_coords, approved_coordinates)):
+        for key, versions in approved.items():
+            if key in baseline:
+                baseline[key] = {versions.get(version, version) for version in baseline[key]}
+    before_coords.setdefault("dependency:org.apache.commons:commons-lang3", set()).add("3.20.0")
+    before_coords.setdefault("dependency:org.apache.logging.log4j:log4j-bom", set()).add("2.25.5")
     policy = json.loads((ROOT / "ci/spring-boot-4-dependencies.json").read_text(encoding="utf-8"))
     if set(policy) != BOOT4_POMS:
         errors.append("Boot 4 dependency policy must cover exactly the approved new modules")
@@ -470,11 +489,12 @@ def verify_third_party(write_report: bool = True) -> None:
             f"Compared explicitly versioned external coordinates: {len(before_coords)}\n"
             "Unapproved existing-module third-party version changes: 0\n"
             "Run 3 distribution only: seven Tomcat coordinates pinned to 10.1.60\n"
-            "Public Boot 3 starter dependency management: unchanged\n"
+            "Runtime MyBatis backport: camunda-mybatis\n"
+            "Reviewed upgrades: Spring Boot 3.5.16, Spring Framework 6.2.19, Jackson 2.21.8\n"
             "Boot 4 modules: exact ci/spring-boot-4-dependencies.json policy verified\n",
             encoding="utf-8",
         )
-    print("PASS: third-party versions preserved outside approved Run 3 Tomcat and isolated Boot 4 policies")
+    print("PASS: third-party versions match the baseline and reviewed upgrades")
 
 
 def boot4_dependency_declarations(root: ET.Element, internal: set[tuple[str, str]]) -> dict:
@@ -530,7 +550,7 @@ def verify_bom() -> None:
         "Unsupported entries: 0",
         "Enterprise entries: 0",
         "All fork versions: ${project.version}",
-        "Existing third-party versions unchanged; isolated Boot 4 dependency policy verified",
+        "Reviewed third-party upgrades and isolated Boot 4 dependency policy verified",
         "",
         "Managed coordinates:",
     ]

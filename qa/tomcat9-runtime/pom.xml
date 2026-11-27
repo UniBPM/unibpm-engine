@@ -68,8 +68,8 @@
         </dependency>
 
         <dependency>
-          <groupId>org.mybatis</groupId>
-          <artifactId>mybatis</artifactId>
+          <groupId>org.camunda.bpm</groupId>
+          <artifactId>camunda-mybatis</artifactId>
         </dependency>
 
         <dependency>

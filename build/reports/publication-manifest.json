@@ -49,6 +49,18 @@
       "version": "7.25.1"
     },
     {
+      "artifact_id": "camunda-mybatis",
+      "classifier": "-",
+      "consumer_dependency_path": "Process engine transitive dependency",
+      "expected_output": "mybatis/target/camunda-mybatis-7.25.1.jar",
+      "group_id": "org.camunda.bpm",
+      "kind": "runtime",
+      "module_path": "mybatis",
+      "packaging": "jar",
+      "publication_reason": "Patched MyBatis runtime",
+      "version": "7.25.1"
+    },
+    {
       "artifact_id": "camunda-bpmn-model",
       "classifier": "-",
       "consumer_dependency_path": "Engine transitive dependency",
@@ -555,8 +567,8 @@
   ],
   "forkVersion": "7.25.1",
   "publicationExecuted": false,
-  "runtimeArtifactCount": 30,
+  "runtimeArtifactCount": 31,
   "schemaVersion": 1,
   "supportingPomArtifactCount": 16,
-  "totalArtifactCount": 46
+  "totalArtifactCount": 47
 }

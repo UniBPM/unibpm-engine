@@ -10,7 +10,7 @@
   <artifactId>camunda-bpm-run-4</artifactId>
   <name>UniBPM - Run (Boot 4) - Distribution</name>
   <packaging>pom</packaging>
-  <description>Camunda BPM Run distribution for Spring Boot 4.</description>
+  <description>UniBPM Engine Run distribution for Spring Boot 4.</description>
   <dependencies>
     <dependency>
       <groupId>org.camunda.bpm.run</groupId>
@@ -38,6 +38,7 @@
     </dependency>
   </dependencies>
   <build>
+    <finalName>unibpm-engine-run-boot4-${project.version}</finalName>
     <plugins>
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>

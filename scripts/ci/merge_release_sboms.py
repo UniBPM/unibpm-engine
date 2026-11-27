@@ -8,6 +8,7 @@ import json
 import sys
 import uuid
 from pathlib import Path
+from zipfile import ZipFile
 
 
 def merge(documents: list[dict]) -> dict:
@@ -51,8 +52,48 @@ def merge(documents: list[dict]) -> dict:
     }
 
 
+def add_embedded_mybatis_libraries(document: dict, jar: Path) -> None:
+    components = document["components"]
+    mybatis, = (
+        component for component in components
+        if component.get("group") == "org.camunda.bpm" and component.get("name") == "camunda-mybatis"
+    )
+    dependencies = {item["ref"]: item for item in document["dependencies"]}
+    mybatis_dependencies = dependencies[mybatis["bom-ref"]]["dependsOn"]
+    with ZipFile(jar) as archive:
+        for group, artifact in (
+            ("ognl", "ognl"),
+            ("org.javassist", "javassist"),
+        ):
+            metadata = archive.read(f"META-INF/maven/{group}/{artifact}/pom.properties").decode()
+            coordinate = dict(line.split("=", 1) for line in metadata.splitlines()
+                              if line and not line.startswith("#"))
+            if (coordinate["groupId"], coordinate["artifactId"]) != (group, artifact):
+                raise ValueError(f"wrong embedded {artifact} Maven metadata in {jar}")
+            version = coordinate["version"]
+            existing = next(
+                (component for component in components
+                 if (component.get("group"), component.get("name"), component.get("version"))
+                 == (group, artifact, version)),
+                None,
+            )
+            if existing is None:
+                purl = f"pkg:maven/{group}/{artifact}@{version}"
+                existing = {
+                    "type": "library", "bom-ref": purl, "purl": purl,
+                    "group": group, "name": artifact, "version": version,
+                    "licenses": [{"license": {"id": "Apache-2.0"}}],
+                    "description": "Relocated library included in the patched MyBatis JAR",
+                }
+                components.append(existing)
+            mybatis_dependencies.append(existing["bom-ref"])
+    mybatis_dependencies[:] = sorted(set(mybatis_dependencies))
+
+
 if __name__ == "__main__":
-    if len(sys.argv) != 4:
-        raise SystemExit("usage: merge_release_sboms.py BOOT3.json BOOT4.json OUTPUT.json")
+    if len(sys.argv) != 5:
+        raise SystemExit("usage: merge_release_sboms.py BOOT3.json BOOT4.json MYBATIS.jar OUTPUT.json")
     documents = [json.loads(Path(p).read_text()) for p in sys.argv[1:3]]
-    Path(sys.argv[3]).write_text(json.dumps(merge(documents), indent=2) + "\n")
+    aggregate = merge(documents)
+    add_embedded_mybatis_libraries(aggregate, Path(sys.argv[3]))
+    Path(sys.argv[4]).write_text(json.dumps(aggregate, indent=2) + "\n")

@@ -1,8 +1,8 @@
 # GitLab CI and protected release runbook
 
 This runbook applies to the `reunico/unibpm-engine` fork release prepared by
-task 8037. The pipeline verifies the accepted 30-runtime-artifact, 15-supporting-
-POM, 46-coordinate Maven surface and the separate Boot 3 and Boot 4 Run distributions.
+task 8037. The pipeline verifies the accepted 31-runtime-artifact, 16-supporting-
+POM, 47-coordinate Maven surface and the separate Boot 3 and Boot 4 Run distributions.
 Run does not broaden the public Maven surface; retained modules outside these
 explicit boundaries remain unsupported.
 
@@ -102,7 +102,7 @@ violation.
 Normal Maven verification uses a branch-scoped `.m2/repository` cache for
 third-party downloads only. Targets and staged fork artifacts are not cached.
 
-After `fork:maven-verify` succeeds, a helper packages exactly the 30 allowlisted
+After `fork:maven-verify` succeeds, a helper packages exactly the 31 allowlisted
 runtime build outputs and records their SHA-256 values. Downstream fresh-
 consumer and SBOM jobs accept only that exact archive membership and verify
 every digest before restoring it.
@@ -110,8 +110,8 @@ every digest before restoring it.
 `fork:fresh-consumer` then uses temporary staging, bootstrap, and consumer Maven
 repositories created by `scripts/test-publication-consumer.sh`. Its cache is
 disabled, so the shared runner cache cannot provide any fork artifact. The
-temporary consumer verifies all 46 publication coordinates, the complete
-30-coordinate runtime inventory across separate Boot 3 and Boot 4 applications, the Webjar-to-Jakarta-classes path, and the absence
+temporary consumer verifies all 47 publication coordinates, the complete
+31-coordinate runtime inventory across separate Boot 3 and Boot 4 applications, the Webjar-to-Jakarta-classes path, and the absence
 of excluded fork modules or upstream fork versions.
 
 ## PostgreSQL 16 gate
@@ -132,7 +132,7 @@ service is not such a claim.
 ## SBOM and dependency-scan scope
 
 `fork:sbom` generates CycloneDX 1.6 JSON with the CycloneDX Maven plugin from
-the separately resolved Boot 3 and Boot 4 consumer graphs. Their merged SBOM is a release inventory, not one application classpath. It validates that all 30 supported fork
+the separately resolved Boot 3 and Boot 4 consumer graphs. Their merged SBOM is a release inventory, not one application classpath. It validates that all 31 supported fork
 runtime coordinates are present at the version selected by the manifest, the Jakarta Webapp entry
 is the `classes` classifier, and no extra or forbidden fork module appears.
 The SBOM and its SHA-256 are retained as job artifacts and are not uploaded.
@@ -142,7 +142,7 @@ new, prohibited, or stale-approved labels fail closed and the compliance report
 is retained with the SBOM.
 
 This artifact is the **FORK PUBLICATION DEPENDENCY-EXPOSURE SBOM**. It describes
-the synthetic consumers, all 30 supported runtime fork artifacts, and their
+the synthetic consumers, all 31 supported runtime fork artifacts, and their
 direct/transitive Maven dependency closure without test scope or the Maven
 plugin graph. Retained source modules such as WildFly, Java EE, Quarkus,
 the separate Run distribution, and QA utilities are not presented as the Maven publication
@@ -272,7 +272,7 @@ checksum, and the Docker scope decision. A manually executed publication job
 also retains normalized publication checksums, the append-only progress report,
 and JSON/text publication receipts. The receipt records the exact fork version,
 source commit/ref, pipeline, repository URL, publication-manifest SHA-256,
-46-coordinate count, and publication time. It contains no credentials and must
+47-coordinate count, and publication time. It contains no credentials and must
 be preserved for the later GitLab Release. Credentials, settings files, private
 keys, and environment dumps are never archived.
 
@@ -284,7 +284,7 @@ passes for the latest MR commit and review succeeds; protect
 read-only `GITLAB_API_TOKEN`; and require the protected `development` pipeline,
 including `fork:dependency-scan`, to pass.
 
-1. Manually publish the 46 Maven artifacts from the protected `development`
+1. Manually publish the 47 Maven artifacts from the protected `development`
    commit.
 2. Preserve the publication receipt and its exact source SHA.
 3. Switch the separate UniBPM consumer BOM/version to the published version.
@@ -321,7 +321,7 @@ JUnit, server logs, library inventory and archive checksum are retained for
 GitLab artifact size limit sufficient for the publication bundle plus all four Run
 archives (ZIP and TAR.GZ for each Boot line).
 
-The Maven publication SBOM remains scoped to its 46 coordinates; it must not be
+The Maven publication SBOM remains scoped to its 47 coordinates; it must not be
 presented as a complete Run distribution SBOM. Run adds LDAP, Connect, XML,
 scripting and optional OAuth2 libraries. Archive verification inventories the
 packaged JARs; project release acceptance must scan the selected Run deployment,

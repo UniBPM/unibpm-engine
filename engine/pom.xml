@@ -432,8 +432,8 @@
     </dependency>
 
     <dependency>
-      <groupId>org.mybatis</groupId>
-      <artifactId>mybatis</artifactId>
+      <groupId>org.camunda.bpm</groupId>
+      <artifactId>camunda-mybatis</artifactId>
     </dependency>
 
     <dependency>
@@ -829,7 +829,7 @@
               <exclude>org.slf4j:*</exclude>
               <exclude>com.sun.mail:*</exclude>
               <exclude>javax.activation:*</exclude>
-              <exclude>org.mybatis:mybatis:*</exclude>
+              <exclude>org.camunda.bpm:camunda-mybatis:*</exclude>
               <exclude>joda-time:*</exclude>
             </excludes>
           </artifactSet>

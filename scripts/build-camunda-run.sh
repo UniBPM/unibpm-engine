@@ -36,7 +36,7 @@ esac
   -pl ":$artifact_id" -am clean verify \
   -Duser.timezone=Europe/Berlin ${maven_options[@]+"${maven_options[@]}"}
 
-python3 - "$boot_major" "$artifact_id" <<'PY'
+python3 - "$boot_major" <<'PY'
 from pathlib import Path
 import io
 import sys
@@ -45,7 +45,8 @@ import zipfile
 
 root = ET.parse("pom.xml").getroot()
 version = root.findtext("{http://maven.apache.org/POM/4.0.0}version")
-boot_major, artifact_id = sys.argv[1:]
+boot_major = sys.argv[1]
+artifact_id = "camunda-bpm-run" if boot_major == "3" else "unibpm-engine-run-boot4"
 run_directory = "run" if boot_major == "3" else "run-4"
 directory = Path("distro") / run_directory / "distro/target"
 for extension in ("zip", "tar.gz"):

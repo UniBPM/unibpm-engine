@@ -41,7 +41,7 @@ class Boot4ReleaseTest(unittest.TestCase):
     def test_boot3_upgrade_is_still_rejected(self):
         snapshots = [
             ({"version.spring-boot": {"3.5.5"}}, {}),
-            ({"version.spring-boot": {"4.1.2"}, "version.spring-boot4": {"4.1.2"}}, {}),
+            ({"version.spring-boot": {"4.1.3"}, "version.spring-boot4": {"4.1.3"}}, {}),
         ]
         errors = io.StringIO()
         with mock.patch.object(release, "third_party_snapshot", side_effect=snapshots), \
@@ -57,7 +57,7 @@ class Boot4ReleaseTest(unittest.TestCase):
             if dep.findtext("m:artifactId", namespaces=release.NS) == "spring-boot-dependencies":
                 dep.find("m:version", release.NS).text = "4.0.8"
         errors = io.StringIO()
-        with mock.patch.object(release, "third_party_snapshot", side_effect=[({}, {}), ({"version.spring-boot4": {"4.1.2"}}, {})]), \
+        with mock.patch.object(release, "third_party_snapshot", side_effect=[({}, {}), ({"version.spring-boot4": {"4.1.3"}}, {})]), \
                 mock.patch.object(release, "pom_roots", return_value=roots), \
                 contextlib.redirect_stderr(errors), self.assertRaises(SystemExit):
             release.verify_third_party(write_report=False)
@@ -75,7 +75,7 @@ class Boot4ReleaseTest(unittest.TestCase):
                 else:
                     dep.find("m:version", release.NS).text = "11.0.24"
                 errors = io.StringIO()
-                with mock.patch.object(release, "third_party_snapshot", side_effect=[({}, {}), ({"version.spring-boot4": {"4.1.2"}}, {})]), \
+                with mock.patch.object(release, "third_party_snapshot", side_effect=[({}, {}), ({"version.spring-boot4": {"4.1.3"}}, {})]), \
                         mock.patch.object(release, "pom_roots", return_value=roots), \
                         contextlib.redirect_stderr(errors), self.assertRaises(SystemExit):
                     release.verify_third_party(write_report=False)
@@ -120,7 +120,7 @@ class Boot4ReleaseTest(unittest.TestCase):
                     else:
                         dep.find("m:version", release.NS).text = previous
                     errors = io.StringIO()
-                    with mock.patch.object(release, "third_party_snapshot", side_effect=[({}, {}), ({"version.spring-boot4": {"4.1.2"}}, {})]), \
+                    with mock.patch.object(release, "third_party_snapshot", side_effect=[({}, {}), ({"version.spring-boot4": {"4.1.3"}}, {})]), \
                             mock.patch.object(release, "pom_roots", return_value=roots), \
                             contextlib.redirect_stderr(errors), self.assertRaises(SystemExit):
                         release.verify_third_party(write_report=False)
@@ -143,7 +143,7 @@ class Boot4ReleaseTest(unittest.TestCase):
                 path = "bom/camunda-spring-boot-4-parent/pom.xml"
                 roots[path].find(xpath, release.NS).text = value
                 errors = io.StringIO()
-                with mock.patch.object(release, "third_party_snapshot", side_effect=[({}, {}), ({"version.spring-boot4": {"4.1.2"}}, {})]), \
+                with mock.patch.object(release, "third_party_snapshot", side_effect=[({}, {}), ({"version.spring-boot4": {"4.1.3"}}, {})]), \
                         mock.patch.object(release, "pom_roots", return_value=roots), \
                         contextlib.redirect_stderr(errors), self.assertRaises(SystemExit):
                     release.verify_third_party(write_report=False)
@@ -174,14 +174,14 @@ class Boot4ReleaseTest(unittest.TestCase):
                 self.assertIn("third-party version changes detected", errors.getvalue())
 
     def test_consumer_tomcat_versions_preserve_each_line_and_ignore_omitted(self):
-        for major, version in (("3", "10.1.44"), ("4", "11.0.27")):
+        for major, version in (("3", "10.1.55"), ("4", "11.0.29")):
             tree = "\n".join(f"+- org.apache.tomcat.embed:tomcat-embed-{a}:jar:{version}:compile"
                              for a in ("core", "el", "websocket"))
-            tree += "\n+- (org.apache.tomcat.embed:tomcat-embed-core:jar:11.0.24:compile - omitted for conflict with 11.0.27)"
+            tree += "\n+- (org.apache.tomcat.embed:tomcat-embed-core:jar:11.0.24:compile - omitted for conflict with 11.0.29)"
             release.verify_consumer_tomcat(tree, major)
 
     def test_consumer_tomcat_downgrade_or_mixed_optional_module_is_rejected(self):
-        tree = "\n".join(f"+- org.apache.tomcat.embed:tomcat-embed-{a}:jar:11.0.27:compile"
+        tree = "\n".join(f"+- org.apache.tomcat.embed:tomcat-embed-{a}:jar:11.0.29:compile"
                          for a in ("core", "el", "websocket"))
         for version in ("11.0.26", "11.0.25"):
             for group, artifact in (("org.apache.tomcat.embed", "tomcat-embed-core"),
@@ -239,19 +239,19 @@ class ReleaseSbomMergeTest(unittest.TestCase):
                 "components": [component], "dependencies": [{"ref": name, "dependsOn": [component["bom-ref"]]}]}
 
     def test_keeps_both_framework_versions_for_dependency_scanning(self):
-        merged = sboms.merge([self.document("boot3", "6.2.10"), self.document("boot4", "7.0.10")])
+        merged = sboms.merge([self.document("boot3", "6.2.10"), self.document("boot4", "7.0.11")])
         versions = {c["version"] for c in merged["components"] if c["name"] == "spring-core"}
-        self.assertEqual({"6.2.10", "7.0.10"}, versions)
+        self.assertEqual({"6.2.10", "7.0.11"}, versions)
 
     def test_conflicting_component_ref_is_rejected(self):
         first = self.document("boot3", "6.2.10")
         second = self.document("boot4", "6.2.10")
-        second["components"][0]["version"] = "7.0.10"
+        second["components"][0]["version"] = "7.0.11"
         with self.assertRaisesRegex(ValueError, "conflicting"):
             sboms.merge([first, second])
 
     def test_dangling_dependency_is_rejected(self):
-        doc = self.document("boot4", "7.0.10")
+        doc = self.document("boot4", "7.0.11")
         doc["dependencies"][0]["dependsOn"].append("missing")
         with self.assertRaisesRegex(ValueError, "dangling"):
             sboms.merge([doc])

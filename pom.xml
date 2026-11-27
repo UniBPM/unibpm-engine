@@ -46,6 +46,10 @@
     </plugins>
   </build>
 
+  <modules>
+    <module>mybatis</module>
+  </modules>
+
   <profiles>
     <!-- distro profile is default and builds the complete distribution.
          Does not run integration tests. -->

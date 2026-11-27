@@ -1,12 +1,14 @@
-# Camunda Platform 7 - The open source BPMN platform
+# UniBPM Engine
 
-## UniBPM Camunda fork
+UniBPM Engine is an open-source workflow engine based on Camunda Platform 7 Community Edition.
+
+## Локальная сборка и запуск
 
 Архитектура fork, поддерживаемый состав модулей, правила публикации и
 обоснование решений описаны в [FORK.ru.md](FORK.ru.md). Перед изменением состава
 Camunda fork необходимо ознакомиться с этим документом.
 
-Самостоятельный Camunda BPM Run с Cockpit, Tasklist и Admin — из корня
+UniBPM Engine Run с Cockpit, Tasklist и Admin — из корня
 клонированного репозитория, с выбранным через `JAVA_HOME` JDK 17 и установленным
 Python 3 (Linux/macOS/WSL):
 
@@ -22,6 +24,8 @@ Python 3 (Linux/macOS/WSL):
 повторно. Откройте http://localhost:8080/camunda/ (`demo` / `demo`), остановка — Ctrl+C.
 Для Boot 3: `./start.sh --boot 3`. После изменения исходников: `./start.sh --rebuild`.
 Данные сохраняются в `.camunda-run/`. [Подробная инструкция](docs/BUILDING.md).
+
+## Upstream Camunda Platform 7
 
 [![Maven Central](https://maven-badges.herokuapp.com/maven-central/org.camunda.bpm/camunda-parent/badge.svg)](https://maven-badges.herokuapp.com/maven-central/org.camunda.bpm/camunda-parent) [![camunda manual latest](https://img.shields.io/badge/manual-latest-brown.svg)](https://docs.camunda.org/manual/latest/) [![License](https://img.shields.io/github/license/camunda/camunda-bpm-platform?color=blue&logo=apache)](https://github.com/camunda/camunda-bpm-platform/blob/master/LICENSE) [![Forum](https://img.shields.io/badge/forum-camunda-green)](https://forum.camunda.org/)
 

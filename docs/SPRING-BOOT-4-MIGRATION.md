@@ -21,8 +21,8 @@ Use Java 17 or 21 and import the public Boot 4 platform BOM:
 </dependencyManagement>
 ```
 
-This BOM imports the supported fork catalogue and Boot 4.1.2, and manages all
-seven Tomcat coordinates at 11.0.27 plus HttpClient 5.6.5 / HttpCore 5.4.4.
+This BOM imports the supported fork catalogue and Boot 4.1.3, and manages all
+seven Tomcat coordinates at 11.0.29 plus HttpClient 5.6.5 / HttpCore 5.4.4.
 No copied Tomcat or HTTP overrides are required in the application.
 If a separate Boot BOM import is retained, put the UniBPM platform import first.
 Explicit application dependency-management entries still take precedence;
@@ -65,8 +65,8 @@ Keep production error visibility at the application's intended setting.
 
 For applications already on Boot 4.0, also review the
 [Boot 4.1 upgrade notes](https://github.com/spring-projects/spring-boot/wiki/Spring-Boot-4.1-Release-Notes#upgrading-from-spring-boot-40).
-Boot 4.1.2 and the platform both manage Tomcat 11.0.27. Keep the platform's
-dependency-management setup and verify the application's resolved tree;
+The platform aligns Tomcat to 11.0.29. Keep the platform's dependency
+management and verify the application's resolved tree;
 explicit application overrides can still select incompatible versions.
 
 Rebuild the consumer Jib image and verify its Spring Security integration,

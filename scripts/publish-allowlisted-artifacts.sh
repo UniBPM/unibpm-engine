@@ -186,6 +186,7 @@ publication_order=(
   'org.camunda.bpm.dmn:camunda-engine-feel-juel:jar:-'
   'org.camunda.bpm.dmn:camunda-engine-feel-scala:jar:-'
   'org.camunda.bpm.dmn:camunda-engine-dmn:jar:-'
+  'org.camunda.bpm:camunda-mybatis:jar:-'
   'org.camunda.bpm:camunda-engine:jar:-'
   'org.camunda.bpm:camunda-engine-spring-6:jar:-'
   'org.camunda.bpm:camunda-engine-rest-core-jakarta:jar:-'
@@ -209,8 +210,8 @@ publication_order=(
   'org.camunda.bpm:camunda-spring-boot-4-parent:pom:-'
 )
 
-if [[ "${#publication_order[@]}" -ne 46 ]]; then
-  echo "ERROR: publication order must contain exactly 46 entries" >&2
+if [[ "${#publication_order[@]}" -ne 47 ]]; then
+  echo "ERROR: publication order must contain exactly 47 entries" >&2
   exit 1
 fi
 
@@ -264,7 +265,7 @@ elif [[ "$(head -n 1 "$progress_report")" != "$progress_header" ]]; then
   echo "ERROR: existing publication progress report has an unexpected format" >&2
   exit 1
 fi
-progress "RUN_STARTED" "-" "LOCAL_VALIDATED" "46 coordinates built, checksummed, and consumer-tested"
+progress "RUN_STARTED" "-" "LOCAL_VALIDATED" "47 coordinates built, checksummed, and consumer-tested"
 
 # Preflight every primary file and POM before uploading any coordinate.
 states=()
@@ -323,7 +324,7 @@ case "$policy_result" in
     ;;
 esac
 printf '%s\n' "$policy_result"
-progress "POLICY_VERIFIED" "-" "$policy_mode" "GitLab server rejects duplicates for all 46 release packages"
+progress "POLICY_VERIFIED" "-" "$policy_mode" "GitLab server rejects duplicates for all 47 release packages"
 
 # Create credentials only after every local and server-side release gate has
 # passed. The file references GitLab's ephemeral CI_JOB_TOKEN environment
@@ -379,8 +380,8 @@ python3 scripts/ci/write_maven_publication_receipt.py \
   --git-ref "$release_branch" \
   --pipeline-id "$ci_pipeline_id" \
   --pipeline-url "$ci_pipeline_url" \
-  --coordinate-count 46 \
+  --coordinate-count 47 \
   --json-output build/reports/maven-publication-receipt.json \
   --text-output build/reports/maven-publication-receipt.txt
-progress "RUN_COMPLETED" "-" "SUCCESS" "all 46 coordinates are remotely identical and receipt is written"
-echo "Published or safely resumed and verified exactly 46 allowlisted Maven coordinates for $fork_version"
+progress "RUN_COMPLETED" "-" "SUCCESS" "all 47 coordinates are remotely identical and receipt is written"
+echo "Published or safely resumed and verified exactly 47 allowlisted Maven coordinates for $fork_version"

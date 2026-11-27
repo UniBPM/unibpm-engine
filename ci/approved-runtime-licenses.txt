@@ -6,10 +6,8 @@ BSD-2-Clause
 BSD-3-Clause
 # Micrometer runtime dependencies HdrHistogram and LatencyUtils declare CC0.
 CC0-1.0
-EPL-1.0
 EPL-2.0
 GNU General Public License, version 2 with the GNU Classpath Exception
-GNU Lesser General Public License
 GPL-2.0-with-classpath-exception
 LGPL-2.1-only
 MIT

@@ -155,7 +155,7 @@ def main():
     check_java()
     version = ET.parse(ROOT / "pom.xml").getroot().findtext("{http://maven.apache.org/POM/4.0.0}version")
     run_module = "run" if args.boot == "3" else "run-4"
-    artifact = "camunda-bpm-run" if args.boot == "3" else "camunda-bpm-run-4"
+    artifact = "camunda-bpm-run" if args.boot == "3" else "unibpm-engine-run-boot4"
     archive = ROOT / f"distro/{run_module}/distro/target/{artifact}-{version}.zip"
     home = ROOT / ".camunda-run" / f"boot-{args.boot}" / version
     home.mkdir(parents=True, exist_ok=True)

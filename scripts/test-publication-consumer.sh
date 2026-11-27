@@ -72,8 +72,8 @@ for directory in repository.rglob(version):
     if directory.is_dir():
         parts = directory.relative_to(repository).parts
         actual.add((".".join(parts[:-2]), parts[-2]))
-if len(rows) != 46 or len(expected) != 46:
-    raise SystemExit(f"expected 46 unique allowlist coordinates, got rows={len(rows)} unique={len(expected)}")
+if len(rows) != 47 or len(expected) != 47:
+    raise SystemExit(f"expected 47 unique allowlist coordinates, got rows={len(rows)} unique={len(expected)}")
 if actual != expected:
     raise SystemExit(f"staging coordinate mismatch: missing={sorted(expected-actual)} extra={sorted(actual-expected)}")
 if any(path.suffix == ".war" for path in repository.rglob("*.war")):
@@ -82,7 +82,7 @@ webjar = repository / "org/camunda/bpm/webapp/camunda-webapp-webjar" / version /
 classes = repository / "org/camunda/bpm/webapp/camunda-webapp-jakarta" / version / f"camunda-webapp-jakarta-{version}-classes.jar"
 if not webjar.is_file() or not classes.is_file():
     raise SystemExit("required Webjar or Jakarta classes classifier is missing from staging")
-print("PASS: local staging contains exactly 46 allowlisted coordinates and no WAR")
+print("PASS: local staging contains exactly 47 allowlisted coordinates and no WAR")
 PY
 
 for boot_major in 3 4; do
@@ -97,7 +97,7 @@ import sys
 
 path, repository_url, version = Path(sys.argv[1]), sys.argv[2], sys.argv[3]
 boot_major = sys.argv[4]
-boot_version = "4.1.2" if boot_major == "4" else "3.5.5"
+boot_version = "4.1.3" if boot_major == "4" else "3.5.16"
 starter_suffix = "-4" if boot_major == "4" else ""
 keycloak_dependency = ""
 if boot_major == "4":
@@ -329,6 +329,7 @@ required = [
     f"org.camunda.bpm.webapp:camunda-webapp-webjar:jar:{version}",
     f"org.camunda.bpm.webapp:camunda-webapp-jakarta:jar:classes:{version}",
     f"org.camunda.bpm:camunda-engine-rest-core-jakarta:jar:{version}",
+    f"org.camunda.bpm:camunda-mybatis:jar:{version}",
     f"org.camunda.bpm:camunda-engine-spring-{spring_major}:jar:{version}",
     f"org.camunda.spin:camunda-spin-dataformat-json-jackson:jar:{version}",
 ]
@@ -368,6 +369,9 @@ for raw in tree.splitlines():
     )
     if forbidden.search(artifact):
         raise SystemExit(f"unsupported fork dependency resolved: {coordinate}")
+if "org.mybatis:mybatis:jar:" in tree:
+    raise SystemExit("upstream MyBatis JAR appeared alongside the patched module")
+
 print("PASS: fresh consumer resolved the required fork surface at one fork version with no excluded module")
 PY
 
@@ -388,7 +392,7 @@ q = lambda name: "{" + ns + "}" + name
 base = ET.parse(sys.argv[1]).getroot()
 for directory, group, artifact, version, keep_import in (
     (sys.argv[2], "org.camunda.bpm", "camunda-spring-boot-4-parent", sys.argv[4], False),
-    (sys.argv[3], "org.springframework.boot", "spring-boot-starter-parent", "4.1.2", True),
+    (sys.argv[3], "org.springframework.boot", "spring-boot-starter-parent", "4.1.3", True),
 ):
     root = copy.deepcopy(base)
     parent = ET.Element(q("parent"))
@@ -415,8 +419,8 @@ sys.path.insert(0, str(Path("scripts/lib").resolve()))
 from fork_release import verify_consumer_tomcat, verify_keycloak_http_components
 
 unsafe, supported = [Path(p).read_text() for p in sys.argv[1:]]
-# The deliberately downgraded parent must resolve the wrong Tomcat version,
-# even when the current Boot release and the platform normally agree.
+# The deliberately downgraded parent must resolve the wrong Tomcat version
+# regardless of the Tomcat version managed by the current Boot release.
 verify_keycloak_http_components(unsafe)
 try:
     verify_consumer_tomcat(unsafe, "4")
@@ -481,6 +485,7 @@ if [[ "${UNIBPM_GENERATE_SBOM:-false}" == "true" ]]; then
   python3 scripts/ci/merge_release_sboms.py \
     build/reports/unibpm-release-sbom-boot3.cdx.json \
     build/reports/unibpm-release-sbom-boot4.cdx.json \
+    "$staging_repo/org/camunda/bpm/camunda-mybatis/$fork_version/camunda-mybatis-$fork_version.jar" \
     build/reports/unibpm-release-sbom.cdx.json
   python3 scripts/ci/verify_release_sbom.py build/reports/unibpm-release-sbom.cdx.json
 fi
@@ -489,7 +494,7 @@ cat > build/reports/publication-consumer-smoke.txt <<'EOF'
 UniBPM publication consumer smoke test
 Result: SUCCESS
 Fork version: 7.25.1
-Staged publication coordinates: 46
+Staged publication coordinates: 47
 Fresh Maven dependency cache: YES
 dependency:tree: SUCCESS
 dependency:go-offline: SUCCESS
@@ -498,7 +503,7 @@ Webjar resolved: YES
 Jakarta Webapp classes classifier resolved: YES
 Jakarta REST resolved: YES
 Boot 3 / Spring 6 and Boot 4 / Spring 7 verified separately: YES
-Tomcat versions: Boot 3 = 10.1.44; Boot 4 = 11.0.27
+Tomcat versions: Boot 3 = 10.1.55; Boot 4 = 11.0.29
 Engine, Spin JSON, rollback, REQUIRES_NEW, jobs, REST, health and Webapp login: SUCCESS
 Core starter without web, JPA, Actuator or Spin: SUCCESS
 Keycloak Spring 7 JAR: HTTP/startup tests, URI retry, form encoding and property binding: SUCCESS
