@@ -6,7 +6,7 @@
 | --- | --- |
 | Product | UniBPM Engine |
 | GitHub repository | `unibpm-engine` |
-| Maven namespace | `com.reunico.unibpm` |
+| Maven group root | `com.unibpm.engine` |
 | Engine JAR | `unibpm-engine` |
 | Spring Boot 4 starter | `unibpm-engine-spring-boot-starter-4` |
 | Standalone distribution | UniBPM Engine Run |
@@ -20,7 +20,7 @@ Test an existing Java delegate compiled against Camunda 7.24.0 and deploy an unc
 
 ## Maven coordinates
 
-Use the `com.reunico.unibpm` namespace. The [coordinate map](../ci/public-maven-coordinate-map.txt) covers the full Maven publication allowlist, including the supporting POMs. Use native UniBPM coordinates throughout the published dependency graph, including transitive engine modules, parents, exclusions and packaged Maven metadata.
+Public Maven groups replace the `org.camunda.bpm` prefix with `com.unibpm.engine`. For example, the model group becomes `com.unibpm.engine.model` and Spring Boot starters use `com.unibpm.engine.springboot`. Commons and Spin use `com.unibpm.engine.commons` and `com.unibpm.engine.spin`. The [coordinate map](../ci/public-maven-coordinate-map.txt) covers the full Maven publication allowlist, including the supporting POMs. Public dependencies and packaged Maven metadata use the mapped coordinates.
 
 The `classes` attachment of `camunda-webapp-jakarta` becomes the primary JAR of `unibpm-webapp-jakarta-classes`. The WAR remains outside the current supported publication surface. Include the optional Connect chain under UniBPM coordinates if it is part of the public starter contract. The current allowlist does not cover that chain. The FEEL implementation from `org.camunda.feel` is a separately versioned third-party dependency.
 
@@ -39,7 +39,7 @@ An application that already manages its platform uses the new catalogue and decl
 <dependencyManagement>
   <dependencies>
     <dependency>
-      <groupId>com.reunico.unibpm</groupId>
+      <groupId>com.unibpm.engine</groupId>
       <artifactId>unibpm-bom</artifactId>
       <version>${unibpm.engine.version}</version>
       <type>pom</type>
@@ -49,7 +49,7 @@ An application that already manages its platform uses the new catalogue and decl
 </dependencyManagement>
 <dependencies>
   <dependency>
-    <groupId>com.reunico.unibpm</groupId>
+    <groupId>com.unibpm.engine</groupId>
     <artifactId>unibpm-engine</artifactId>
   </dependency>
 </dependencies>
@@ -100,4 +100,4 @@ The Boot 4 build produces `distro/run-4/distro/target/unibpm-engine-run-boot4-<v
 2. Confirm public source scope and provenance for every shipped module. Preserve `LICENSE`, `NOTICE`, upstream attribution and third-party notices. Review the source tree and its intended Git history for secrets, private hosts, release evidence and internal automation. The fork contains upstream `.github/workflows` and tracked TLS fixtures, which need review before enabling public builds. Prepare `unibpm-engine` in the organization’s GitHub account from the reviewed source and selected history. Keep GitLab as the internal repository and publish only reviewed commits and release tags to GitHub. Update the public readme, contribution instructions and vulnerability reporting route. Document how the public release tag corresponds to the build revision.
 3. Build a candidate from the public source with access to public dependencies only. Resolve Maven consumers using an empty local repository. Verify the catalogue without Spring Boot, the Boot 4 BOM and parent, and the actual UniBPM application. Verify any third-party modules requested by pilot consumers before declaring them supported.
 4. Build SBOMs from the final dependency graph, Run distribution and container. Scan Java and bundled JavaScript dependencies and the container base OS. Update affected dependencies and backport supported fixes. Confirm the use and applicability of findings without an upstream patch before describing the release as fixed. Run REST, Webapp, Keycloak, scripting, async execution and PostgreSQL migration smoke tests. Exercise the previous image against the backed-up baseline for the rollback procedure.
-5. Verify `com.reunico` in [Sonatype Central Portal](https://central.sonatype.org/register/namespace/) and confirm the [publishing tier](https://central.sonatype.org/publish/maven-central-publishing-limits/#company-or-commercial-publishing). Generate [POM metadata, source and Javadoc JARs, signatures and checksums](https://central.sonatype.org/publish/requirements/). Validate the signed bundle as a user-managed deployment. Publish the verified Maven version to Central and attach the matching ZIP and TAR.GZ with checksums and release notes to GitHub Releases.
+5. Verify `com.unibpm.engine` or its parent namespace `com.unibpm` in [Sonatype Central Portal](https://central.sonatype.org/register/namespace/) and confirm the [publishing tier](https://central.sonatype.org/publish/maven-central-publishing-limits/#company-or-commercial-publishing). Generate [POM metadata, source and Javadoc JARs, signatures and checksums](https://central.sonatype.org/publish/requirements/). Validate the signed bundle as a user-managed deployment. Publish the verified Maven version to Central and attach the matching ZIP and TAR.GZ with checksums and release notes to GitHub Releases.

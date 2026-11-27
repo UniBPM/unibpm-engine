@@ -29,7 +29,7 @@ from fork_release import (  # noqa: E402
 )
 
 
-PUBLIC_GROUP = "com.reunico.unibpm"
+PUBLIC_GROUP = "com.unibpm.engine"
 PUBLIC_PROJECT_URL = "https://github.com/reunico/unibpm-engine"
 PUBLIC_SCOPES = {"shared", "boot4"}
 CONSUMER_POMS = {"camunda-bom", "camunda-bom-spring-boot-4", "camunda-spring-boot-4-parent"}
@@ -53,6 +53,14 @@ def coordinate(element: ET.Element) -> tuple[str, str]:
     return child_text(element, "groupId"), child_text(element, "artifactId")
 
 
+def public_group_id(source_group_id: str) -> str:
+    if source_group_id == "org.camunda.bpm" or source_group_id.startswith("org.camunda.bpm."):
+        return PUBLIC_GROUP + source_group_id.removeprefix("org.camunda.bpm")
+    if source_group_id in {"org.camunda.commons", "org.camunda.spin"}:
+        return PUBLIC_GROUP + source_group_id.removeprefix("org.camunda")
+    raise ValueError(f"no public group for {source_group_id}")
+
+
 def read_coordinate_map(rows: list[dict[str, str]]) -> dict[tuple[str, str], dict[str, str]]:
     lines = (line for line in (ROOT / "ci/public-maven-coordinate-map.txt").read_text().splitlines()
              if line and not line.startswith("#"))
@@ -64,7 +72,7 @@ def read_coordinate_map(rows: list[dict[str, str]]) -> dict[tuple[str, str], dic
         raise ValueError("public coordinate map must cover every allowlisted artifact exactly once")
     for key, row in source.items():
         name = row["target_artifact_id"]
-        if (row["target_group_id"] != PUBLIC_GROUP or not name.startswith("unibpm-")
+        if (row["target_group_id"] != public_group_id(key[0]) or not name.startswith("unibpm-")
                 or not all(part.isalnum() for part in name.split("-"))
                 or row["target_classifier"] != "-" or row["source_classifier"] != expected[key]
                 or row["scope"] not in PUBLIC_SCOPES | {"boot3"}):
@@ -99,7 +107,7 @@ def write_dependencies(
                 if management or (key == OPTIONAL_CONNECT and child_text(dependency, "optional") == "true"):
                     continue
                 raise ValueError(f"dependency outside the public Maven artifacts: {key}:{classifier}")
-            set_value(dependency, "groupId", PUBLIC_GROUP)
+            set_value(dependency, "groupId", mapped["target_group_id"])
             set_value(dependency, "artifactId", mapped["target_artifact_id"])
             set_value(dependency, "version", FORK_VERSION)
             if classifier:
@@ -110,7 +118,7 @@ def write_dependencies(
                 mapped = published.get(coordinate(exclusion))
                 if mapped is not None:
                     renamed = copy.deepcopy(exclusion)
-                    set_value(renamed, "groupId", PUBLIC_GROUP)
+                    set_value(renamed, "groupId", mapped["target_group_id"])
                     set_value(renamed, "artifactId", mapped["target_artifact_id"])
                     exclusions.append(renamed)
         output.append(dependency)
@@ -118,12 +126,13 @@ def write_dependencies(
 
 def make_pom(
     row: dict[str, str],
-    artifact: str,
+    public_coordinate: tuple[str, str],
     model: ET.Element,
     published: dict[tuple[str, str], dict[str, str]],
     owned: set[tuple[str, str]],
     project_url: str,
 ) -> bytes:
+    group, artifact = public_coordinate
     if row["kind"] == "runtime":
         pom = ET.Element(tag("project"))
         set_value(pom, "modelVersion", "4.0.0")
@@ -146,7 +155,7 @@ def make_pom(
         original = copy.deepcopy(managed)
         managed.clear()
         write_dependencies(original, managed, published, owned, management=True)
-    set_value(pom, "groupId", PUBLIC_GROUP)
+    set_value(pom, "groupId", group)
     set_value(pom, "artifactId", artifact)
     set_value(pom, "version", FORK_VERSION)
     set_value(pom, "name", f"UniBPM Engine - {artifact.removeprefix('unibpm-')}")
@@ -177,13 +186,16 @@ def make_pom(
     return ET.tostring(pom, encoding="utf-8", xml_declaration=True) + b"\n"
 
 
-def stage_jar(source: Path, destination: Path, row: dict[str, str], artifact: str, pom: bytes) -> None:
+def stage_jar(
+    source: Path, destination: Path, row: dict[str, str], public_coordinate: tuple[str, str], pom: bytes,
+) -> None:
+    group, artifact = public_coordinate
     old_prefix = f"META-INF/maven/{row['group_id']}/{row['artifact_id']}/"
-    new_prefix = f"META-INF/maven/{PUBLIC_GROUP}/{artifact}/"
+    new_prefix = f"META-INF/maven/{group}/{artifact}/"
     metadata = {
         old_prefix + "pom.xml": pom,
         old_prefix + "pom.properties": (
-            f"artifactId={artifact}\ngroupId={PUBLIC_GROUP}\nversion={FORK_VERSION}\n".encode("ascii")
+            f"artifactId={artifact}\ngroupId={group}\nversion={FORK_VERSION}\n".encode("ascii")
         ),
     }
     with ZipFile(source) as input_jar:
@@ -215,14 +227,15 @@ def stage_jar(source: Path, destination: Path, row: dict[str, str], artifact: st
 def write_attachment(
     destination: Path,
     row: dict[str, str],
-    artifact: str,
+    public_coordinate: tuple[str, str],
     pom: bytes,
     inputs: list[tuple[Path, str]],
     required_suffix: str | None,
     extra: dict[str, bytes] | None = None,
 ) -> None:
+    group, artifact = public_coordinate
     old_metadata = f"META-INF/maven/{row['group_id']}/{row['artifact_id']}/"
-    public_metadata = f"META-INF/maven/{PUBLIC_GROUP}/{artifact}/"
+    public_metadata = f"META-INF/maven/{group}/{artifact}/"
     with ZipFile(destination, "w", ZIP_DEFLATED) as output:
         for source, prefix in inputs:
             with ZipFile(source) as archive:
@@ -240,12 +253,13 @@ def write_attachment(
         output.writestr(public_metadata + "pom.xml", pom)
         output.writestr(
             public_metadata + "pom.properties",
-            f"artifactId={artifact}\ngroupId={PUBLIC_GROUP}\nversion={FORK_VERSION}\n",
+            f"artifactId={artifact}\ngroupId={group}\nversion={FORK_VERSION}\n",
         )
 
 
 def stage_attachments(
-    stem: Path, row: dict[str, str], artifact: str, pom: bytes, model: ET.Element, project_url: str,
+    stem: Path, row: dict[str, str], public_coordinate: tuple[str, str],
+    pom: bytes, model: ET.Element, project_url: str,
 ) -> None:
     target = (ROOT / row["expected_output"]).parent
     source_artifact = row["artifact_id"]
@@ -255,16 +269,16 @@ def stage_attachments(
         docs = target / "public-docs"
         embedded = ("org/apache/ibatis/ognl/", "org/apache/ibatis/javassist/")
         write_attachment(
-            source_destination, row, artifact, pom,
+            source_destination, row, public_coordinate, pom,
             [(docs / "mapper-sources.jar", ""),
              *((docs / "embedded-library-sources.jar", prefix) for prefix in embedded)],
             ".java",
         )
-        write_attachment(javadoc_destination, row, artifact, pom,
+        write_attachment(javadoc_destination, row, public_coordinate, pom,
                          [(docs / "mapper-javadoc.jar", "")], "index.html")
     elif source_artifact in {"camunda-webapp-webjar", "camunda-bpm-spring-boot-starter-4-webapp"}:
         readme = (
-            f"# {artifact}\n\n"
+            f"# {public_coordinate[1]}\n\n"
             "This artifact packages resources or dependencies and contains no Java API.\n"
             f"See the [UniBPM Engine repository]({project_url}) for documentation.\n"
         ).encode()
@@ -283,14 +297,14 @@ def stage_attachments(
                 if path.is_symlink():
                     raise ValueError(f"symlink in browser sources: {name}")
                 sources[name.removeprefix(prefix)] = path.read_bytes()
-        write_attachment(source_destination, row, artifact, pom, [], None, sources)
-        write_attachment(javadoc_destination, row, artifact, pom, [], None,
+        write_attachment(source_destination, row, public_coordinate, pom, [], None, sources)
+        write_attachment(javadoc_destination, row, public_coordinate, pom, [], None,
                          {"README.md": readme, **notices})
     else:
         final_name = model.findtext("m:build/m:finalName", namespaces=NS) or f"{source_artifact}-{FORK_VERSION}"
-        write_attachment(source_destination, row, artifact, pom,
+        write_attachment(source_destination, row, public_coordinate, pom,
                          [(target / f"{final_name}-sources.jar", "")], ".java")
-        write_attachment(javadoc_destination, row, artifact, pom,
+        write_attachment(javadoc_destination, row, public_coordinate, pom,
                          [(target / f"{final_name}-javadoc.jar", "")], "index.html")
 
 
@@ -334,16 +348,18 @@ def prepare(
             model = models.get((*key, FORK_VERSION))
             if model is None:
                 raise ValueError(f"missing effective POM for {key}:{FORK_VERSION}")
-            artifact = published[key]["target_artifact_id"]
-            directory = staging / Path(*PUBLIC_GROUP.split(".")) / artifact / FORK_VERSION
+            mapped = published[key]
+            group, artifact = mapped["target_group_id"], mapped["target_artifact_id"]
+            public_coordinate = (group, artifact)
+            directory = staging / Path(*group.split(".")) / artifact / FORK_VERSION
             directory.mkdir(parents=True)
             stem = directory / f"{artifact}-{FORK_VERSION}"
-            pom = make_pom(row, artifact, model, published, owned, project_url)
+            pom = make_pom(row, public_coordinate, model, published, owned, project_url)
             Path(f"{stem}.pom").write_bytes(pom)
             if row["kind"] == "runtime":
-                stage_jar(ROOT / row["expected_output"], Path(f"{stem}.jar"), row, artifact, pom)
+                stage_jar(ROOT / row["expected_output"], Path(f"{stem}.jar"), row, public_coordinate, pom)
                 if include_docs:
-                    stage_attachments(stem, row, artifact, pom, model, project_url)
+                    stage_attachments(stem, row, public_coordinate, pom, model, project_url)
         inputs = sorted(file for file in staging.rglob("*") if file.is_file())
         for file in inputs:
             data = file.read_bytes()

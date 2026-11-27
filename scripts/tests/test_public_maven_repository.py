@@ -18,17 +18,29 @@ class PublicMavenRepositoryTest(unittest.TestCase):
         artifact = "camunda-webapp-jakarta"
         for name, value in {"groupId": group, "artifactId": artifact, "classifier": "classes"}.items():
             ET.SubElement(dependency, tag(name)).text = value
+        spin = ("org.camunda.spin", "camunda-spin-core")
+        exclusion = ET.SubElement(ET.SubElement(dependency, tag("exclusions")), tag("exclusion"))
+        ET.SubElement(exclusion, tag("groupId")).text = spin[0]
+        ET.SubElement(exclusion, tag("artifactId")).text = spin[1]
         output = ET.Element(tag("dependencies"))
-        mapping = {(group, artifact): {
-            "source_classifier": "classes", "target_artifact_id": "unibpm-webapp-jakarta-classes"
-        }}
+        mapping = {
+            (group, artifact): {
+                "source_classifier": "classes",
+                "target_group_id": "com.unibpm.engine.webapp",
+                "target_artifact_id": "unibpm-webapp-jakarta-classes",
+            },
+            spin: {"target_group_id": "com.unibpm.engine.spin", "target_artifact_id": "unibpm-spin-core"},
+        }
 
         staging["write_dependencies"](source, output, mapping, set(mapping))
 
-        self.assertEqual("com.reunico.unibpm", output[0].findtext(tag("groupId")))
+        self.assertEqual("com.unibpm.engine.webapp", output[0].findtext(tag("groupId")))
         self.assertEqual("unibpm-webapp-jakarta-classes", output[0].findtext(tag("artifactId")))
         self.assertIsNone(output[0].find(tag("classifier")))
         self.assertEqual("classes", source[0].findtext(tag("classifier")))
+        exclusions = output[0].findall(f"{tag('exclusions')}/{tag('exclusion')}")
+        self.assertEqual([spin, ("com.unibpm.engine.spin", "unibpm-spin-core")],
+                         [staging["coordinate"](entry) for entry in exclusions])
         with self.assertRaisesRegex(ValueError, "outside the public Maven artifacts"):
             staging["write_dependencies"](source, output, {}, set(mapping))
 
@@ -44,27 +56,34 @@ class PublicMavenRepositoryTest(unittest.TestCase):
             dep = ET.SubElement(dependencies, tag("dependency"))
             ET.SubElement(dep, tag("groupId")).text = group
             ET.SubElement(dep, tag("artifactId")).text = artifact
-        mapping = {engine: {"source_classifier": "-", "target_artifact_id": "unibpm-engine"}}
+        mapping = {engine: {
+            "source_classifier": "-", "target_group_id": "com.unibpm.engine", "target_artifact_id": "unibpm-engine",
+        }}
+        public_coordinate = ("com.unibpm.engine.extension", "unibpm-keycloak-spring-7")
         url = "https://github.com/reunico/unibpm-engine"
-        data = staging["make_pom"]({"kind": "runtime", "publication_reason": "Engine"}, "unibpm-engine",
+        data = staging["make_pom"]({"kind": "runtime", "publication_reason": "Keycloak"}, public_coordinate,
                                    model, mapping, {boot3, engine}, url)
         result = ET.fromstring(data)
+        self.assertEqual(public_coordinate, staging["coordinate"](result))
         self.assertEqual(url, result.findtext(tag("url")))
         self.assertEqual(url, result.findtext(f"{tag('scm')}/{tag('url')}"))
         self.assertIsNotNone(result.find(f"{tag('developers')}/{tag('developer')}"))
         self.assertNotIn(b"camunda-engine-spring-6", data)
-        self.assertEqual(1, len(result.findall(f".//{tag('dependency')}")))
+        dependencies = result.findall(f".//{tag('dependency')}")
+        self.assertEqual([("com.unibpm.engine", "unibpm-engine")],
+                         [staging["coordinate"](entry) for entry in dependencies])
 
     def test_staging_replaces_only_own_maven_metadata(self):
-        row = {"group_id": "org.camunda.bpm", "artifact_id": "camunda-engine"}
+        row = {"group_id": "org.camunda.bpm.model", "artifact_id": "camunda-bpmn-model"}
+        public_coordinate = ("com.unibpm.engine.model", "unibpm-bpmn-model")
         version = staging["FORK_VERSION"]
-        old = "META-INF/maven/org.camunda.bpm/camunda-engine/"
-        new = "META-INF/maven/com.reunico.unibpm/unibpm-engine/"
+        old = "META-INF/maven/org.camunda.bpm.model/camunda-bpmn-model/"
+        new = "META-INF/maven/com.unibpm.engine.model/unibpm-bpmn-model/"
         third_party = "META-INF/maven/ognl/ognl/pom.properties"
-        bytecode = "org/camunda/bpm/engine/ProcessEngine.class"
+        bytecode = "org/camunda/bpm/model/bpmn/Bpmn.class"
         raw_pom = (
-            f'<project xmlns="{staging["MAVEN_NS"]}"><groupId>org.camunda.bpm</groupId>'
-            f"<artifactId>camunda-engine</artifactId><version>{version}</version></project>"
+            f'<project xmlns="{staging["MAVEN_NS"]}"><groupId>org.camunda.bpm.model</groupId>'
+            f"<artifactId>camunda-bpmn-model</artifactId><version>{version}</version></project>"
         )
         with tempfile.TemporaryDirectory() as folder:
             source = Path(folder) / "old.jar"
@@ -75,17 +94,17 @@ class PublicMavenRepositoryTest(unittest.TestCase):
                 archive.writestr(old + "pom.properties", b"old metadata")
                 archive.writestr(third_party, b"version=3.4.2")
                 archive.writestr(bytecode, b"class bytes")
-            staging["stage_jar"](source, output, row, "unibpm-engine", b"new POM")
+            staging["stage_jar"](source, output, row, public_coordinate, b"new POM")
             with ZipFile(output) as archive:
                 self.assertEqual(b"class bytes", archive.read(bytecode))
                 self.assertEqual(b"version=3.4.2", archive.read(third_party))
                 self.assertEqual(b"new POM", archive.read(new + "pom.xml"))
-                self.assertIn(b"groupId=com.reunico.unibpm", archive.read(new + "pom.properties"))
+                self.assertIn(b"groupId=com.unibpm.engine.model", archive.read(new + "pom.properties"))
                 self.assertFalse(any(name.startswith(old) for name in archive.namelist()))
             with ZipFile(source, "a") as archive:
                 archive.writestr("META-INF/TEST.SF", b"signature")
             with self.assertRaisesRegex(ValueError, "signed JAR"):
-                staging["stage_jar"](source, output, row, "unibpm-engine", b"new POM")
+                staging["stage_jar"](source, output, row, public_coordinate, b"new POM")
 
 
 if __name__ == "__main__":
