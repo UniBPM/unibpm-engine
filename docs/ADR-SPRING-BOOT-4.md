@@ -105,7 +105,7 @@ Run's internal modules and bundled Connect/LDAP/Spin XML dependencies do not
 extend the public 47-coordinate Maven allowlist.
 
 The distribution is built by the verification reactor and exercised after
-extraction by `fork:camunda-run` on `ci-build`. Its local defaults bind to
+extraction by `fork:camunda-run`. Its local defaults bind to
 loopback and use H2; project deployment requires explicit database and access
 configuration. This adds no Docker image. See [BUILDING.md](BUILDING.md).
 

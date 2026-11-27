@@ -88,7 +88,6 @@ fork:release-tooling-tests:
 
 fork:checkstyle:
   extends: .fork-verification
-  tags: [ci-build]
   stage: validate
   script:
     - ./scripts/verify-build-toolchain.sh
@@ -128,7 +127,6 @@ fork:negative-controls:
 
 fork:maven-verify:
   extends: .fork-verification
-  tags: [ci-build]
   stage: test
   script:
     - ./scripts/verify-supported-scope.sh
@@ -151,7 +149,6 @@ fork:maven-verify:
 
 fork:fresh-consumer:
   extends: .fork-verification
-  tags: [ci-build]
   stage: integration
   needs:
     - job: fork:maven-verify
@@ -175,7 +172,6 @@ fork:fresh-consumer:
 
 fork:camunda-run:
   extends: .fork-verification
-  tags: [ci-build]
   stage: integration
   needs:
     - job: fork:maven-verify
@@ -195,7 +191,6 @@ fork:camunda-run:
 
 fork:postgresql16:
   extends: .fork-verification
-  tags: [ci-build]
   stage: integration
   services:
     - name: postgres:16
@@ -225,7 +220,6 @@ fork:postgresql16:
 
 fork:sbom:
   extends: .fork-verification
-  tags: [ci-build]
   stage: security
   needs:
     - job: fork:maven-verify
@@ -248,7 +242,6 @@ fork:sbom:
 
 fork:dependency-scan:
   extends: .fork-verification
-  tags: [ci-build]
   stage: security
   needs:
     - job: fork:sbom
@@ -313,7 +306,6 @@ release:maven-policy:
       - build/reports/gitlab-maven-policy.txt
 
 release:maven-publish:
-  tags: [ci-build]
   stage: publish
   interruptible: false
   resource_group: unibpm-maven-release

@@ -57,19 +57,14 @@ receipt.
 
 ## Runner requirements
 
-The eight heavy jobs explicitly select the `ci-build` runner tag:
-`fork:checkstyle`, `fork:maven-verify`, `fork:postgresql16`,
-`fork:fresh-consumer`, `fork:camunda-run`, `fork:sbom`, `fork:dependency-scan`,
-and `release:maven-publish`, which rebuilds the verification reactor before publication.
-The other seven jobs inherit `stage` from `.gitlab-ci.yml`, including
-`pipeline:start` and the protected Maven policy job. The start job skips repository
-checkout, tool installation, and cache access. Runner selection uses `tags`;
-the `stage` keyword only determines the pipeline phase.
+All jobs inherit the `stage` runner tag from `.gitlab-ci.yml`, including
+`pipeline:start`, the protected Maven policy check, and `release:maven-publish`.
+The start job skips repository checkout, tool installation, and cache access.
+Runner selection uses `tags`. The `stage` keyword determines the pipeline phase.
 
-The `ci-build` runner must be enabled for this project and eligible for the
-branch, merge request, or tag being built. A runner restricted to protected refs cannot run
-ordinary feature-branch jobs. Apply routing changes in a new pipeline on the
-updated commit; retrying an existing job retains that pipeline's configuration.
+The runner tagged `stage` must be enabled for this project and eligible for the
+branch, merge request, or tag being built. A new pipeline on the updated commit
+uses the new routing. Retried jobs use their original pipeline configuration.
 
 Jobs explicitly use the Linux `maven:3.9-eclipse-temurin-17-noble` image and the
 repository Maven Wrapper. The wrapper, not the image's `mvn` command, is the
