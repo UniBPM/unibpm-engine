@@ -317,6 +317,7 @@ def prepare(
     scm_tag: str = FORK_VERSION,
     include_docs: bool = False,
     signing_key: str | None = None,
+    signing_passphrase: str | None = None,
 ) -> None:
     if signing_key and not include_docs:
         raise ValueError("signing requires --with-documentation")
@@ -372,11 +373,14 @@ def prepare(
                 Path(f"{file}.{algorithm}").write_text(digest + "\n", encoding="ascii")
             if signing_key:
                 signature = Path(f"{file}.asc")
-                for operation in (
-                    ["--local-user", signing_key, "--armor", "--output", str(signature), "--detach-sign", str(file)],
-                    ["--verify", str(signature), str(file)],
-                ):
-                    subprocess.run(["gpg", "--batch", *operation], check=True)
+                command = ["gpg", "--batch", "--local-user", signing_key, "--armor"]
+                passphrase = None
+                if signing_passphrase is not None:
+                    command.extend(["--pinentry-mode", "loopback", "--passphrase-fd", "0"])
+                    passphrase = signing_passphrase + "\n"
+                command.extend(["--output", str(signature), "--detach-sign", str(file)])
+                subprocess.run(command, input=passphrase, text=True, check=True)
+                subprocess.run(["gpg", "--batch", "--verify", str(signature), str(file)], check=True)
         staging.rename(output)
     print(f"Staged {len(selected)} UniBPM coordinates at {output}")
 
@@ -389,10 +393,16 @@ def main() -> None:
     parser.add_argument("--scm-tag", default=FORK_VERSION, help="Git tag recorded in the generated POMs")
     parser.add_argument("--with-documentation", action="store_true")
     parser.add_argument("--signing-key", help="OpenPGP key fingerprint available to GPG")
+    parser.add_argument("--signing-passphrase-stdin", action="store_true",
+                        help="Read a one-line GPG passphrase from standard input")
     args = parser.parse_args()
+    if args.signing_passphrase_stdin and not args.signing_key:
+        parser.error("--signing-passphrase-stdin requires --signing-key")
+    passphrase = sys.stdin.readline().rstrip("\n") if args.signing_passphrase_stdin else None
     try:
         prepare(args.effective_pom, args.output.absolute(), args.project_url,
-                scm_tag=args.scm_tag, include_docs=args.with_documentation, signing_key=args.signing_key)
+                scm_tag=args.scm_tag, include_docs=args.with_documentation, signing_key=args.signing_key,
+                signing_passphrase=passphrase)
     except (ValueError, OSError, ET.ParseError, BadZipFile, subprocess.CalledProcessError) as error:
         parser.exit(1, f"ERROR: {error}\n")
 

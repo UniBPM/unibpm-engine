@@ -354,3 +354,30 @@ release:maven-publish:
       - build/reports/maven-publication-receipt.json
       - build/reports/maven-publication-receipt.txt
       - build/reports/verification-reactor.txt
+
+release:central-publish:
+  stage: publish
+  interruptible: false
+  resource_group: unibpm-maven-central-release
+  variables:
+    CI_DEBUG_TRACE: "false"
+  environment:
+    name: maven-central
+    url: https://central.sonatype.com/publishing/deployments
+  rules:
+    - if: '$CI_COMMIT_TAG =~ /^7\.25\.[0-9]+$/ && $CI_COMMIT_REF_PROTECTED == "true"'
+      when: manual
+      allow_failure: false
+    - when: never
+  dependencies: []
+  before_script:
+    - set +x
+    - unset MAVEN_CONFIG
+    - ./scripts/ci/install-ci-tools.sh gnupg
+  script:
+    - python3 scripts/ci/publish_maven_central.py
+  artifacts:
+    when: always
+    expire_in: 1 year
+    paths:
+      - build/reports/maven-central-publication.json

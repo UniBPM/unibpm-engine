@@ -7,6 +7,9 @@ for argument in "$@"; do
     postgresql-client)
       requested+=(postgresql-client)
       ;;
+    gnupg)
+      requested+=(gnupg)
+      ;;
     *)
       echo "ERROR: unsupported CI tool request: $argument" >&2
       exit 1
@@ -22,6 +25,11 @@ for requested_package in "${requested[@]}"; do
       ;;
     python3)
       command -v python3 >/dev/null 2>&1 || packages+=(python3)
+      ;;
+    gnupg)
+      if ! command -v gpg >/dev/null 2>&1 || ! command -v gpgconf >/dev/null 2>&1; then
+        packages+=(gnupg)
+      fi
       ;;
     postgresql-client)
       if ! command -v psql >/dev/null 2>&1 || ! command -v pg_isready >/dev/null 2>&1; then

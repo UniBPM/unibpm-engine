@@ -7,6 +7,7 @@ import contextlib
 import importlib.util
 import io
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -21,6 +22,11 @@ SPEC = importlib.util.spec_from_file_location("fork_release", ROOT / "scripts/li
 assert SPEC and SPEC.loader
 FORK_RELEASE = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(FORK_RELEASE)
+
+
+def ci_job(pipeline: str, name: str) -> str:
+    sections = pipeline.split(f"\n{name}:\n", 1)
+    return re.split(r"\n(?=\S)", sections[1], maxsplit=1)[0]
 
 
 class ForkReleaseValidationTest(unittest.TestCase):
@@ -82,7 +88,7 @@ class ForkReleaseValidationTest(unittest.TestCase):
 
     def test_maven_publication_is_manual_protected_development_only(self) -> None:
         pipeline = (ROOT / ".gitlab/ci/fork-release.yml").read_text(encoding="utf-8")
-        publish_job = pipeline.split("release:maven-publish:", 1)[1]
+        publish_job = ci_job(pipeline, "release:maven-publish")
         self.assertIn('CI_COMMIT_BRANCH == "development"', publish_job)
         self.assertIn("CI_COMMIT_TAG == null", publish_job)
         self.assertIn('CI_COMMIT_REF_PROTECTED == "true"', publish_job)
@@ -99,15 +105,24 @@ class ForkReleaseValidationTest(unittest.TestCase):
         self.assertNotIn('git describe --tags --exact-match HEAD', publisher)
         self.assertIn("write_maven_publication_receipt.py", publisher)
 
-    def test_final_tag_pipeline_has_no_maven_release_job(self) -> None:
+    def test_final_tag_pipeline_has_no_gitlab_maven_registry_job(self) -> None:
         pipeline = (ROOT / ".gitlab/ci/fork-release.yml").read_text(encoding="utf-8")
-        policy_job = pipeline.split("release:maven-policy:", 1)[1].split(
-            "release:maven-publish:", 1
-        )[0]
-        publish_job = pipeline.split("release:maven-publish:", 1)[1]
+        policy_job = ci_job(pipeline, "release:maven-policy")
+        publish_job = ci_job(pipeline, "release:maven-publish")
         self.assertIn("extends: .development-release", policy_job)
         self.assertNotIn("CI_COMMIT_TAG =~", policy_job)
         self.assertNotIn("CI_COMMIT_TAG =~", publish_job)
+
+    def test_central_publication_is_manual_after_protected_tag_checks(self) -> None:
+        pipeline = (ROOT / ".gitlab/ci/fork-release.yml").read_text(encoding="utf-8")
+        publish_job = ci_job(pipeline, "release:central-publish")
+        self.assertIn(r'CI_COMMIT_TAG =~ /^7\.25\.[0-9]+$/ && $CI_COMMIT_REF_PROTECTED == "true"', publish_job)
+        self.assertIn("      when: manual", publish_job)
+        self.assertIn("      allow_failure: false", publish_job)
+        self.assertIn("    - when: never", publish_job)
+        self.assertIn("  stage: publish", publish_job)
+        self.assertNotIn("  needs:", publish_job)
+        self.assertIn("    name: maven-central", publish_job)
 
     def test_connect_wiremock_tests_use_dynamic_ports(self) -> None:
         test_sources = (

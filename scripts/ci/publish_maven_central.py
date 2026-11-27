@@ -1,0 +1,208 @@
+#!/usr/bin/env python3
+"""Build and publish the public Maven bundle from a protected release tag."""
+
+import base64
+import http.client
+from itertools import chain
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+from urllib.parse import urlencode
+from uuid import UUID, uuid4
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lib"))
+from fork_release import FORK_VERSION, ROOT  # noqa: E402
+
+
+CENTRAL_HOST = "central.sonatype.com"
+REPORT = ROOT / "build/reports/maven-central-publication.json"
+SELECTORS = ",".join((
+    ":camunda-bom",
+    ":camunda-bom-spring-boot-4",
+    ":camunda-spring-boot-4-parent",
+    ":camunda-bpm-run-4",
+    ":camunda-platform-7-keycloak-spring-7",
+))
+
+
+def verify_release_ref() -> str:
+    if (os.environ.get("CI_SERVER_HOST") != "scm.reunico.com"
+            or os.environ.get("CI_PROJECT_PATH") != "reunico/unibpm-engine"):
+        raise ValueError("Maven Central publication requires the Reunico GitLab engine project")
+    commit_tag = os.environ.get("CI_COMMIT_TAG", "")
+    if (os.environ.get("CI_COMMIT_REF_PROTECTED") != "true"
+            or not re.fullmatch(r"7\.25\.[0-9]+", commit_tag) or commit_tag != FORK_VERSION):
+        raise ValueError(f"Maven Central publication requires protected tag {FORK_VERSION}")
+    commit = os.environ.get("CI_COMMIT_SHA", "")
+    if not re.fullmatch(r"[0-9a-f]{40}", commit):
+        raise ValueError("CI_COMMIT_SHA must identify the release commit")
+    for ref in ("HEAD", f"refs/tags/{commit_tag}^{{commit}}"):
+        actual = subprocess.check_output(["git", "rev-parse", "--verify", ref], cwd=ROOT, text=True).strip()
+        if actual != commit:
+            raise ValueError("checked-out commit and release tag must both match CI_COMMIT_SHA")
+    return commit
+
+
+def build_and_sign(key_file: Path, fingerprint: str, passphrase: str) -> Path:
+    subprocess.run(["./scripts/verify-build-toolchain.sh"], cwd=ROOT, check=True)
+    maven = ["./mvnw", "-B", "-ntp", "-pl", SELECTORS, "-am", "-Ppublic-release-docs"]
+    subprocess.run([
+        *maven, "clean", "verify",
+        "org.apache.maven.plugins:maven-source-plugin:3.4.0:jar-no-fork",
+        "org.apache.maven.plugins:maven-javadoc-plugin:3.11.3:jar",
+        "-DdetectOfflineLinks=false", "-Dencoding=UTF-8", "-Ddocencoding=UTF-8", "-Dcharset=UTF-8",
+        "-Duser.timezone=Europe/Berlin",
+    ], cwd=ROOT, check=True)
+    output = ROOT / "target/public-maven"
+    output.mkdir(parents=True, exist_ok=True)
+    effective_pom = output / "effective-pom.xml"
+    subprocess.run([
+        *maven, "org.apache.maven.plugins:maven-help-plugin:3.5.1:effective-pom",
+        f"-Doutput={effective_pom}",
+    ], cwd=ROOT, check=True)
+
+    repository = output / "signed-repository"
+    with tempfile.TemporaryDirectory(prefix="unibpm-central-gpg-") as gpg_home:
+        signing_env = {**os.environ, "GNUPGHOME": gpg_home}
+        try:
+            subprocess.run([
+                "gpg", "--batch", "--no-tty", "--pinentry-mode", "loopback", "--passphrase-fd", "0",
+                "--import", str(key_file),
+            ], env=signing_env, input=passphrase + "\n", text=True, check=True)
+            subprocess.run([
+                sys.executable, "scripts/prepare-public-maven-repository.py",
+                "--effective-pom", str(effective_pom), "--output", str(repository),
+                "--with-documentation", "--signing-key", f"{fingerprint}!", "--signing-passphrase-stdin",
+            ], cwd=ROOT, env=signing_env, input=passphrase + "\n", text=True, check=True)
+        finally:
+            subprocess.run(["gpgconf", "--kill", "gpg-agent"], env=signing_env, check=False)
+    stem = output / f"unibpm-engine-central-{FORK_VERSION}"
+    return Path(shutil.make_archive(str(stem), "zip", root_dir=repository, base_dir="com"))
+
+
+def central_post(path: str, authorization: str, *, body=None, headers=None) -> tuple[int, bytes]:
+    connection = http.client.HTTPSConnection(CENTRAL_HOST, timeout=60)
+    try:
+        connection.request("POST", f"/api/v1/publisher/{path}", body=body,
+                           headers={"Authorization": authorization, **(headers or {})})
+        response = connection.getresponse()
+        return response.status, response.read(1024 * 1024)
+    finally:
+        connection.close()
+
+
+def upload_bundle(bundle: Path, deployment_name: str, authorization: str) -> str:
+    boundary = uuid4().hex
+    prefix = (
+        f"--{boundary}\r\n"
+        f'Content-Disposition: form-data; name="bundle"; filename="{bundle.name}"\r\n'
+        "Content-Type: application/octet-stream\r\n\r\n"
+    ).encode("ascii")
+    suffix = f"\r\n--{boundary}--\r\n".encode("ascii")
+    path = "upload?" + urlencode({"name": deployment_name, "publishingType": "AUTOMATIC"})
+    status = None
+    try:
+        with bundle.open("rb") as archive:
+            status, response = central_post(path, authorization, body=chain(
+                (prefix,), iter(lambda: archive.read(1024 * 1024), b""), (suffix,),
+            ), headers={
+                "Content-Type": f"multipart/form-data; boundary={boundary}",
+                "Content-Length": str(len(prefix) + bundle.stat().st_size + len(suffix)),
+            })
+        if status != 201:
+            raise ValueError(f"HTTP {status}")
+        return str(UUID(response.decode("ascii").strip()))
+    except (OSError, http.client.HTTPException, ValueError) as error:
+        detail = f"HTTP {status}" if status is not None else type(error).__name__
+        raise RuntimeError(
+            f"Central upload did not return a deployment ID ({detail}). "
+            f"Before retrying, look for {deployment_name} in Central Portal."
+        ) from None
+
+
+def write_receipt(report: Path, deployment_id: str, commit: str, state: str) -> None:
+    report.parent.mkdir(parents=True, exist_ok=True)
+    pending = report.with_suffix(".tmp")
+    pending.write_text(json.dumps({
+        "deploymentId": deployment_id,
+        "deploymentState": state,
+        "forkVersion": FORK_VERSION,
+        "gitCommitSha": commit,
+    }, indent=2) + "\n", encoding="utf-8")
+    pending.replace(report)
+
+
+def wait_for_publication(deployment_id: str, deployment_name: str, commit: str,
+                         authorization: str, report: Path) -> None:
+    deadline = time.monotonic() + 30 * 60
+    last_state = None
+    while time.monotonic() < deadline:
+        try:
+            status, response = central_post(f"status?id={deployment_id}", authorization)
+        except (OSError, http.client.HTTPException):
+            status = 503
+        if status == 200:
+            data = json.loads(response)
+            if (not isinstance(data, dict) or data.get("deploymentId") != deployment_id
+                    or data.get("deploymentName") != deployment_name):
+                raise RuntimeError("Central deployment does not match the tagged release commit")
+            state = data.get("deploymentState")
+            if state not in ("PENDING", "VALIDATING", "VALIDATED", "PUBLISHING", "PUBLISHED", "FAILED"):
+                raise RuntimeError("Central returned an unknown deployment state")
+            if state != last_state:
+                write_receipt(report, deployment_id, commit, state)
+                print(f"Maven Central deployment {deployment_id}: {state}", flush=True)
+                last_state = state
+            if state == "PUBLISHED":
+                return
+            if state == "FAILED":
+                raise RuntimeError(f"Central publication failed. See deployment {deployment_id} in Central Portal.")
+        elif status != 429 and status < 500:
+            raise RuntimeError(f"Cannot check Central deployment {deployment_id}: HTTP {status}")
+        time.sleep(10)
+    raise RuntimeError(f"Central deployment {deployment_id} is still pending. Check Central Portal before retrying.")
+
+
+def main() -> None:
+    commit = verify_release_ref()
+    # Keep release credentials out of Maven, test and GPG process environments.
+    username = os.environ.pop("MAVEN_CENTRAL_USERNAME", "")
+    password = os.environ.pop("MAVEN_CENTRAL_PASSWORD", "")
+    private_key = os.environ.pop("GPG_PRIVATE_KEY", "")
+    fingerprint = os.environ.pop("GPG_KEY_FINGERPRINT", "")
+    passphrase = os.environ.pop("MAVEN_GPG_PASSPHRASE", "")
+    if not username or not password:
+        raise ValueError("MAVEN_CENTRAL_USERNAME and MAVEN_CENTRAL_PASSWORD are required")
+    authorization = "Bearer " + base64.b64encode(f"{username}:{password}".encode()).decode("ascii")
+    deployment_name = f"unibpm-engine-{FORK_VERSION}-{commit}"
+    resume_id = os.environ.get("MAVEN_CENTRAL_DEPLOYMENT_ID")
+    if resume_id:
+        try:
+            deployment_id = str(UUID(resume_id))
+        except ValueError:
+            raise ValueError("MAVEN_CENTRAL_DEPLOYMENT_ID must be a Central deployment UUID") from None
+    else:
+        if not private_key or not Path(private_key).is_file():
+            raise ValueError("GPG_PRIVATE_KEY must be a GitLab File variable containing the signing key")
+        if not re.fullmatch(r"[0-9A-Fa-f]{40}|[0-9A-Fa-f]{64}", fingerprint):
+            raise ValueError("GPG_KEY_FINGERPRINT must be the full signing key fingerprint")
+        if "\n" in passphrase or "\r" in passphrase:
+            raise ValueError("MAVEN_GPG_PASSPHRASE must fit on one line")
+        bundle = build_and_sign(Path(private_key), fingerprint, passphrase)
+        deployment_id = upload_bundle(bundle, deployment_name, authorization)
+        print(f"Maven Central deployment ID: {deployment_id}", flush=True)
+        write_receipt(REPORT, deployment_id, commit, "UPLOADED")
+    wait_for_publication(deployment_id, deployment_name, commit, authorization, REPORT)
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (OSError, ValueError, RuntimeError, subprocess.CalledProcessError) as error:
+        raise SystemExit(f"ERROR: {error}") from None

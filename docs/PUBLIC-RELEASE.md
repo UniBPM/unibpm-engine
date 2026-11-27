@@ -84,6 +84,32 @@ Use the generated path as a `file:` Maven repository for compatibility tests. Th
 
 For a signed Central bundle, run the staging command again with a new output directory and `--signing-key <GPG-fingerprint>`. GPG must have access to the release key. The command adds and verifies detached signatures for the POMs and JARs. ZIP the `com/` directory from the root of that signed repository for Central Portal.
 
+## Publish to Maven Central from GitLab
+
+In **Settings → CI/CD → Variables**, add these variables with scope `maven-central`
+and enable **Protected**. Disable variable expansion for the token, key and passphrase.
+Keep debug tracing disabled and store secrets in project CI/CD variables.
+
+| Variable | Type | Value |
+| --- | --- | --- |
+| `MAVEN_CENTRAL_USERNAME` | Variable, Masked | Central Portal token username |
+| `MAVEN_CENTRAL_PASSWORD` | Variable, Masked | Central Portal token password |
+| `GPG_PRIVATE_KEY` | File | Exported secret signing key |
+| `GPG_KEY_FINGERPRINT` | Variable | Full fingerprint of the primary signing key |
+| `MAVEN_GPG_PASSPHRASE` | Variable, Masked | Passphrase for an encrypted signing key |
+
+After GitLab Maven publication and dev/stage smoke tests, tag the release commit.
+On a protected `7.25.x` tag, play `pipeline:start` and wait for verification to
+pass. Play `release:central-publish` to build, sign and upload the public bundle.
+Central validates it and publishes automatically. The job succeeds when Central
+reports `PUBLISHED`. Its `maven-central-publication.json` artifact records the
+deployment ID, source commit, version and last observed state.
+
+If a job stops after uploading, check Central Portal for the existing deployment.
+Resume the check by passing its ID as `MAVEN_CENTRAL_DEPLOYMENT_ID` to the manual
+job for the same tag. For an upload that returned no ID, use the deployment name
+printed in the job log to find it before retrying.
+
 ## Run distribution
 
 The Boot 4 build produces `distro/run-4/distro/target/unibpm-engine-run-boot4-<version>.zip` and the matching TAR.GZ. The packaged launch scripts start `unibpm-engine-run-boot4-core.jar`. Run `python3 scripts/ci/smoke_camunda_run.py --boot 4` against the packaged archive before release.
@@ -100,4 +126,4 @@ The Boot 4 build produces `distro/run-4/distro/target/unibpm-engine-run-boot4-<v
 2. Confirm source scope and provenance for every shipped module. Preserve `LICENSE`, `NOTICE`, upstream attribution and third-party notices. Review the sources included in the artifacts. Tag the release revision in Reunico GitLab and record the build revision it identifies. If also opening the repository, review the intended Git history for secrets, private hosts, release evidence and internal automation. Review workflows and TLS fixtures before enabling public builds. Publish the reviewed history and prepare the public README, contribution instructions and vulnerability reporting route.
 3. Build a candidate from the tagged source with access to public dependencies only. Resolve Maven consumers using an empty local repository. Verify the catalogue without Spring Boot, the Boot 4 BOM and parent, and the actual UniBPM application. Verify any third-party modules requested by pilot consumers before declaring them supported.
 4. Build SBOMs from the final dependency graph, Run distribution and container. Scan Java and bundled JavaScript dependencies and the container base OS. Update affected dependencies and backport supported fixes. Confirm the use and applicability of findings without an upstream patch before describing the release as fixed. Run REST, Webapp, Keycloak, scripting, async execution and PostgreSQL migration smoke tests. Exercise the previous image against the backed-up baseline for the rollback procedure.
-5. Verify `com.unibpm.engine` or its parent namespace `com.unibpm` in [Sonatype Central Portal](https://central.sonatype.org/register/namespace/) and confirm the [publishing tier](https://central.sonatype.org/publish/maven-central-publishing-limits/#company-or-commercial-publishing). Generate [POM metadata, source and Javadoc JARs, signatures and checksums](https://central.sonatype.org/publish/requirements/). Validate the signed bundle as a user-managed deployment. Publish the verified Maven version to Central and attach the matching Run ZIP and TAR.GZ with checksums and release notes to the release in GitLab.
+5. Verify `com.unibpm.engine` or its parent namespace `com.unibpm` in [Sonatype Central Portal](https://central.sonatype.org/register/namespace/) and confirm the [publishing tier](https://central.sonatype.org/publish/maven-central-publishing-limits/#company-or-commercial-publishing). Run the Maven Central publication job on the verified tag. Attach the matching Run ZIP and TAR.GZ with checksums and release notes to the release in GitLab.

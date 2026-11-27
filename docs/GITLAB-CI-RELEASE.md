@@ -48,12 +48,11 @@ succeed. The publisher repeats all three ref checks before any network write.
 It is never started automatically on a `development` commit.
 
 An exact tag matching `^(7\.24\.0-unibpm\.[0-9]+|7\.25\.[0-9]+)$` creates a pipeline that waits
-at `pipeline:start`, then runs the same read-only
-verification set. Tag pipelines contain neither Maven policy nor Maven
-publication jobs and therefore cannot overwrite the artifacts published before
-consumer migration. The final release tag is created later, after dev
-and stage verification, on the exact commit recorded by the publication
-receipt.
+at `pipeline:start`, then runs the same verification set. GitLab Maven Registry
+publication stays on protected `development`. A protected `7.25.x` tag also
+offers the manual [Maven Central publication job](PUBLIC-RELEASE.md#publish-to-maven-central-from-gitlab).
+Create the final release tag after dev and stage verification on the exact
+commit recorded by the GitLab publication receipt.
 
 ## Runner requirements
 
@@ -221,7 +220,7 @@ or change the live setting.
 Protect both `7.24.0-unibpm.*` and `7.25.*`, or the stricter equivalents supported by the installed
 GitLab version, and limit tag creation to release maintainers. Verify that an
 exact release tag pipeline points at the commit from the retained publication
-receipt. The tag pipeline is read-only for Maven packages.
+receipt. The tag pipeline can publish to Maven Central after manual approval.
 
 ### CI authentication and protected variables
 
@@ -291,11 +290,10 @@ including `fork:dependency-scan`, to pass.
 9. Deploy and smoke-test dev.
 10. Deploy and smoke-test stage.
 11. Create the final release tag on the exact published fork commit.
-12. Prepare the GitLab Release and attach/preserve the release evidence.
+12. For a public release, run `release:central-publish` after the tag pipeline checks pass.
+13. Prepare the GitLab Release and attach the release evidence.
 
-Steps 3-12 are not performed by this change. In particular, consumer migration,
-Jib image validation, dev, stage, the final tag, and the GitLab Release remain
-pending.
+The release maintainer performs steps 3–13.
 
 ## Standalone Run build and verification
 
