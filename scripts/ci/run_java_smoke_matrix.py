@@ -13,7 +13,7 @@ import sys
 import tarfile
 import tempfile
 from urllib.parse import urlencode
-from urllib.request import urlopen
+from urllib.request import Request, urlopen
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -26,7 +26,8 @@ def download_runtime(major, directory):
     query = urlencode({"architecture": architecture, "image_type": "jre", "os": "linux",
                        "vendor": "eclipse", "page_size": 1})
     endpoint = f"https://api.adoptium.net/v3/assets/feature_releases/{major}/ga?{query}"
-    with urlopen(endpoint, timeout=30) as response:
+    metadata_request = Request(endpoint, headers={"User-Agent": "UniBPM-CI"})
+    with urlopen(metadata_request, timeout=30) as response:
         releases = json.load(response)
     package = releases[0]["binaries"][0]["package"]
     if (not package["link"].startswith("https://github.com/adoptium/temurin")
