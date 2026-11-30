@@ -1144,8 +1144,10 @@ def verify_java_packages() -> None:
                 continue
             expected = package.findall(read_at(original, BASE_REF))
         elif path in {
+            "qa/test-db-instance-migration/unibpm-724-smoke/MigrationSeed.java",
             "spring-boot-4-starter/starter-webapp/src/test/java/org/unibpm/verification/BootRuntimeSmokeTest.java",
             "spring-boot-4-starter/starter-webapp/src/test/java/org/unibpm/verification/CoreRuntimeSmokeTest.java",
+            "spring-boot-4-starter/starter-webapp/src/test/java/org/unibpm/verification/PostgresqlUpgradeSmokeTest.java",
             "extensions/keycloak-spring-7/src/test/java/org/unibpm/verification/KeycloakHttpStub.java",
             "extensions/keycloak-spring-7/src/test/java/org/unibpm/verification/KeycloakHttpCompatibilityTest.java",
             "extensions/keycloak-spring-7/src/test/java/org/unibpm/verification/KeycloakRuntimeSmokeTest.java",
@@ -1162,7 +1164,7 @@ def verify_java_packages() -> None:
             errors.append(f"new Boot 4 source changed its Java package: {path}")
     if errors:
         fail(errors)
-    print("PASS: new Boot 4 overrides preserve original packages; verification fixture is test-only")
+    print("PASS: new Boot 4 overrides preserve original packages; verification fixtures are test-only")
 
 
 def verify_xml_namespaces() -> None:

@@ -123,6 +123,15 @@ by those tests. The result is evidence for PostgreSQL 16 compatibility only
 after a real GitLab job succeeds. Local implementation without the GitLab
 service is not such a claim.
 
+The same job starts an instance with an original Camunda 7.24.0 engine and a
+Spin JSON variable in a separate database. UniBPM Boot 4 opens its copy with
+schema updates disabled, completes the pending task over REST and verifies the
+finished instance and original variable in history. The schema dumps before and
+after the test must match. To run this scenario on a local PostgreSQL 16 test
+server, set `PGHOST=127.0.0.1`, `PGPORT`, `PGUSER` and `PGDATABASE`, then run
+`./scripts/ci/run-postgresql16-upgrade.sh` from the repository root. The database
+role needs permission to create the two temporary test databases.
+
 ## SBOM and dependency-scan scope
 
 `fork:sbom` generates CycloneDX 1.6 JSON with the CycloneDX Maven plugin from
