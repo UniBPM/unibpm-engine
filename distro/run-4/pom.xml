@@ -12,17 +12,21 @@
   <packaging>pom</packaging>
   <name>UniBPM - Camunda BPM Run (Boot 4)</name>
   <description>Standalone Run distribution; libraries remain on the separate Maven publication allowlist.</description>
+  <properties>
+    <version.graal.js-run4>25.0.5.1</version.graal.js-run4>
+  </properties>
   <dependencyManagement>
     <dependencies>
       <dependency>
-        <groupId>org.graalvm.js</groupId>
-        <artifactId>js</artifactId>
-        <version>${version.graal.js}</version>
+        <groupId>org.graalvm.polyglot</groupId>
+        <artifactId>js-community</artifactId>
+        <version>${version.graal.js-run4}</version>
+        <type>pom</type>
       </dependency>
       <dependency>
         <groupId>org.graalvm.js</groupId>
         <artifactId>js-scriptengine</artifactId>
-        <version>${version.graal.js}</version>
+        <version>${version.graal.js-run4}</version>
       </dependency>
     </dependencies>
   </dependencyManagement>

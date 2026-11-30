@@ -658,8 +658,8 @@
         "dependency"
       ],
       [
-        "org.graalvm.js",
-        "js",
+        "org.graalvm.polyglot",
+        "js-community",
         "",
         "dependency"
       ],
@@ -896,18 +896,20 @@
     ]
   },
   "distro/run-4/pom.xml": {
-    "properties": {},
+    "properties": {
+      "version.graal.js-run4": "25.0.5.1"
+    },
     "externalDeclarations": [
       [
-        "org.graalvm.js",
-        "js",
-        "${version.graal.js}",
+        "org.graalvm.polyglot",
+        "js-community",
+        "${version.graal.js-run4}",
         "dependency"
       ],
       [
         "org.graalvm.js",
         "js-scriptengine",
-        "${version.graal.js}",
+        "${version.graal.js-run4}",
         "dependency"
       ]
     ]

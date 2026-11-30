@@ -41,14 +41,14 @@ if [ "$1" = "start" ] ; then
   fi
 
   if ! JAVA_PROPERTIES=$("$JAVA" -XshowSettings:properties -version 2>&1); then
-    echo "ERROR: Cannot run Java executable: $JAVA. Set JAVA_HOME to JDK 17 or JDK 21." >&2
+    echo "ERROR: Cannot run Java executable: $JAVA. Set JAVA_HOME to JDK 17 through 27." >&2
     exit 1
   fi
   JAVA_VERSION=$(awk -F= '/^[[:space:]]*java.specification.version[[:space:]]*=/{gsub(/[[:space:]]/, "", $2); print $2; exit}' <<< "$JAVA_PROPERTIES")
   case "$JAVA_VERSION" in
-    17|21) ;;
+    17|18|19|20|21|22|23|24|25|26|27) ;;
     *)
-      echo "ERROR: This Camunda Run distribution requires JDK 17 or JDK 21; selected Java ${JAVA_VERSION:-unknown}. Set JAVA_HOME to a supported JDK and check JAVA overrides. Bundled GraalJS/Truffle is incompatible with JDK 22 and later." >&2
+      echo "ERROR: UniBPM Engine Run requires JDK 17 through 27; selected Java ${JAVA_VERSION:-unknown}. Set JAVA_HOME to a supported JDK and check JAVA overrides." >&2
       exit 1
       ;;
   esac

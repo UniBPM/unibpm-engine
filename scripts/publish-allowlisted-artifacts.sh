@@ -101,11 +101,12 @@ if gitlab_base_path and not repository.path.startswith(gitlab_base_path + "/"):
 PY
 
 ./scripts/verify-build-toolchain.sh
-./scripts/verify-supported-scope.sh
+python3 scripts/lib/fork_release.py verify-supported-static
 ./scripts/verify-fork-version.sh
 ./scripts/verify-third-party-versions.sh
 ./scripts/verify-bom-scope.sh
 ./scripts/verify-publication-manifest.sh
+python3 scripts/ci/publication_input_bundle.py restore-for-publication
 
 allowlist_row() {
   local key="$1"
@@ -220,7 +221,7 @@ for key in "${publication_order[@]}"; do
   rows+=("$(allowlist_row "$key")")
 done
 
-# Finish every local and consumer check before the first remote request or upload.
+# Validate the exact inputs exercised by fork:fresh-consumer before accessing the registry.
 for row in "${rows[@]}"; do
   IFS='|' read -r kind module_path group_id artifact_id version packaging classifier expected_output publication_reason consumer_path <<< "$row"
   pom_file="$module_path/pom.xml"
@@ -257,15 +258,13 @@ for row in "${rows[@]}"; do
   fi
 done
 
-./scripts/test-publication-consumer.sh
-
 if [[ ! -e "$progress_report" ]]; then
   printf '%s\n' "$progress_header" >> "$progress_report"
 elif [[ "$(head -n 1 "$progress_report")" != "$progress_header" ]]; then
   echo "ERROR: existing publication progress report has an unexpected format" >&2
   exit 1
 fi
-progress "RUN_STARTED" "-" "LOCAL_VALIDATED" "47 coordinates built, checksummed, and consumer-tested"
+progress "RUN_STARTED" "-" "LOCAL_VALIDATED" "47 coordinates restored, checksummed, and consumer-tested in this pipeline"
 
 # Preflight every primary file and POM before uploading any coordinate.
 states=()

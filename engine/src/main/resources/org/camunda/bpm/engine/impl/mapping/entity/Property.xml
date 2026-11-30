@@ -78,32 +78,16 @@
     SELECT VALUE_ FROM ${prefix}ACT_GE_PROPERTY WHERE NAME_ = 'deployment.lock' ${constant_for_update}
   </select>
 
-  <select id="lockDeploymentLockProperty_mssql" resultType="string">
-    SELECT VALUE_ FROM ${prefix}ACT_GE_PROPERTY WITH (XLOCK, ROWLOCK) WHERE NAME_ = 'deployment.lock'
-  </select>
-
   <select id="lockHistoryCleanupJobLockProperty" resultType="string">
     SELECT VALUE_ FROM ${prefix}ACT_GE_PROPERTY WHERE NAME_ = 'history.cleanup.job.lock' ${constant_for_update}
-  </select>
-
-  <select id="lockHistoryCleanupJobLockProperty_mssql" resultType="string">
-    SELECT VALUE_ FROM ${prefix}ACT_GE_PROPERTY WITH (XLOCK, ROWLOCK) WHERE NAME_ = 'history.cleanup.job.lock'
   </select>
 
   <select id="lockStartupLockProperty" resultType="string">
     SELECT VALUE_ FROM ${prefix}ACT_GE_PROPERTY WHERE NAME_ = 'startup.lock' ${constant_for_update}
   </select>
 
-  <select id="lockStartupLockProperty_mssql" resultType="string">
-    SELECT VALUE_ FROM ${prefix}ACT_GE_PROPERTY WITH (XLOCK, ROWLOCK) WHERE NAME_ = 'startup.lock'
-  </select>
-
   <select id="lockInstallationIdLockProperty" resultType="string">
     SELECT VALUE_ FROM ${prefix}ACT_GE_PROPERTY WHERE NAME_ = 'installationId.lock' ${constant_for_update}
-  </select>
-
-  <select id="lockInstallationIdLockProperty_mssql" resultType="string">
-    SELECT VALUE_ FROM ${prefix}ACT_GE_PROPERTY WITH (XLOCK, ROWLOCK) WHERE NAME_ = 'installationId.lock'
   </select>
 
 </mapper>

@@ -27,7 +27,6 @@ import java.io.InputStream;
 import java.io.StringReader;
 import java.sql.Connection;
 import java.sql.DatabaseMetaData;
-import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
@@ -610,81 +609,31 @@ public abstract class DbSqlSession extends AbstractPersistenceSession {
     List<String> tableNames = new ArrayList<>();
 
     try {
-      ResultSet tablesRs = null;
+      Connection connection = getSqlSession().getConnection();
+      String databaseTablePrefix = getDbSqlSessionFactory().getDatabaseTablePrefix();
+      String schema = getDbSqlSessionFactory().getDatabaseSchema();
+      String tableNameFilter = prependDatabaseTablePrefix("ACT_%");
 
-      try {
-        if (DbSqlSessionFactory.ORACLE.equals(getDbSqlSessionFactory().getDatabaseType())) {
-          tableNames = getTablesPresentInOracleDatabase();
-        } else {
-          Connection connection = getSqlSession().getConnection();
+      // for postgres, we have to use lower case
+      if (DatabaseUtil.checkDatabaseType(DbSqlSessionFactory.POSTGRES)) {
+        schema = schema == null ? null : schema.toLowerCase();
+        tableNameFilter = tableNameFilter.toLowerCase();
+      }
 
-          String databaseTablePrefix = getDbSqlSessionFactory().getDatabaseTablePrefix();
-          String schema = getDbSqlSessionFactory().getDatabaseSchema();
-          String tableNameFilter = prependDatabaseTablePrefix("ACT_%");
-
-          // for postgres, we have to use lower case
-          if (DatabaseUtil.checkDatabaseType(DbSqlSessionFactory.POSTGRES)) {
-            schema = schema == null ? schema : schema.toLowerCase();
-            tableNameFilter = tableNameFilter.toLowerCase();
+      DatabaseMetaData databaseMetaData = connection.getMetaData();
+      try (ResultSet tablesRs =
+          databaseMetaData.getTables(null, schema, tableNameFilter, getTableTypes())) {
+        while (tablesRs.next()) {
+          String tableName = tablesRs.getString("TABLE_NAME");
+          if (!databaseTablePrefix.isEmpty()) {
+            tableName = databaseTablePrefix + tableName;
           }
-
-          DatabaseMetaData databaseMetaData = connection.getMetaData();
-          tablesRs = databaseMetaData.getTables(null, schema, tableNameFilter, getTableTypes());
-          while (tablesRs.next()) {
-            String tableName = tablesRs.getString("TABLE_NAME");
-            if (!databaseTablePrefix.isEmpty()) {
-              tableName = databaseTablePrefix + tableName;
-            }
-            tableName = tableName.toUpperCase();
-            tableNames.add(tableName);
-          }
-          LOG.fetchDatabaseTables("jdbc metadata", tableNames);
+          tableNames.add(tableName.toUpperCase());
         }
-      } catch (SQLException se) {
-        throw se;
-      } finally {
-        if (tablesRs != null) {
-          tablesRs.close();
-        }
+        LOG.fetchDatabaseTables("jdbc metadata", tableNames);
       }
     } catch (Exception e) {
       throw LOG.getDatabaseTableNameException(e);
-    }
-
-    return tableNames;
-  }
-
-  protected List<String> getTablesPresentInOracleDatabase() throws SQLException {
-    List<String> tableNames = new ArrayList<>();
-    Connection connection = null;
-    PreparedStatement prepStat = null;
-    ResultSet tablesRs = null;
-    String selectTableNamesFromOracle = "SELECT table_name FROM all_tables WHERE table_name LIKE ? ESCAPE '-'";
-    String databaseTablePrefix = getDbSqlSessionFactory().getDatabaseTablePrefix();
-
-    try {
-      connection = Context.getProcessEngineConfiguration().getDataSource().getConnection();
-      prepStat = connection.prepareStatement(selectTableNamesFromOracle);
-      prepStat.setString(1, databaseTablePrefix + "ACT-_%");
-
-      tablesRs = prepStat.executeQuery();
-      while (tablesRs.next()) {
-        String tableName = tablesRs.getString("TABLE_NAME");
-        tableName = tableName.toUpperCase();
-        tableNames.add(tableName);
-      }
-      LOG.fetchDatabaseTables("oracle all_tables", tableNames);
-
-    } finally {
-      if (tablesRs != null) {
-        tablesRs.close();
-      }
-      if (prepStat != null) {
-        prepStat.close();
-      }
-      if (connection != null) {
-        connection.close();
-      }
     }
 
     return tableNames;
@@ -823,11 +772,6 @@ public abstract class DbSqlSession extends AbstractPersistenceSession {
       if(cause.getMessage() != null) {
         // Matches message returned from H2
         if ((exceptionMessage.contains("Table")) && (exceptionMessage.contains("not found"))) {
-          return true;
-        }
-
-        // Message returned from MySQL and Oracle
-        if ((exceptionMessage.contains("Table") || exceptionMessage.contains("table")) && (exceptionMessage.contains("doesn't exist"))) {
           return true;
         }
 

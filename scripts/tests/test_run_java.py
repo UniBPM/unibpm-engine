@@ -32,22 +32,23 @@ printf '%s\\n' "$@" > "$LAUNCH_ARGUMENTS"
             for module in ("run", "run-4"):
                 script = internal / "run.sh"
                 shutil.copy2(ROOT / f"distro/{module}/assembly/resources/run.sh", script)
-                for version, exit_code in (("17", "0"), ("21", "0"), ("11", "0"), ("18", "0"),
-                                           ("19", "0"), ("20", "0"), ("22", "0"), ("23", "0"),
-                                           ("25", "0"), ("unknown", "0"), ("17", "1"), ("21", "1")):
+                supported = {"17", "21"} if module == "run" else set(map(str, range(17, 28)))
+                requirement = "JDK 17 or JDK 21" if module == "run" else "JDK 17 through 27"
+                cases = [(str(major), "0") for major in range(16, 29)]
+                for version, exit_code in [*cases, ("unknown", "0"), ("17", "1"), ("21", "1")]:
                     with self.subTest(module=module, java=version, java_exit=exit_code):
                         arguments.unlink(missing_ok=True)
                         env = dict(os.environ, JAVA=str(java), FAKE_JAVA_VERSION=version,
                                    FAKE_JAVA_EXIT=exit_code, LAUNCH_ARGUMENTS=str(arguments))
                         result = subprocess.run(["/bin/bash", str(script), "start", "--webapps", "--rest", "--example"],
                                                 cwd=home, env=env, capture_output=True, text=True)
-                        if version in ("17", "21") and exit_code == "0":
+                        if version in supported and exit_code == "0":
                             self.assertEqual(0, result.returncode, result.stdout + result.stderr)
                             self.assertIn(f"Using JDK {version}:", result.stdout)
                             self.assertIn("-jar", arguments.read_text())
                         else:
                             self.assertEqual(1, result.returncode, result.stdout + result.stderr)
-                            self.assertIn("JDK 17 or JDK 21", result.stderr)
+                            self.assertIn(requirement, result.stderr)
                             self.assertFalse(arguments.exists(), "Application JVM must not be started")
 
 

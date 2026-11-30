@@ -105,42 +105,6 @@
       </if>
   </update>
 
-  <update id="updateCommentsByRootProcessInstanceId_mysql"
-          parameterType="java.util.Map">
-      update ${prefix}ACT_HI_COMMENT
-      <choose>
-        <when test="maxResults != null">
-          ${limitBeforeInUpdate} ${prefix}ACT_HI_COMMENT
-        </when>
-        <otherwise>
-          set REMOVAL_TIME_ = #{removalTime, jdbcType=TIMESTAMP}
-        </otherwise>
-      </choose>
-
-      where ROOT_PROC_INST_ID_ = #{rootProcessInstanceId, jdbcType=VARCHAR}
-      <if test="maxResults != null">
-        and (REMOVAL_TIME_ is null or REMOVAL_TIME_ != #{removalTime, jdbcType=TIMESTAMP})
-        ${limitAfterInUpdate}
-        set REMOVAL_TIME_ = #{removalTime, jdbcType=TIMESTAMP}
-      </if>
-  </update>
-
-  <update id="updateCommentsByRootProcessInstanceId_mssql"
-          parameterType="java.util.Map">
-    update
-    <if test="maxResults != null">
-      ${limitBeforeWithoutOffset}
-    </if>
-    RES set
-    RES.REMOVAL_TIME_ = #{removalTime, jdbcType=TIMESTAMP}
-    FROM ${prefix}ACT_HI_COMMENT RES WITH (FORCESEEK)
-    where ROOT_PROC_INST_ID_ = #{rootProcessInstanceId, jdbcType=VARCHAR}
-    <if test="maxResults != null">
-      and (REMOVAL_TIME_ is null or REMOVAL_TIME_ != #{removalTime, jdbcType=TIMESTAMP})
-      ${limitAfterWithoutOffset}
-    </if>
-  </update>
-
   <update id="updateCommentsByProcessInstanceId"
           parameterType="java.util.Map">
     update
@@ -177,51 +141,6 @@
       <if test="maxResults != null">
         and (REMOVAL_TIME_ is null or REMOVAL_TIME_ != #{removalTime, jdbcType=TIMESTAMP})
         ${limitAfterInUpdate}
-      </if>
-  </update>
-
-  <update id="updateCommentsByProcessInstanceId_mysql"
-          parameterType="java.util.Map">
-    update ${prefix}ACT_HI_COMMENT
-      <choose>
-        <when test="maxResults != null">
-          ${limitBeforeInUpdate} ${prefix}ACT_HI_COMMENT
-        </when>
-        <otherwise>
-          set REMOVAL_TIME_ = #{removalTime, jdbcType=TIMESTAMP}
-        </otherwise>
-      </choose>
-      where (PROC_INST_ID_ = #{processInstanceId, jdbcType=VARCHAR}
-        or TASK_ID_ in (
-          SELECT ID_
-          FROM ${prefix}ACT_HI_TASKINST
-          WHERE PROC_INST_ID_ = #{processInstanceId, jdbcType=VARCHAR}
-        ))
-      <if test="maxResults != null">
-        and (REMOVAL_TIME_ is null or REMOVAL_TIME_ != #{removalTime, jdbcType=TIMESTAMP})
-        ${limitAfterInUpdate}
-        set REMOVAL_TIME_ = #{removalTime, jdbcType=TIMESTAMP}
-      </if>
-  </update>
-
-  <update id="updateCommentsByProcessInstanceId_mssql"
-          parameterType="java.util.Map">
-    update
-    <if test="maxResults != null">
-      ${limitBeforeWithoutOffset}
-    </if>
-    RES set
-      RES.REMOVAL_TIME_ = #{removalTime, jdbcType=TIMESTAMP}
-      FROM ${prefix}ACT_HI_COMMENT RES WITH (FORCESEEK)
-      where (RES.PROC_INST_ID_ = #{processInstanceId, jdbcType=VARCHAR}
-        or RES.TASK_ID_ in (
-          SELECT ID_
-          FROM ${prefix}ACT_HI_TASKINST
-          WHERE PROC_INST_ID_ = #{processInstanceId, jdbcType=VARCHAR}
-        ))
-      <if test="maxResults != null">
-        and (REMOVAL_TIME_ is null or REMOVAL_TIME_ != #{removalTime, jdbcType=TIMESTAMP})
-        ${limitAfterWithoutOffset}
       </if>
   </update>
 
@@ -267,40 +186,9 @@
     </if>
   </delete>
 
-  <delete id="deleteCommentsByIds_mysql" parameterType="java.util.Map">
-    delete CO from ${prefix}ACT_HI_COMMENT CO
-    left join ${prefix}ACT_HI_TASKINST T
-      on CO.TASK_ID_ = T.ID_
-      <if test="taskProcessInstanceIds != null &amp;&amp; taskProcessInstanceIds.size > 0">
-        where
-          <bind name="listOfIds" value="taskProcessInstanceIds"/>
-          <bind name="fieldName" value="'T.PROC_INST_ID_'"/>
-          <include refid="org.camunda.bpm.engine.impl.persistence.entity.Commons.applyInForPaginatedCollection"/>
-      </if>
-      <if test="taskCaseInstanceIds != null &amp;&amp; taskCaseInstanceIds.size > 0">
-        where
-          <bind name="listOfIds" value="taskCaseInstanceIds"/>
-          <bind name="fieldName" value="'T.CASE_INST_ID_'"/>
-          <include refid="org.camunda.bpm.engine.impl.persistence.entity.Commons.applyInForPaginatedCollection"/>
-      </if>
-      <if test="processInstanceIds != null &amp;&amp; processInstanceIds.size > 0">
-        where
-          <bind name="listOfIds" value="processInstanceIds"/>
-          <bind name="fieldName" value="'CO.PROC_INST_ID_'"/>
-          <include refid="org.camunda.bpm.engine.impl.persistence.entity.Commons.applyInForPaginatedCollection"/>
-      </if>
-  </delete>
-
   <sql id="andWhereMinuteInDateBetweenSql">
     <if test="parameter.minuteFrom != null and parameter.minuteTo != null">
       AND ${datepart1}<include refid="org.camunda.bpm.engine.impl.persistence.entity.Commons.periodUnitFunction"/>${datepart2}${date}${datepart3}
-      between #{parameter.minuteFrom, jdbcType=INTEGER} and #{parameter.minuteTo, jdbcType=INTEGER}
-    </if>
-  </sql>
-
-  <sql id="andWhereMinuteInDateBetweenSql_oracle">
-    <if test="parameter.minuteFrom != null and parameter.minuteTo != null">
-      AND ${datepart1}${date}${datepart2}<include refid="org.camunda.bpm.engine.impl.persistence.entity.Commons.periodUnitFunction"/>${datepart3}
       between #{parameter.minuteFrom, jdbcType=INTEGER} and #{parameter.minuteTo, jdbcType=INTEGER}
     </if>
   </sql>
@@ -312,16 +200,6 @@
     delete ${limitBeforeWithoutOffset} from ${prefix}ACT_HI_COMMENT
     where REMOVAL_TIME_ &lt;= #{parameter.removalTime}
     <include refid="andWhereMinuteInDateBetweenSql"/>
-    ${limitAfterWithoutOffset}
-  </delete>
-
-  <delete id="deleteCommentsByRemovalTime_oracle"
-          parameterType="org.camunda.bpm.engine.impl.db.ListQueryParameterObject">
-    <bind name="date" value="'REMOVAL_TIME_'"/>
-    <bind name="reportPeriodUnitName" value="'MINUTE'"/>
-    delete ${limitBeforeWithoutOffset} from ${prefix}ACT_HI_COMMENT
-    where REMOVAL_TIME_ &lt;= #{parameter.removalTime}
-    <include refid="andWhereMinuteInDateBetweenSql_oracle"/>
     ${limitAfterWithoutOffset}
   </delete>
 

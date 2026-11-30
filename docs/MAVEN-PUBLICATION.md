@@ -77,10 +77,13 @@ The preferred repository capability is atomic `stage → verify complete release
 
 When atomic promotion is unavailable, the script uses an explicit idempotent recovery protocol:
 
-1. Build and test the complete supported reactor.
+1. Restore the allowlisted JARs built by `fork:maven-verify` and forwarded by
+   `fork:fresh-consumer` in the current pipeline. Check their hashes and the
+   corresponding source POMs.
 2. Validate effective publication closure and all 47 local inputs.
 3. Generate normalized SHA-256 evidence for every primary artifact and POM.
-4. Stage only the allowlist and pass the fresh-cache consumer's `dependency:tree`, `dependency:go-offline`, and `test` phases.
+4. Require evidence that `fork:fresh-consumer` passed its `dependency:tree`,
+   `dependency:go-offline` and `test` phases on this exact bundle.
 5. Authenticated-preflight all remote files before the first upload.
 6. Query GitLab namespace package policy and prove targeted duplicate rejection
    for the complete UniBPM release family/publication surface.
@@ -92,6 +95,11 @@ When atomic promotion is unavailable, the script uses an explicit idempotent rec
     publication metadata.
 
 On rerun, a fully identical coordinate is skipped and recorded as a safe resume. A fully absent coordinate may be uploaded. A partial, conflicting, or unknown coordinate aborts. If an upload command fails, the progress log marks the state unknown; the next run must repeat authenticated content preflight rather than assume absence or success.
+
+Retry the publication job with the original `fork:fresh-consumer` artifacts in
+the same pipeline. The handoff artifacts have a configured expiry of 14 days.
+Missing artifacts or a bundle that differs from the one tested by the consumer
+stop publication before the first registry request.
 
 The progress report is append-only and contains UTC time, event, Maven coordinate, state, and a non-sensitive detail. The checksum report uses Maven repository-relative paths, not local workstation paths.
 

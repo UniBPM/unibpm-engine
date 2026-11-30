@@ -38,8 +38,8 @@ import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
 
-// This test is excluded on Oracle since the SQL State changed with the new version of the JDBC driver.
-@RequiredDatabase(excludes = { DbSqlSessionFactory.H2, DbSqlSessionFactory.ORACLE })
+/** Verifies that the engine reports JDBC connection and persistence failures. */
+@RequiredDatabase(excludes = DbSqlSessionFactory.H2)
 public class ConnectionPersistenceExceptionTest {
 
   @Rule

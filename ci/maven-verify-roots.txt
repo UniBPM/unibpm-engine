@@ -12,3 +12,4 @@
 :camunda-bpm-run
 :camunda-bpm-run-4
 :camunda-platform-7-keycloak-spring-7
+:camunda-external-task-client

@@ -1,6 +1,6 @@
 # Fork compatibility guard scope
 
-The task-8037 guards compare the working tree directly with the immutable
+The compatibility guards compare the working tree directly with the immutable
 `upstream/7.24` baseline. Generated reports are evidence only and are never an
 input to a compatibility decision.
 
@@ -15,7 +15,11 @@ The governed inventory contains:
   queries.
 
 The inventory comparison detects additions, modifications, deletions, and
-renames. Java source containing query fragments is excluded because Java
+renames. The supported database scope permits removal of dialect-specific Db2, SQL Server,
+MySQL/MariaDB and Oracle SQL files, mapper statements and Liquibase dialect
+properties. The guard compares all retained PostgreSQL/H2 SQL files with the
+baseline and verifies the retained mapper and changelog definitions. Java
+source containing query fragments is excluded because Java
 source compatibility is governed separately. Documentation and example-only
 resources are excluded because they are not loaded by the supported runtime.
 Frontend localization JSON is excluded even when prose mentions an `ACT_*`

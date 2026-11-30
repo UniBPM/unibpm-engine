@@ -113,16 +113,6 @@
     ${limitAfterWithoutOffset}
   </delete>
 
-  <delete id="deleteHistoricBatchesByRemovalTime_oracle"
-          parameterType="org.camunda.bpm.engine.impl.db.ListQueryParameterObject">
-    <bind name="date" value="'REMOVAL_TIME_'"/>
-    <bind name="reportPeriodUnitName" value="'MINUTE'"/>
-    delete ${limitBeforeWithoutOffset} from ${prefix}ACT_HI_BATCH
-    where REMOVAL_TIME_ &lt;= #{parameter.removalTime}
-    <include refid="andWhereMinuteInDateBetweenSql_oracle"/>
-    ${limitAfterWithoutOffset}
-  </delete>
-
   <delete id="deleteHistoricBatchesByRemovalTime_postgres_or_db2"
           parameterType="org.camunda.bpm.engine.impl.db.ListQueryParameterObject">
     <bind name="date" value="'REMOVAL_TIME_'"/>
@@ -152,38 +142,12 @@
     where ID_= #{id, jdbcType=VARCHAR}
   </update>
 
-  <update id="updateHistoricBatch_mssql" parameterType="org.camunda.bpm.engine.impl.batch.history.HistoricBatchEntity">
-    update RES
-    <set>
-      <if test="endTime != null">
-        RES.END_TIME_ = #{endTime, jdbcType=TIMESTAMP},
-      </if>
-      <if test="removalTime != null">
-        RES.REMOVAL_TIME_ = #{removalTime, jdbcType=TIMESTAMP},
-      </if>
-      <if test="executionStartTime != null">
-        EXEC_START_TIME_ = #{executionStartTime, jdbcType=TIMESTAMP}
-      </if>
-    </set>
-    FROM ${prefix}ACT_HI_BATCH RES WITH (FORCESEEK)
-    where RES.ID_= #{id, jdbcType=VARCHAR}
-  </update>
-
   <update id="updateHistoricBatchRemovalTimeById" parameterType="org.camunda.bpm.engine.impl.batch.history.HistoricBatchEntity">
     update ${prefix}ACT_HI_BATCH
     <set>
         REMOVAL_TIME_ = #{removalTime, jdbcType=TIMESTAMP}
     </set>
     where ID_ = #{id, jdbcType=VARCHAR}
-  </update>
-
-  <update id="updateHistoricBatchRemovalTimeById_mssql" parameterType="org.camunda.bpm.engine.impl.batch.history.HistoricBatchEntity">
-    update RES
-    <set>
-      RES.REMOVAL_TIME_ = #{removalTime, jdbcType=TIMESTAMP}
-    </set>
-    FROM ${prefix}ACT_HI_BATCH RES WITH (FORCESEEK)
-    where RES.ID_ = #{id, jdbcType=VARCHAR}
   </update>
 
   <!-- SELECT -->
@@ -263,13 +227,6 @@
     ${limitAfter}
   </select>
 
-  <select id="selectHistoricBatchIdsForCleanup_oracle" parameterType="org.camunda.bpm.engine.impl.db.ListQueryParameterObject" resultType="string">
-    <include refid="selectHistoricBatchIdsForCleanupSql"/>
-    <include refid="andWhereMinuteInDateBetweenSql_oracle"/>
-    ${orderBy}
-    ${limitAfter}
-  </select>
-
   <sql id="selectHistoricBatchIdsForCleanupSql">
     <include refid="org.camunda.bpm.engine.impl.persistence.entity.Commons.bindOrderBy"/>
     <bind name="date" value="'RES.END_TIME_'"/>
@@ -290,13 +247,6 @@
   <sql id="andWhereMinuteInDateBetweenSql">
     <if test="parameter.minuteFrom != null and parameter.minuteTo != null">
       AND ${datepart1}<include refid="org.camunda.bpm.engine.impl.persistence.entity.Commons.periodUnitFunction"/>${datepart2}${date}${datepart3}
-      between #{parameter.minuteFrom, jdbcType=INTEGER} and #{parameter.minuteTo, jdbcType=INTEGER}
-    </if>
-  </sql>
-
-  <sql id="andWhereMinuteInDateBetweenSql_oracle">
-    <if test="parameter.minuteFrom != null and parameter.minuteTo != null">
-      AND ${datepart1}${date}${datepart2}<include refid="org.camunda.bpm.engine.impl.persistence.entity.Commons.periodUnitFunction"/>${datepart3}
       between #{parameter.minuteFrom, jdbcType=INTEGER} and #{parameter.minuteTo, jdbcType=INTEGER}
     </if>
   </sql>

@@ -114,42 +114,6 @@
       </if>
   </update>
 
-  <update id="updateHistoricDecisionInstancesByRootProcessInstanceId_mysql"
-          parameterType="java.util.Map">
-      update ${prefix}ACT_HI_DECINST
-      <choose>
-        <when test="maxResults != null">
-          ${limitBeforeInUpdate} ${prefix}ACT_HI_DECINST
-        </when>
-        <otherwise>
-          set REMOVAL_TIME_ = #{removalTime, jdbcType=TIMESTAMP}
-        </otherwise>
-      </choose>
-
-      where ROOT_PROC_INST_ID_ = #{rootProcessInstanceId, jdbcType=VARCHAR}
-      <if test="maxResults != null">
-        and (REMOVAL_TIME_ is null or REMOVAL_TIME_ != #{removalTime, jdbcType=TIMESTAMP})
-        ${limitAfterInUpdate}
-        set REMOVAL_TIME_ = #{removalTime, jdbcType=TIMESTAMP}
-      </if>
-  </update>
-
-  <update id="updateHistoricDecisionInstancesByRootProcessInstanceId_mssql"
-          parameterType="java.util.Map">
-    update
-    <if test="maxResults != null">
-      ${limitBeforeWithoutOffset}
-    </if>
-    RES set
-    RES.REMOVAL_TIME_ = #{removalTime, jdbcType=TIMESTAMP}
-    FROM ${prefix}ACT_HI_DECINST RES WITH (FORCESEEK)
-    where RES.ROOT_PROC_INST_ID_ = #{rootProcessInstanceId, jdbcType=VARCHAR}
-    <if test="maxResults != null">
-      and (REMOVAL_TIME_ is null or REMOVAL_TIME_ != #{removalTime, jdbcType=TIMESTAMP})
-      ${limitAfterWithoutOffset}
-    </if>
-  </update>
-
   <update id="updateHistoricDecisionInstancesByProcessInstanceId"
           parameterType="java.util.Map">
     update
@@ -179,41 +143,6 @@
       </if>
   </update>
 
-  <update id="updateHistoricDecisionInstancesByProcessInstanceId_mysql"
-          parameterType="java.util.Map">
-    update ${prefix}ACT_HI_DECINST
-      <choose>
-        <when test="maxResults != null">
-          ${limitBeforeInUpdate} ${prefix}ACT_HI_DECINST
-        </when>
-        <otherwise>
-          set REMOVAL_TIME_ = #{removalTime, jdbcType=TIMESTAMP}
-        </otherwise>
-      </choose>
-      where PROC_INST_ID_ = #{processInstanceId, jdbcType=VARCHAR}
-      <if test="maxResults != null">
-        and (REMOVAL_TIME_ is null or REMOVAL_TIME_ != #{removalTime, jdbcType=TIMESTAMP})
-        ${limitAfterInUpdate}
-        set REMOVAL_TIME_ = #{removalTime, jdbcType=TIMESTAMP}
-      </if>
-  </update>
-
-  <update id="updateHistoricDecisionInstancesByProcessInstanceId_mssql"
-          parameterType="java.util.Map">
-    update
-    <if test="maxResults != null">
-      ${limitBeforeWithoutOffset}
-    </if>
-    RES
-    set RES.REMOVAL_TIME_ = #{removalTime, jdbcType=TIMESTAMP}
-    FROM ${prefix}ACT_HI_DECINST RES WITH (FORCESEEK)
-    where RES.PROC_INST_ID_ = #{processInstanceId, jdbcType=VARCHAR}
-    <if test="maxResults != null">
-      and (REMOVAL_TIME_ is null or REMOVAL_TIME_ != #{removalTime, jdbcType=TIMESTAMP})
-      ${limitAfterWithoutOffset}
-    </if>
-  </update>
-
   <update id="updateHistoricDecisionInstancesByRootDecisionInstanceId"
           parameterType="java.util.Map">
       update ${prefix}ACT_HI_DECINST set
@@ -223,29 +152,12 @@
          or ID_ = #{rootDecisionInstanceId, jdbcType=VARCHAR}
   </update>
 
-  <update id="updateHistoricDecisionInstancesByRootDecisionInstanceId_mssql"
-          parameterType="java.util.Map">
-    update RES set
-    RES.REMOVAL_TIME_ = #{removalTime, jdbcType=TIMESTAMP}
-    FROM ${prefix}ACT_HI_DECINST RES WITH (FORCESEEK)
-    where RES.ROOT_DEC_INST_ID_ = #{rootDecisionInstanceId, jdbcType=VARCHAR} <!-- null for root dec instances -->
-    or RES.ID_ = #{rootDecisionInstanceId, jdbcType=VARCHAR}
-  </update>
-
   <update id="updateHistoricDecisionInstancesByDecisionInstanceId"
           parameterType="java.util.Map">
       update ${prefix}ACT_HI_DECINST set
       REMOVAL_TIME_ = #{removalTime, jdbcType=TIMESTAMP}
 
       where ID_ = #{decisionInstanceId, jdbcType=VARCHAR}
-  </update>
-
-  <update id="updateHistoricDecisionInstancesByDecisionInstanceId_mssql"
-          parameterType="java.util.Map">
-    update RES set
-    RES.REMOVAL_TIME_ = #{removalTime, jdbcType=TIMESTAMP}
-    FROM ${prefix}ACT_HI_DECINST RES WITH (FORCESEEK)
-    where RES.ID_ = #{decisionInstanceId, jdbcType=VARCHAR}
   </update>
 
   <!-- delete -->
@@ -270,16 +182,6 @@
     delete ${limitBeforeWithoutOffset} from ${prefix}ACT_HI_DECINST
     where REMOVAL_TIME_ &lt;= #{parameter.removalTime}
     <include refid="andWhereMinuteInDateBetweenSql"/>
-    ${limitAfterWithoutOffset}
-  </delete>
-
-  <delete id="deleteHistoricDecisionInstancesByRemovalTime_oracle"
-          parameterType="org.camunda.bpm.engine.impl.db.ListQueryParameterObject">
-    <bind name="date" value="'REMOVAL_TIME_'"/>
-    <bind name="reportPeriodUnitName" value="'MINUTE'"/>
-    delete ${limitBeforeWithoutOffset} from ${prefix}ACT_HI_DECINST
-    where REMOVAL_TIME_ &lt;= #{parameter.removalTime}
-    <include refid="andWhereMinuteInDateBetweenSql_oracle"/>
     ${limitAfterWithoutOffset}
   </delete>
 
@@ -378,17 +280,7 @@
     ${sql}
   </select>
   
-  <!-- special nativ query for mssql and db2 -->
   
-  <select id="selectHistoricDecisionInstancesByNativeQuery_mssql_or_db2" parameterType="java.util.Map" resultMap="historicDecisionInstanceResultMap">
-    <if test="resultType == 'LIST_PAGE'">
-        ${limitBeforeNativeQuery}
-    </if>
-    ${sql}
-    <if test="resultType == 'LIST_PAGE'">
-      ${limitAfter}
-    </if>
-  </select>
   
    <!-- sql query -->
 
@@ -551,23 +443,9 @@
     ${limitAfterWithoutOffset}
   </select>
 
-  <select id="selectHistoricDecisionInstanceIdsForCleanup_oracle" parameterType="org.camunda.bpm.engine.impl.db.ListQueryParameterObject" resultType="string">
-    SELECT /*+ FIRST_ROWS(${maxResults}) NO_PARALLEL(di) NO_PARALLEL(dd) */ di.ID_, di.EVAL_TIME_
-    <include refid="selectHistoricDecisionInstanceIdsForCleanupSql"/>
-    <include refid="andWhereMinuteInDateBetweenSql_oracle"/>
-    ${limitAfterWithoutOffset}
-  </select>
-
   <sql id="andWhereMinuteInDateBetweenSql">
     <if test="parameter.minuteFrom != null and parameter.minuteTo != null">
       AND ${datepart1}<include refid="org.camunda.bpm.engine.impl.persistence.entity.Commons.periodUnitFunction"/>${datepart2}${date}${datepart3}
-      between #{parameter.minuteFrom, jdbcType=INTEGER} and #{parameter.minuteTo, jdbcType=INTEGER}
-    </if>
-  </sql>
-
-  <sql id="andWhereMinuteInDateBetweenSql_oracle">
-    <if test="parameter.minuteFrom != null and parameter.minuteTo != null">
-      AND ${datepart1}${date}${datepart2}<include refid="org.camunda.bpm.engine.impl.persistence.entity.Commons.periodUnitFunction"/>${datepart3}
       between #{parameter.minuteFrom, jdbcType=INTEGER} and #{parameter.minuteTo, jdbcType=INTEGER}
     </if>
   </sql>

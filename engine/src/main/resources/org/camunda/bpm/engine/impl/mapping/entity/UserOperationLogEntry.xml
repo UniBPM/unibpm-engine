@@ -116,44 +116,6 @@
       </if>
   </update>
 
-  <update id="updateUserOperationLogByRootProcessInstanceId_mssql"
-          parameterType="java.util.Map">
-      update
-      <if test="maxResults != null">
-        ${limitBeforeWithoutOffset}
-      </if>
-      RES set
-      RES.REMOVAL_TIME_ = #{removalTime, jdbcType=TIMESTAMP}
-      FROM ${prefix}ACT_HI_OP_LOG RES WITH (FORCESEEK)
-      where RES.ROOT_PROC_INST_ID_ = #{rootProcessInstanceId, jdbcType=VARCHAR}
-      <if test="maxResults != null">
-        and (REMOVAL_TIME_ is null or REMOVAL_TIME_ != #{removalTime, jdbcType=TIMESTAMP})
-        ${limitAfterWithoutOffset}
-      </if>
-  </update>
-
-  <update id="updateUserOperationLogByRootProcessInstanceId_mysql"
-          parameterType="java.util.Map">
-      update ${prefix}ACT_HI_OP_LOG
-      <choose>
-        <when test="maxResults != null">
-          ${limitBeforeInUpdate} ${prefix}ACT_HI_OP_LOG
-        </when>
-        <otherwise>
-          set REMOVAL_TIME_ = #{removalTime, jdbcType=TIMESTAMP},
-              TIMESTAMP_ = TIMESTAMP_
-        </otherwise>
-      </choose>
-
-      where ROOT_PROC_INST_ID_ = #{rootProcessInstanceId, jdbcType=VARCHAR}
-      <if test="maxResults != null">
-        and (REMOVAL_TIME_ is null or REMOVAL_TIME_ != #{removalTime, jdbcType=TIMESTAMP})
-        ${limitAfterInUpdate}
-        set REMOVAL_TIME_ = #{removalTime, jdbcType=TIMESTAMP},
-            TIMESTAMP_ = TIMESTAMP_
-      </if>
-  </update>
-
   <update id="updateUserOperationLogByProcessInstanceId"
           parameterType="java.util.Map">
     update
@@ -183,55 +145,10 @@
       </if>
   </update>
 
-  <update id="updateUserOperationLogByProcessInstanceId_mssql"
-          parameterType="java.util.Map">
-    update
-    <if test="maxResults != null">
-      ${limitBeforeWithoutOffset}
-    </if>
-    RES set
-    RES.REMOVAL_TIME_ = #{removalTime, jdbcType=TIMESTAMP}
-    FROM ${prefix}ACT_HI_OP_LOG RES WITH (FORCESEEK)
-      where RES.PROC_INST_ID_ = #{processInstanceId, jdbcType=VARCHAR}
-      <if test="maxResults != null">
-        and (REMOVAL_TIME_ is null or REMOVAL_TIME_ != #{removalTime, jdbcType=TIMESTAMP})
-        ${limitAfterWithoutOffset}
-      </if>
-  </update>
-
-  <update id="updateUserOperationLogByProcessInstanceId_mysql"
-          parameterType="java.util.Map">
-    update ${prefix}ACT_HI_OP_LOG
-      <choose>
-        <when test="maxResults != null">
-          ${limitBeforeInUpdate} ${prefix}ACT_HI_OP_LOG
-        </when>
-        <otherwise>
-          set REMOVAL_TIME_ = #{removalTime, jdbcType=TIMESTAMP},
-              TIMESTAMP_ = TIMESTAMP_
-        </otherwise>
-      </choose>
-      where PROC_INST_ID_ = #{processInstanceId, jdbcType=VARCHAR}
-      <if test="maxResults != null">
-        and (REMOVAL_TIME_ is null or REMOVAL_TIME_ != #{removalTime, jdbcType=TIMESTAMP})
-        ${limitAfterInUpdate}
-        set REMOVAL_TIME_ = #{removalTime, jdbcType=TIMESTAMP},
-            TIMESTAMP_ = TIMESTAMP_
-      </if>
-  </update>
-
   <update id="updateOperationLogAnnotationByOperationId"
           parameterType="java.util.Map">
     update ${prefix}ACT_HI_OP_LOG
       set ANNOTATION_ = #{annotation, jdbcType=VARCHAR}
-      where OPERATION_ID_ = #{operationId, jdbcType=VARCHAR}
-  </update>
-
-  <update id="updateOperationLogAnnotationByOperationId_mysql"
-          parameterType="java.util.Map">
-    update ${prefix}ACT_HI_OP_LOG
-      set ANNOTATION_ = #{annotation, jdbcType=VARCHAR},
-          TIMESTAMP_ = TIMESTAMP_
       where OPERATION_ID_ = #{operationId, jdbcType=VARCHAR}
   </update>
 
@@ -249,13 +166,6 @@
     </if>
   </sql>
 
-  <sql id="andWhereMinuteInDateBetweenSql_oracle">
-    <if test="parameter.minuteFrom != null and parameter.minuteTo != null">
-      AND ${datepart1}${date}${datepart2}<include refid="org.camunda.bpm.engine.impl.persistence.entity.Commons.periodUnitFunction"/>${datepart3}
-      between #{parameter.minuteFrom, jdbcType=INTEGER} and #{parameter.minuteTo, jdbcType=INTEGER}
-    </if>
-  </sql>
-
   <delete id="deleteUserOperationLogByRemovalTime"
           parameterType="org.camunda.bpm.engine.impl.db.ListQueryParameterObject">
     <bind name="date" value="'REMOVAL_TIME_'"/>
@@ -263,16 +173,6 @@
     delete ${limitBeforeWithoutOffset} from ${prefix}ACT_HI_OP_LOG
     where REMOVAL_TIME_ &lt;= #{parameter.removalTime}
     <include refid="andWhereMinuteInDateBetweenSql"/>
-    ${limitAfterWithoutOffset}
-  </delete>
-
-  <delete id="deleteUserOperationLogByRemovalTime_oracle"
-          parameterType="org.camunda.bpm.engine.impl.db.ListQueryParameterObject">
-    <bind name="date" value="'REMOVAL_TIME_'"/>
-    <bind name="reportPeriodUnitName" value="'MINUTE'"/>
-    delete ${limitBeforeWithoutOffset} from ${prefix}ACT_HI_OP_LOG
-    where REMOVAL_TIME_ &lt;= #{parameter.removalTime}
-    <include refid="andWhereMinuteInDateBetweenSql_oracle"/>
     ${limitAfterWithoutOffset}
   </delete>
 

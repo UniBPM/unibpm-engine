@@ -87,44 +87,6 @@
       </if>
   </update>
 
-  <update id="updateIdentityLinkLogByRootProcessInstanceId_mssql"
-          parameterType="java.util.Map">
-      update
-      <if test="maxResults != null">
-        ${limitBeforeWithoutOffset}
-      </if>
-      RES set
-      RES.REMOVAL_TIME_ = #{removalTime, jdbcType=TIMESTAMP}
-      FROM ${prefix}ACT_HI_IDENTITYLINK RES WITH (FORCESEEK)
-      where RES.ROOT_PROC_INST_ID_ = #{rootProcessInstanceId, jdbcType=VARCHAR}
-      <if test="maxResults != null">
-        and (REMOVAL_TIME_ is null or REMOVAL_TIME_ != #{removalTime, jdbcType=TIMESTAMP})
-        ${limitAfterWithoutOffset}
-      </if>
-  </update>
-
-  <update id="updateIdentityLinkLogByRootProcessInstanceId_mysql"
-          parameterType="java.util.Map">
-      update ${prefix}ACT_HI_IDENTITYLINK
-      <choose>
-        <when test="maxResults != null">
-          ${limitBeforeInUpdate} ${prefix}ACT_HI_IDENTITYLINK
-        </when>
-        <otherwise>
-          set REMOVAL_TIME_ = #{removalTime, jdbcType=TIMESTAMP},
-              TIMESTAMP_ = TIMESTAMP_
-        </otherwise>
-      </choose>
-
-      where ROOT_PROC_INST_ID_ = #{rootProcessInstanceId, jdbcType=VARCHAR}
-      <if test="maxResults != null">
-        and (REMOVAL_TIME_ is null or REMOVAL_TIME_ != #{removalTime, jdbcType=TIMESTAMP})
-        ${limitAfterInUpdate}
-        set REMOVAL_TIME_ = #{removalTime, jdbcType=TIMESTAMP},
-            TIMESTAMP_ = TIMESTAMP_
-      </if>
-  </update>
-
   <update id="updateIdentityLinkLogByProcessInstanceId"
           parameterType="java.util.Map">
     update
@@ -162,50 +124,6 @@
       </if>
   </update>
 
-  <update id="updateIdentityLinkLogByProcessInstanceId_mssql"
-          parameterType="java.util.Map">
-    update
-    <if test="maxResults != null">
-      ${limitBeforeWithoutOffset}
-    </if>
-    RES set
-      RES.REMOVAL_TIME_ = #{removalTime, jdbcType=TIMESTAMP}
-      FROM ${prefix}ACT_HI_IDENTITYLINK RES WITH (FORCESEEK)
-      where RES.TASK_ID_ IN (
-        SELECT ID_
-        FROM ${prefix}ACT_HI_TASKINST
-        WHERE PROC_INST_ID_ = #{processInstanceId, jdbcType=VARCHAR}
-      )
-      <if test="maxResults != null">
-        and (REMOVAL_TIME_ is null or REMOVAL_TIME_ != #{removalTime, jdbcType=TIMESTAMP})
-        ${limitAfterWithoutOffset}
-      </if>
-  </update>
-
-  <update id="updateIdentityLinkLogByProcessInstanceId_mysql"
-          parameterType="java.util.Map">
-    update ${prefix}ACT_HI_IDENTITYLINK
-      <choose>
-        <when test="maxResults != null">
-          ${limitBeforeInUpdate} ${prefix}ACT_HI_IDENTITYLINK
-        </when>
-        <otherwise>
-          set REMOVAL_TIME_ = #{removalTime, jdbcType=TIMESTAMP},
-              TIMESTAMP_ = TIMESTAMP_
-        </otherwise>
-      </choose>
-      where TASK_ID_ IN (
-        SELECT ID_
-        FROM ${prefix}ACT_HI_TASKINST
-        WHERE PROC_INST_ID_ = #{processInstanceId, jdbcType=VARCHAR}
-      )
-      <if test="maxResults != null">
-        and (REMOVAL_TIME_ is null or REMOVAL_TIME_ != #{removalTime, jdbcType=TIMESTAMP})
-        ${limitAfterInUpdate}
-        set REMOVAL_TIME_ = #{removalTime, jdbcType=TIMESTAMP},
-            TIMESTAMP_ = TIMESTAMP_
-      </if>
-  </update>
   
   <!-- HISTORIC IDENTITY LINK DELETE -->
 
@@ -230,16 +148,6 @@
       )
   </delete>
 
-  <delete id="deleteHistoricIdentityLinksByTaskProcessInstanceIds_mysql">
-    delete I from ${prefix}ACT_HI_IDENTITYLINK I
-    inner join ${prefix}ACT_HI_TASKINST T
-      on T.ID_ = I.TASK_ID_
-      and T.PROC_INST_ID_ in
-        <foreach item="processInstanceId" index="index" collection="list" open="(" separator="," close=")">
-          #{processInstanceId}
-        </foreach>
-  </delete>
-
   <delete id="deleteHistoricIdentityLinksByTaskCaseInstanceIds">
     delete from ${prefix}ACT_HI_IDENTITYLINK
     where TASK_ID_ in (
@@ -252,26 +160,9 @@
     )
   </delete>
 
-  <delete id="deleteHistoricIdentityLinksByTaskCaseInstanceIds_mysql">
-    delete I from ${prefix}ACT_HI_IDENTITYLINK I
-    inner join ACT_HI_TASKINST T
-      on I.TASK_ID_ = T.ID_
-      and T.CASE_INST_ID_ in
-        <foreach item="caseInstanceId" index="index" collection="list" open="(" separator="," close=")">
-          #{caseInstanceId}
-        </foreach>
-  </delete>
-
   <sql id="andWhereMinuteInDateBetweenSql">
     <if test="parameter.minuteFrom != null and parameter.minuteTo != null">
       AND ${datepart1}<include refid="org.camunda.bpm.engine.impl.persistence.entity.Commons.periodUnitFunction"/>${datepart2}${date}${datepart3}
-      between #{parameter.minuteFrom, jdbcType=INTEGER} and #{parameter.minuteTo, jdbcType=INTEGER}
-    </if>
-  </sql>
-
-  <sql id="andWhereMinuteInDateBetweenSql_oracle">
-    <if test="parameter.minuteFrom != null and parameter.minuteTo != null">
-      AND ${datepart1}${date}${datepart2}<include refid="org.camunda.bpm.engine.impl.persistence.entity.Commons.periodUnitFunction"/>${datepart3}
       between #{parameter.minuteFrom, jdbcType=INTEGER} and #{parameter.minuteTo, jdbcType=INTEGER}
     </if>
   </sql>
@@ -283,16 +174,6 @@
     delete ${limitBeforeWithoutOffset} from ${prefix}ACT_HI_IDENTITYLINK
     where REMOVAL_TIME_ &lt;= #{parameter.removalTime}
     <include refid="andWhereMinuteInDateBetweenSql"/>
-    ${limitAfterWithoutOffset}
-  </delete>
-
-  <delete id="deleteHistoricIdentityLinkLogByRemovalTime_oracle"
-          parameterType="org.camunda.bpm.engine.impl.db.ListQueryParameterObject">
-    <bind name="date" value="'REMOVAL_TIME_'"/>
-    <bind name="reportPeriodUnitName" value="'MINUTE'"/>
-    delete ${limitBeforeWithoutOffset} from ${prefix}ACT_HI_IDENTITYLINK
-    where REMOVAL_TIME_ &lt;= #{parameter.removalTime}
-    <include refid="andWhereMinuteInDateBetweenSql_oracle"/>
     ${limitAfterWithoutOffset}
   </delete>
 

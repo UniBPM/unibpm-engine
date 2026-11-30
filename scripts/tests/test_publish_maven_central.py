@@ -6,6 +6,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 from urllib.parse import parse_qs, urlsplit
+from zipfile import ZipFile
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "ci"))
 import publish_maven_central as publisher  # noqa: E402
@@ -24,6 +25,7 @@ class CentralPublicationTest(unittest.TestCase):
             "CI_COMMIT_REF_PROTECTED": "true",
             "CI_COMMIT_TAG": publisher.FORK_VERSION,
             "CI_COMMIT_SHA": COMMIT,
+            "CI_PIPELINE_ID": "123",
         }
 
     def test_release_requires_matching_protected_tag(self):
@@ -101,31 +103,179 @@ class CentralPublicationTest(unittest.TestCase):
             "MAVEN_CENTRAL_PASSWORD": "example-password",
             "MAVEN_CENTRAL_DEPLOYMENT_ID": DEPLOYMENT_ID,
         }, clear=True), patch.object(publisher, "verify_release_ref", return_value=COMMIT), patch.object(
-            publisher, "build_and_sign",
+            publisher, "sign_bundle",
         ) as build, patch.object(publisher, "upload_bundle") as upload, patch.object(
             publisher, "wait_for_publication",
         ) as wait:
-            publisher.main()
+            publisher.main(status_only=True)
             self.assertNotIn("MAVEN_CENTRAL_PASSWORD", os.environ)
             build.assert_not_called()
             upload.assert_not_called()
             self.assertEqual((DEPLOYMENT_ID, DEPLOYMENT_NAME, COMMIT), wait.call_args.args[:3])
 
-    def test_signing_passphrase_is_sent_on_stdin_and_gpg_agent_is_closed(self):
-        with tempfile.TemporaryDirectory() as directory, patch.object(
-            publisher, "ROOT", Path(directory),
-        ), patch.object(publisher.subprocess, "run") as run, patch.object(
-            publisher.shutil, "make_archive", return_value=str(Path(directory) / "bundle.zip"),
-        ):
-            publisher.build_and_sign(Path(directory) / "key.asc", "A" * 40, "synthetic-passphrase")
-            sign = run.call_args_list[-2]
-            import_key = run.call_args_list[-3]
+    def test_status_only_requires_existing_deployment(self):
+        with patch.dict(os.environ, {
+            **self.release_environment(), "MAVEN_CENTRAL_USERNAME": "user", "MAVEN_CENTRAL_PASSWORD": "password",
+        }, clear=True), patch.object(publisher, "verify_release_ref", return_value=COMMIT), patch.object(
+            publisher, "upload_bundle",
+        ) as upload:
+            with self.assertRaisesRegex(ValueError, "MAVEN_CENTRAL_DEPLOYMENT_ID is required"):
+                publisher.main(status_only=True)
+            upload.assert_not_called()
+
+    def fixture_repository(self, repository: Path) -> dict[str, bytes]:
+        prefix = f"com/unibpm/engine/unibpm-engine/{publisher.FORK_VERSION}/unibpm-engine-{publisher.FORK_VERSION}"
+        files = {f"{prefix}.pom": b"<project/>"}
+        for name in tuple(files):
+            files[f"{name}.md5"] = b"md5\n"
+            files[f"{name}.sha1"] = b"sha1\n"
+        for name, contents in files.items():
+            path = repository / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(contents)
+        return files
+
+    def write_manifest(self, directory: Path, inputs_sha256: str = "b" * 64) -> None:
+        archive = directory / publisher.UNSIGNED_NAME
+        manifest = {
+            **publisher.bundle_identity(COMMIT),
+            "sha256": publisher.sha256_file(archive),
+            "inputsSha256": inputs_sha256,
+        }
+        (directory / publisher.MANIFEST_NAME).write_text(json.dumps(manifest), encoding="utf-8")
+
+    def test_prepare_uses_prebuilt_artifacts_without_central_credentials(self):
+        with tempfile.TemporaryDirectory() as directory, patch.dict(os.environ, {
+            **self.release_environment(), **dict.fromkeys(publisher.RELEASE_CREDENTIALS, "placeholder"),
+        }, clear=True), patch.object(publisher, "BUNDLE_DIR", Path(directory)), patch.object(
+            publisher, "verify_release_ref", return_value=COMMIT,
+        ), patch.object(publisher.build_inputs, "verify_current_outputs") as verify_inputs, patch.object(
+            publisher.build_inputs, "MANIFEST", Path(directory) / "inputs.json",
+        ), patch.object(publisher.subprocess, "run") as run:
+            publisher.build_inputs.MANIFEST.write_text("verified inputs", encoding="utf-8")
+
+            def command(args, **kwargs):
+                self.assertTrue(set(os.environ).isdisjoint(publisher.RELEASE_CREDENTIALS))
+                if "--output" in args:
+                    self.fixture_repository(Path(args[args.index("--output") + 1]))
+
+            run.side_effect = command
+            publisher.prepare_bundle()
+            verify_inputs.assert_called_once_with()
+            maven, staging = [call.args[0] for call in run.call_args_list]
+            self.assertIn("org.apache.maven.plugins:maven-help-plugin:3.5.1:effective-pom", maven)
+            self.assertNotIn("verify", maven)
+            self.assertNotIn("clean", maven)
+            self.assertIn("--with-documentation", staging)
+            self.assertNotIn("--signing-key", run.call_args.args[0])
+            restored = publisher.restore_bundle(COMMIT, Path(directory) / "restored")
+            self.assertEqual([b"<project/>"], [file.read_bytes() for file in restored])
+
+    def test_validate_requires_consumer_to_verify_the_same_build(self):
+        with tempfile.TemporaryDirectory() as directory, patch.dict(
+            os.environ, self.release_environment(), clear=True,
+        ), patch.object(publisher, "BUNDLE_DIR", Path(directory)), patch.object(
+            publisher, "verify_release_ref", return_value=COMMIT,
+        ), patch.multiple(publisher.build_inputs, MANIFEST=Path(directory) / "inputs.json",
+                          CONSUMER_REPORT=Path(directory) / "consumer.txt", REPORT_DIR=Path(directory)):
+            directory = Path(directory)
+            repository = directory / "repository"
+            self.fixture_repository(repository)
+            archive = directory / publisher.UNSIGNED_NAME
+            publisher.pack_repository(repository, archive)
+            inputs = publisher.build_inputs.MANIFEST
+            report = publisher.build_inputs.CONSUMER_REPORT
+            inputs.write_text("build inputs", encoding="utf-8")
+            self.write_manifest(directory, publisher.sha256_file(inputs))
+            report.write_text("Result: SUCCESS\n", encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "fresh-consumer did not verify"):
+                publisher.validate_prepared_bundle()
+            report.write_text("Result: SUCCESS\n" + publisher.build_inputs.consumer_marker() + "\n",
+                              encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "did not test this public Maven ZIP"):
+                publisher.validate_prepared_bundle()
+
+            def verify(candidate, work, reports):
+                relative = Path(f"com/unibpm/engine/unibpm-engine/{publisher.FORK_VERSION}")
+                relative /= f"unibpm-engine-{publisher.FORK_VERSION}.pom"
+                self.assertEqual((repository / relative).read_bytes(), (candidate / relative).read_bytes())
+
+            with patch.object(publisher.public_maven_consumer, "verify", side_effect=verify) as check:
+                publisher.verify_public_consumer()
+                check.assert_called_once()
+            original = publisher.sha256_file(archive)
+            publisher.validate_prepared_bundle()
+            self.assertEqual(original, publisher.sha256_file(archive))
+            pom, = repository.rglob("*.pom")
+            pom.write_bytes(b"<different-project/>")
+            publisher.pack_repository(repository, archive)
+            self.write_manifest(directory, publisher.sha256_file(inputs))
+            with self.assertRaisesRegex(ValueError, "did not test this public Maven ZIP"):
+                publisher.validate_prepared_bundle()
+            inputs.write_text("different build inputs", encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "different build inputs"):
+                publisher.validate_prepared_bundle()
+
+    def test_bundle_rejects_pipeline_or_bytes_that_differ_before_gpg(self):
+        with tempfile.TemporaryDirectory() as directory, patch.dict(
+            os.environ, self.release_environment(), clear=True,
+        ), patch.object(publisher, "BUNDLE_DIR", Path(directory)), patch.object(publisher.subprocess, "run") as run:
+            directory = Path(directory)
+            repository = directory / "repository"
+            self.fixture_repository(repository)
+            archive = directory / publisher.UNSIGNED_NAME
+            publisher.pack_repository(repository, archive)
+            self.write_manifest(directory)
+            with patch.dict(os.environ, {"CI_PIPELINE_ID": "124"}):
+                with self.assertRaisesRegex(ValueError, "does not match this release"):
+                    publisher.sign_bundle(COMMIT, directory / "key.asc", "A" * 40, "passphrase")
+            archive.write_bytes(b"unexpected archive bytes")
+            with self.assertRaisesRegex(ValueError, "does not match this release"):
+                publisher.sign_bundle(COMMIT, directory / "key.asc", "A" * 40, "passphrase")
+            run.assert_not_called()
+
+    def test_bundle_rejects_traversal_even_with_matching_manifest(self):
+        with tempfile.TemporaryDirectory() as directory, patch.dict(
+            os.environ, self.release_environment(), clear=True,
+        ), patch.object(publisher, "BUNDLE_DIR", Path(directory)):
+            directory = Path(directory)
+            name = f"com/unibpm/engine/../../outside/{publisher.FORK_VERSION}/artifact.pom"
+            with ZipFile(directory / publisher.UNSIGNED_NAME, "w") as archive:
+                for suffix in ("", ".md5", ".sha1"):
+                    archive.writestr(name + suffix, b"test file")
+            self.write_manifest(directory)
+            with self.assertRaisesRegex(ValueError, "unexpected public Maven path"):
+                publisher.restore_bundle(COMMIT, directory / "restored")
+            self.assertFalse((directory / "restored").exists())
+
+    def test_signing_keeps_maven_bytes_and_passes_secrets_on_stdin(self):
+        with tempfile.TemporaryDirectory() as directory, patch.dict(
+            os.environ, self.release_environment(), clear=True,
+        ), patch.object(publisher, "BUNDLE_DIR", Path(directory)), patch.object(publisher.subprocess, "run") as run:
+            directory = Path(directory)
+            repository = directory / "repository"
+            files = self.fixture_repository(repository)
+            publisher.pack_repository(repository, directory / publisher.UNSIGNED_NAME)
+            self.write_manifest(directory)
+
+            def command(args, **kwargs):
+                if "--detach-sign" in args:
+                    Path(args[args.index("--output") + 1]).write_bytes(b"synthetic detached signature")
+
+            run.side_effect = command
+            signed = publisher.sign_bundle(COMMIT, directory / "key.asc", "A" * 40, "synthetic-passphrase")
+            with ZipFile(signed) as archive:
+                signature = next(name + ".asc" for name in files if name.endswith(".pom"))
+                self.assertEqual(set(files) | {signature}, set(archive.namelist()))
+                self.assertEqual(files, {name: archive.read(name) for name in files})
+            self.assertEqual(4, run.call_count)
+            import_key, sign, verify, cleanup = run.call_args_list
             self.assertIn("--passphrase-fd", import_key.args[0])
             self.assertEqual("synthetic-passphrase\n", import_key.kwargs["input"])
-            self.assertIn("--signing-passphrase-stdin", sign.args[0])
+            self.assertIn("--passphrase-fd", sign.args[0])
             self.assertNotIn("synthetic-passphrase", sign.args[0])
             self.assertEqual("synthetic-passphrase\n", sign.kwargs["input"])
-            cleanup = run.call_args_list[-1]
+            self.assertIn("--verify", verify.args[0])
             self.assertEqual(["gpgconf", "--kill", "gpg-agent"], cleanup.args[0])
             self.assertEqual(sign.kwargs["env"]["GNUPGHOME"], cleanup.kwargs["env"]["GNUPGHOME"])
 

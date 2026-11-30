@@ -46,7 +46,6 @@ import org.camunda.bpm.model.bpmn.BpmnModelInstance;
 import org.camunda.commons.logging.MdcAccess;
 import org.camunda.commons.testing.ProcessEngineLoggingRule;
 import org.camunda.commons.testing.WatchLogger;
-import org.jboss.logging.MDC;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.ClassRule;
@@ -54,6 +53,7 @@ import org.junit.Rule;
 import org.junit.Test;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.slf4j.MDC;
 
 import ch.qos.logback.classic.spi.ILoggingEvent;
 
@@ -288,9 +288,7 @@ public class ProcessDataLoggingContextTest {
     assertActivityLogsAtRange(8, 12, "end", "process:(.*):(.*)", "(\\d)+", "end", "testTenant", "businessKey1", "default");
 
     // and the MDC should contain both the logging context properties & the third party property prior to any command execution
-    Map<String, Object> mdcMap = MDC.getMap();
-
-    assertThat(mdcMap).hasSize(10);
+    assertThat(MDC.getCopyOfContextMap()).hasSize(10);
 
     testMDCFacade.assertAllInsertedPropertiesAreInMdc();
   }

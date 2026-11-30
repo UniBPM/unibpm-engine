@@ -13,16 +13,6 @@
 
   <profiles>
     <profile>
-      <id>db2</id>
-      <properties>
-        <database.host>localhost</database.host>
-        <database.port>50000</database.port>
-        <database.name>engine</database.name>
-        <database.username>camunda</database.username>
-        <database.password>camunda</database.password>
-      </properties>
-    </profile>
-    <profile>
       <id>h2</id>
       <properties>
         <database.host>${project.parent.basedir}/target/h2/</database.host>
@@ -33,26 +23,6 @@
       </properties>
     </profile>
     <profile>
-      <id>mysql</id>
-      <properties>
-        <database.host>localhost</database.host>
-        <database.port>3306</database.port>
-        <database.name>process-engine</database.name>
-        <database.username>camunda</database.username>
-        <database.password>camunda</database.password>
-      </properties>
-    </profile>
-    <profile>
-      <id>oracle</id>
-      <properties>
-        <database.host>localhost</database.host>
-        <database.port>1521</database.port>
-        <database.name>orclcdb</database.name>
-        <database.username>camunda</database.username>
-        <database.password>camunda</database.password>
-      </properties>
-    </profile>
-    <profile>
       <id>postgresql</id>
       <properties>
         <database.host>localhost</database.host>
@@ -60,16 +30,6 @@
         <database.name>process-engine</database.name>
         <database.username>camunda</database.username>
         <database.password>camunda</database.password>
-      </properties>
-    </profile>
-    <profile>
-      <id>sqlserver</id>
-      <properties>
-        <database.host>localhost</database.host>
-        <database.port>1433</database.port>
-        <database.name>process-engine</database.name>
-        <database.username>camunda</database.username>
-        <database.password>Camunda-BPM123</database.password>
       </properties>
     </profile>
     <profile>

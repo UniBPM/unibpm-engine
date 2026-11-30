@@ -34,7 +34,13 @@ BPMN = '''<?xml version="1.0" encoding="UTF-8"?>
 <definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL"
  xmlns:camunda="http://camunda.org/schema/1.0/bpmn" targetNamespace="run-smoke">
  <process id="runSmoke" isExecutable="true" camunda:historyTimeToLive="1">
-  <startEvent id="start"/><sequenceFlow id="a" sourceRef="start" targetRef="work"/>
+  <startEvent id="start"/><sequenceFlow id="a" sourceRef="start" targetRef="script"/>
+  <scriptTask id="script" scriptFormat="javascript"><script><![CDATA[
+    var items = new (Java.type('java.util.ArrayList'))();
+    items.add('graaljs-ok');
+    execution.setVariable('javascriptResult', items.get(0));
+  ]]></script></scriptTask>
+  <sequenceFlow id="fromScript" sourceRef="script" targetRef="work"/>
   <userTask id="work" name="Run smoke task" camunda:assignee="demo"/>
   <sequenceFlow id="b" sourceRef="work" targetRef="end"/><endEvent id="end"/>
  </process>
@@ -47,7 +53,7 @@ class Client:
         self.cookies = http.cookiejar.CookieJar()
         self.opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(self.cookies))
 
-    def request(self, path, data=None, *, form=False, basic=False, expected=200):
+    def request(self, path, data=None, *, form=False, basic=False, expected=200, timeout=10):
         headers = {}
         if data is not None:
             headers["Content-Type"] = ("application/x-www-form-urlencoded" if form
@@ -60,7 +66,7 @@ class Client:
                 headers["X-XSRF-TOKEN"] = cookie.value
         request = urllib.request.Request(self.base + path, data=data, headers=headers)
         try:
-            response = self.opener.open(request, timeout=10)
+            response = self.opener.open(request, timeout=timeout)
         except urllib.error.HTTPError as error:
             response = error
         with response:
@@ -172,6 +178,9 @@ class PackagedRunTest(unittest.TestCase):
         if self.boot_major == "4":
             self.assertIn(f"spring-boot-starter-security-oauth2-client-{expected[0]}.jar", names)
             self.assertNotIn(f"spring-boot-starter-oauth2-client-{expected[0]}.jar", names)
+            self.assertEqual(["js-scriptengine-25.0.5.1.jar"],
+                             sorted(name for name in names if name.startswith("js-scriptengine-")))
+            self.assertIn("js-language-25.0.5.1.jar", names)
         else:
             self.assertIn(f"spring-boot-starter-oauth2-client-{expected[0]}.jar", names)
         for library in ("jackson-core-2.21.8", "jackson-databind-2.21.8",
@@ -194,11 +203,12 @@ class PackagedRunTest(unittest.TestCase):
     def test_rejects_unsupported_java_before_application_start(self):
         # Simulate the first incompatible JVM at the executable boundary to
         # exercise the actual packaged scripts, including their version parsing.
+        version, requirement = (22, "JDK 17 or JDK 21") if self.boot_major == "3" else (28, "JDK 17 through 27")
         fake_java = Path(self.temp.name) / "unsupported java"
-        fake_java.write_text('''#!/bin/bash
+        fake_java.write_text(f'''#!/bin/bash
 if [[ "$*" == *-version* ]]; then
-  echo 'openjdk version "22.0.1"' >&2
-  echo '    java.specification.version = 22' >&2
+  echo 'openjdk version "{version}.0.1"' >&2
+  echo '    java.specification.version = {version}' >&2
   exit 0
 fi
 touch unexpected-jvm-start
@@ -209,7 +219,7 @@ exit 93
                                 cwd=self.home, env=dict(os.environ, JAVA=str(fake_java)),
                                 capture_output=True, text=True, timeout=15)
         self.assertEqual(1, result.returncode, result.stdout + result.stderr)
-        self.assertIn("JDK 17 or JDK 21", result.stderr)
+        self.assertIn(requirement, result.stderr)
         self.assertFalse((self.home / "unexpected-jvm-start").exists())
 
     def test_process_webapps_and_restart(self):
@@ -223,7 +233,7 @@ exit 93
             self.assertTrue(any(user["id"] == "demo" for user in users))
             started = client.request("/engine-rest/process-definition/key/runSmoke/start", {
                 "variables": {"payload": {"type": "Json", "value": '{"ok":true}'},
-                              "document": {"type": "Xml", "value": "<ok/>"}}})
+                              "document": {"type": "Xml", "value": "<ok/>"}}}, timeout=60)
             instance = started["id"]
             tasks = client.request(f"/engine-rest/task?processInstanceId={instance}")
             self.assertEqual("Run smoke task", tasks[0]["name"])
@@ -237,6 +247,7 @@ exit 93
             self.assertEqual({"ok": True}, json.loads(variables["payload"]["value"]))
             self.assertEqual("Xml", variables["document"]["type"])
             self.assertEqual("ok", ET.fromstring(variables["document"]["value"]).tag)
+            self.assertEqual("graaljs-ok", variables["javascriptResult"]["value"])
             client.request(f"/engine-rest/task/{task_id}/complete", {}, basic=True, expected=204)
             history = client.request(f"/engine-rest/history/process-instance/{instance}", basic=True)
             self.assertEqual("COMPLETED", history["state"])

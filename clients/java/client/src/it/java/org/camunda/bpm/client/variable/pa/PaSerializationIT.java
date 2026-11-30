@@ -16,6 +16,18 @@
  */
 package org.camunda.bpm.client.variable.pa;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.camunda.bpm.client.util.PropertyUtil.CAMUNDA_ENGINE_NAME;
+import static org.camunda.bpm.client.util.PropertyUtil.CAMUNDA_ENGINE_REST;
+import static org.camunda.bpm.client.util.PropertyUtil.DEFAULT_PROPERTIES_PATH;
+import static org.camunda.bpm.client.util.PropertyUtil.loadProperties;
+
+import java.io.IOException;
+import java.net.URL;
+import java.net.URLClassLoader;
+import java.nio.file.Path;
+import java.util.Collections;
+import java.util.Properties;
 import org.camunda.bpm.client.ExternalTaskClient;
 import org.camunda.bpm.client.dto.HistoricProcessInstanceDto;
 import org.camunda.bpm.client.dto.ProcessInstanceDto;
@@ -28,21 +40,11 @@ import org.camunda.bpm.client.util.RecordingInvocationHandler;
 import org.camunda.bpm.client.util.RecordingInvocationHandler.RecordedInvocation;
 import org.camunda.bpm.engine.variable.Variables;
 import org.camunda.bpm.engine.variable.value.ObjectValue;
-import org.camunda.qa.Bean;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.RuleChain;
-
-import java.util.Collections;
-import java.util.Properties;
-
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.camunda.bpm.client.util.PropertyUtil.CAMUNDA_ENGINE_NAME;
-import static org.camunda.bpm.client.util.PropertyUtil.CAMUNDA_ENGINE_REST;
-import static org.camunda.bpm.client.util.PropertyUtil.DEFAULT_PROPERTIES_PATH;
-import static org.camunda.bpm.client.util.PropertyUtil.loadProperties;
 
 /**
  * @author Tassilo Weidner
@@ -56,8 +58,8 @@ public class PaSerializationIT {
   private static final Variables.SerializationDataFormats JAVA_DATAFORMAT_NAME = Variables.SerializationDataFormats.JAVA;
 
   private static final String VARIABLE_NAME = "bean";
-  private static final Bean VARIABLE_VALUE_BEAN_FOO = new Bean("foo");
-  private static final Bean VARIABLE_VALUE_BEAN_BAR = new Bean("bar");
+  private static final Object VARIABLE_VALUE_BEAN_FOO = newClientBean("foo");
+  private static final Object VARIABLE_VALUE_BEAN_BAR = newClientBean("bar");
 
   private static final String EXTERNAL_TASK_TOPIC_NAME = "qYeiKGuhqXGx3ate";
   private static final String PROCESS_DEFINITION_KEY = "KYsKNUbyVawGRt6H";
@@ -85,6 +87,18 @@ public class PaSerializationIT {
 
   protected RecordingExternalTaskHandler handler = new RecordingExternalTaskHandler();
   protected RecordingInvocationHandler invocationHandler = new RecordingInvocationHandler();
+
+  private static Object newClientBean(String value) {
+    // The engine must deserialize the type with the deployed process application's loader.
+    Path fixture = Path.of(System.getProperty("client.it.processApplicationClasses"));
+    try (URLClassLoader clientLoader = new URLClassLoader(new URL[] {fixture.toUri().toURL()},
+        PaSerializationIT.class.getClassLoader())) {
+      return clientLoader.loadClass("org.camunda.qa.Bean")
+          .getConstructor(String.class).newInstance(value);
+    } catch (IOException | ReflectiveOperationException exception) {
+      throw new IllegalStateException("Cannot load client-side test bean", exception);
+    }
+  }
 
   @Before
   public void setup() throws Exception {

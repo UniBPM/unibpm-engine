@@ -330,17 +330,7 @@
       </dependency>
       <dependency>
         <groupId>org.testcontainers</groupId>
-        <artifactId>mysql</artifactId>
-        <version>${version.testcontainers}</version>
-      </dependency>
-      <dependency>
-        <groupId>org.testcontainers</groupId>
         <artifactId>postgresql</artifactId>
-        <version>${version.testcontainers}</version>
-      </dependency>
-      <dependency>
-        <groupId>org.testcontainers</groupId>
-        <artifactId>mssqlserver</artifactId>
         <version>${version.testcontainers}</version>
       </dependency>
       <dependency>
@@ -509,13 +499,6 @@
     <dependency>
       <groupId>org.apache.tomcat</groupId>
       <artifactId>tomcat-catalina</artifactId>
-      <scope>provided</scope>
-    </dependency>
-
-    <dependency>
-      <groupId>org.jboss</groupId>
-      <artifactId>jboss-vfs</artifactId>
-      <version>3.1.0.Final</version>
       <scope>provided</scope>
     </dependency>
 
@@ -723,8 +706,7 @@
       org.apache.tools.ant*;resolution:=optional,
       org.apache.xerces*;resolution:=optional,
       org.springframework*;resolution:=optional,
-      com.fasterxml*;resolution:=optional,
-      org.jboss.vfs*;resolution:=optional
+      com.fasterxml*;resolution:=optional
     </camunda.osgi.import.additional>
   </properties>
 
@@ -1014,25 +996,6 @@
               <systemPropertyVariables>
                 <jdbcUrl>jdbc:h2:mem:camunda_${surefire.forkNumber};DB_CLOSE_DELAY=1000</jdbcUrl>
               </systemPropertyVariables>
-            </configuration>
-          </plugin>
-        </plugins>
-      </build>
-    </profile>
-
-    <profile>
-      <id>mysql</id>
-      <build>
-        <plugins>
-          <plugin>
-            <artifactId>maven-surefire-plugin</artifactId>
-            <configuration>
-              <failIfNoTests>false</failIfNoTests>
-              <trimStackTrace>false</trimStackTrace>
-              <redirectTestOutputToFile>true</redirectTestOutputToFile>
-              <excludes combine.children="append">
-                <exclude>**/CompetingMessageCorrelationTest.java</exclude>
-              </excludes>
             </configuration>
           </plugin>
         </plugins>

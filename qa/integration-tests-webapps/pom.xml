@@ -17,13 +17,6 @@
   </parent>
 
   <properties>
-    <cargo.timeout>120000</cargo.timeout>
-    <cargo.deploy.timeout>60000</cargo.deploy.timeout>
-
-    <!-- Fixed for WildFly 26 -->
-    <cargo.wildfly26.container.id>wildfly26x</cargo.wildfly26.container.id>
-    <!-- Needs to be adjusted with every WildFly update -->
-    <cargo.wildfly.container.id>wildfly35x</cargo.wildfly.container.id>
 
     <redirect.test.output>true</redirect.test.output>
 
@@ -181,26 +174,6 @@
   </dependencies>
 
   <profiles>
-    <profile>
-      <!-- build & deploy artifacts -->
-      <id>distro</id>
-
-      <activation>
-        <activeByDefault>true</activeByDefault>
-      </activation>
-
-      <modules>
-        <module>shared-engine</module>
-      </modules>
-    </profile>
-
-    <profile>
-      <id>webapps-integration</id>
-      <modules>
-        <module>shared-engine</module>
-      </modules>
-    </profile>
-
     <profile>
       <id>chromedriver-windows</id>
       <activation>

@@ -19,7 +19,7 @@ import zipfile
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def check_java():
+def check_java(boot):
     java_home = os.environ.get("JAVA_HOME")
     candidate = os.environ.get("JAVA") or (str(Path(java_home) / "bin/java") if java_home else "java")
     java = str(Path(shutil.which(candidate) or candidate).absolute())
@@ -27,10 +27,11 @@ def check_java():
                             stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, check=False)
     match = re.search(r"^\s*java.specification.version\s*=\s*(\S+)", result.stdout, re.MULTILINE)
     version = match.group(1) if match else "unknown"
-    if result.returncode != 0 or version not in ("17", "21"):
+    supported = ("17", "21") if boot == "3" else tuple(map(str, range(17, 28)))
+    requirement = "JDK 17 or JDK 21" if boot == "3" else "JDK 17 through 27"
+    if result.returncode != 0 or version not in supported:
         raise RuntimeError(
-            f"This Camunda Run distribution requires JDK 17 or JDK 21; selected Java {version}: {java}. "
-            "Its bundled GraalJS/Truffle is incompatible with JDK 22 and later. "
+            f"Run on Boot {boot} requires {requirement}; selected Java {version}: {java}. "
             "Set JAVA_HOME to a supported JDK and remove any conflicting JAVA override. "
             "On macOS: JAVA_HOME=$(/usr/libexec/java_home -v 17) ./start.sh")
     # Use the same executable after switching to the runtime working directory.
@@ -152,7 +153,7 @@ def main():
         parser.error("Maven options require --rebuild")
 
     # Cached distributions bypass Maven's toolchain check, so validate every start.
-    check_java()
+    check_java(args.boot)
     version = ET.parse(ROOT / "pom.xml").getroot().findtext("{http://maven.apache.org/POM/4.0.0}version")
     run_module = "run" if args.boot == "3" else "run-4"
     artifact = "camunda-bpm-run" if args.boot == "3" else "unibpm-engine-run-boot4"

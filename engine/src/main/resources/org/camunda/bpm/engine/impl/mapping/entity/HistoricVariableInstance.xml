@@ -127,42 +127,6 @@
     </if>
   </update>
   
-  <update id="updateHistoricVariableInstancesByRootProcessInstanceId_mysql"
-          parameterType="java.util.Map">
-    update ${prefix}ACT_HI_VARINST
-    <choose>
-      <when test="maxResults != null">
-        ${limitBeforeInUpdate} ${prefix}ACT_HI_VARINST
-      </when>
-      <otherwise>
-        set REMOVAL_TIME_ = #{removalTime, jdbcType=TIMESTAMP}
-      </otherwise>
-    </choose>
-
-    where ROOT_PROC_INST_ID_ = #{rootProcessInstanceId, jdbcType=VARCHAR}
-    <if test="maxResults != null">
-      and (REMOVAL_TIME_ is null or REMOVAL_TIME_ != #{removalTime, jdbcType=TIMESTAMP})
-      ${limitAfterInUpdate}
-      set REMOVAL_TIME_ = #{removalTime, jdbcType=TIMESTAMP}
-    </if>
-  </update>
-
-  <update id="updateHistoricVariableInstancesByRootProcessInstanceId_mssql"
-          parameterType="java.util.Map">
-    update
-    <if test="maxResults != null">
-      ${limitBeforeWithoutOffset}
-    </if>
-    RES set
-    RES.REMOVAL_TIME_ = #{removalTime, jdbcType=TIMESTAMP}
-    FROM ${prefix}ACT_HI_VARINST RES WITH (FORCESEEK)
-    where RES.ROOT_PROC_INST_ID_ = #{rootProcessInstanceId, jdbcType=VARCHAR}
-    <if test="maxResults != null">
-      and (REMOVAL_TIME_ is null or REMOVAL_TIME_ != #{removalTime, jdbcType=TIMESTAMP})
-      ${limitAfterWithoutOffset}
-    </if>
-  </update>
-
   <update id="updateHistoricVariableInstancesByProcessInstanceId"
           parameterType="java.util.Map">
     update
@@ -192,41 +156,6 @@
       </if>
   </update>
   
-  <update id="updateHistoricVariableInstancesByProcessInstanceId_mysql"
-          parameterType="java.util.Map">
-    update ${prefix}ACT_HI_VARINST
-      <choose>
-        <when test="maxResults != null">
-          ${limitBeforeInUpdate} ${prefix}ACT_HI_VARINST
-        </when>
-        <otherwise>
-          set REMOVAL_TIME_ = #{removalTime, jdbcType=TIMESTAMP}
-        </otherwise>
-      </choose>
-      where PROC_INST_ID_ = #{processInstanceId, jdbcType=VARCHAR}
-      <if test="maxResults != null">
-        and (REMOVAL_TIME_ is null or REMOVAL_TIME_ != #{removalTime, jdbcType=TIMESTAMP})
-        ${limitAfterInUpdate}
-        set REMOVAL_TIME_ = #{removalTime, jdbcType=TIMESTAMP}
-      </if>
-  </update>
-
-  <update id="updateHistoricVariableInstancesByProcessInstanceId_mssql"
-          parameterType="java.util.Map">
-    update
-    <if test="maxResults != null">
-      ${limitBeforeWithoutOffset}
-    </if>
-    RES set
-    RES.REMOVAL_TIME_ = #{removalTime, jdbcType=TIMESTAMP}
-    FROM ${prefix}ACT_HI_VARINST RES WITH (FORCESEEK)
-      where RES.PROC_INST_ID_ = #{processInstanceId, jdbcType=VARCHAR}
-      <if test="maxResults != null">
-        and (REMOVAL_TIME_ is null or REMOVAL_TIME_ != #{removalTime, jdbcType=TIMESTAMP})
-        ${limitAfterWithoutOffset}
-      </if>
-  </update>
-
   <!-- HISTORIC PROCESS VARIABLE DELETE -->
 
   <delete id="deleteHistoricVariableInstance" parameterType="org.camunda.bpm.engine.impl.persistence.entity.HistoricVariableInstanceEntity">
@@ -238,14 +167,6 @@
     <where>
       <include refid="selectHistoricVariableProcessAndCaseInstanceByIdsSql"/>
       <include refid="selectHistoricVariableTaskInstanceByIdsSql"/>
-    </where>
-  </delete>
-
-  <delete id="deleteHistoricVariableInstanceByIds_mysql" parameterType="java.util.Map">
-    delete V from ${prefix}ACT_HI_VARINST V
-    <include refid="selectHistoricVariableTaskInstanceByIdsSql_mysql"/>
-    <where>
-      <include refid="selectHistoricVariableProcessAndCaseInstanceByIdsSql"/>
     </where>
   </delete>
 
@@ -262,27 +183,9 @@
     )
   </delete>
 
-  <delete id="deleteHistoricVariableInstanceByteArraysByIds_mysql" parameterType="java.util.Map">
-    delete B from ${prefix}ACT_GE_BYTEARRAY B
-    inner join ${prefix}ACT_HI_VARINST V
-      on B.ID_ = V.BYTEARRAY_ID_
-      <include refid="selectHistoricVariableTaskInstanceByIdsSql_mysql"/>
-      <where>
-        <include refid="selectHistoricVariableProcessAndCaseInstanceByIdsSql"/>
-        and V.BYTEARRAY_ID_ is not NULL
-      </where>
-  </delete>
-
   <sql id="andWhereMinuteInDateBetweenSql">
     <if test="parameter.minuteFrom != null and parameter.minuteTo != null">
       AND ${datepart1}<include refid="org.camunda.bpm.engine.impl.persistence.entity.Commons.periodUnitFunction"/>${datepart2}${date}${datepart3}
-      between #{parameter.minuteFrom, jdbcType=INTEGER} and #{parameter.minuteTo, jdbcType=INTEGER}
-    </if>
-  </sql>
-
-  <sql id="andWhereMinuteInDateBetweenSql_oracle">
-    <if test="parameter.minuteFrom != null and parameter.minuteTo != null">
-      AND ${datepart1}${date}${datepart2}<include refid="org.camunda.bpm.engine.impl.persistence.entity.Commons.periodUnitFunction"/>${datepart3}
       between #{parameter.minuteFrom, jdbcType=INTEGER} and #{parameter.minuteTo, jdbcType=INTEGER}
     </if>
   </sql>
@@ -294,16 +197,6 @@
     delete ${limitBeforeWithoutOffset} from ${prefix}ACT_HI_VARINST
     where REMOVAL_TIME_ &lt;= #{parameter.removalTime}
     <include refid="andWhereMinuteInDateBetweenSql"/>
-    ${limitAfterWithoutOffset}
-  </delete>
-
-  <delete id="deleteHistoricVariableInstancesByRemovalTime_oracle"
-          parameterType="org.camunda.bpm.engine.impl.db.ListQueryParameterObject">
-    <bind name="date" value="'REMOVAL_TIME_'"/>
-    <bind name="reportPeriodUnitName" value="'MINUTE'"/>
-    delete ${limitBeforeWithoutOffset} from ${prefix}ACT_HI_VARINST
-    where REMOVAL_TIME_ &lt;= #{parameter.removalTime}
-    <include refid="andWhereMinuteInDateBetweenSql_oracle"/>
     ${limitAfterWithoutOffset}
   </delete>
 
@@ -640,38 +533,9 @@
     </if>
   </sql>
 
-  <sql id="selectHistoricVariableTaskInstanceByIdsSql_mysql">
-    <if test="taskProcessInstanceIds != null &amp;&amp; taskProcessInstanceIds.size > 0">
-      inner join ${prefix}ACT_HI_TASKINST T
-        on TASK_ID_ = T.ID_
-        and T.PROC_INST_ID_ in
-          <foreach item="processInstanceId" index="index" collection="taskProcessInstanceIds" open="(" separator="," close=")">
-            #{processInstanceId}
-          </foreach>
-    </if>
-    <if test="taskCaseInstanceIds != null &amp;&amp; taskCaseInstanceIds.size > 0">
-      inner join ${prefix}ACT_HI_TASKINST T
-        on TASK_ID_ = T.ID_
-        and T.CASE_INST_ID_ in
-          <foreach item="caseInstanceId" index="index" collection="taskCaseInstanceIds" open="(" separator="," close=")">
-            #{caseInstanceId}
-          </foreach>
-    </if>
-  </sql>
-
   <select id="selectHistoricVariableInstanceByNativeQuery" parameterType="java.util.Map" resultMap="historicVariableInstanceResultMap">
     <if test="resultType == 'LIST_PAGE'">
       ${limitBefore}
-    </if>
-    ${sql}
-    <if test="resultType == 'LIST_PAGE'">
-      ${limitAfter}
-    </if>
-  </select>
-
-  <select id="selectHistoricVariableInstanceByNativeQuery_mssql_or_db2" parameterType="java.util.Map" resultMap="historicVariableInstanceResultMap">
-    <if test="resultType == 'LIST_PAGE'">
-      ${limitBeforeNativeQuery}
     </if>
     ${sql}
     <if test="resultType == 'LIST_PAGE'">

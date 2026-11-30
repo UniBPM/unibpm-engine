@@ -52,18 +52,7 @@ public class DatabaseContainerProviderTest {
     return Arrays.asList(new Object[][] {
       // The Camunda PostgreSQL 13.2 image is compatible with Testcontainers.
       // For older versions, please use the public Docker images (DockerHub repo: postgres).
-      { "jdbc:tc:campostgresql:13.2:///process-engine", "SELECT version();", "13.2" },
-      // The current Camunda MySQL images are compatible with Testcontainers.
-      // The username and password need to be explicitly declared.
-      { "jdbc:tc:cammysql:5.7://localhost:3306/process-engine?user=camunda&password=camunda", "SELECT version();", "5.7" },
-      { "jdbc:tc:cammysql:8.0://localhost:3306/process-engine?user=camunda&password=camunda", "SELECT version();", "8.0" },
-      // The current Camunda SqlServer 2017/2019 images are compatible with Testcontainers.
-      { "jdbc:tc:camsqlserver:2017:///process-engine", "SELECT @@VERSION", "2017" },
-      { "jdbc:tc:camsqlserver:2019:///process-engine", "SELECT @@VERSION", "2019" },
-      // The current Camunda DB2 images are not compatible with Testcontainers.
-//      { "jdbc:tc:camdb2:11.1:///engine?user=camunda&password=camunda", "SELECT * FROM SYSIBMADM.ENV_INST_INFO;", "11.1"},
-      // The current Camunda Oracle images are not compatible with Testcontainers.
-//      { "jdbc:tc:camoracle:thin:@localhost:1521:xe?user=camunda&password=camunda", "SELECT * FROM v$version;", "18" }
+      { "jdbc:tc:campostgresql:13.2:///process-engine", "SELECT version();", "13.2" }
     });
   }
 

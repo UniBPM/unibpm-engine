@@ -20,6 +20,51 @@ BASE_VERSION = "7.24.0"
 FORK_VERSION = "7.25.2"
 NS = {"m": "http://maven.apache.org/POM/4.0.0"}
 ROOT = Path(__file__).resolve().parents[2]
+REMOVED_COMPONENT_DIRS = (
+    "quarkus-extension",
+    "distro/jboss", "distro/tomcat", "distro/wildfly", "distro/wildfly26",
+    "qa/wildfly-runtime", "qa/wildfly26-runtime",
+    "qa/tomcat-runtime", "qa/tomcat9-runtime", "qa/ensure-clean-db-plugin",
+    "qa/integration-tests-engine", "qa/integration-tests-engine-jakarta",
+    "qa/integration-tests-webapps/shared-engine",
+    "engine-rest/assembly/src/main/runtime/jbossas7",
+    "engine-rest/assembly/src/main/runtime/wildfly",
+    "engine-rest/assembly-jakarta/src/main/runtime/wildfly",
+)
+REMOVED_VERSION_PROPERTIES = {
+    "version.quarkus", "version.db2", "version.db2-11.5", "version.mysql",
+    "version.oracle", "version.sqlserver", "version.tomcat9",
+    "version.wildfly", "version.wildfly.core", "version.wildfly26",
+    "version.wildfly26.core", "wildfly.container.adapter.version",
+}
+REMOVED_DATABASE_DEPENDENCIES = {
+    ("com.ibm.db2", "jcc"),
+    ("com.microsoft.sqlserver", "mssql-jdbc"),
+    ("com.mysql", "mysql-connector-j"),
+    ("com.oracle.database.jdbc", "ojdbc11"),
+    ("org.testcontainers", "mssqlserver"),
+    ("org.testcontainers", "mysql"),
+}
+REMOVED_DEPENDENCIES = REMOVED_DATABASE_DEPENDENCIES | {
+    ("org.codehaus.cargo", "cargo-maven3-plugin"),
+    ("org.wildfly.arquillian", "wildfly-arquillian-container-managed"),
+    ("${wildfly.container.adapter.groupId}", "wildfly-arquillian-container-domain-managed"),
+    ("${wildfly.container.adapter.groupId}", "wildfly-arquillian-container-managed"),
+    ("${wildfly.container.adapter.groupId}", "wildfly-arquillian-protocol-jmx"),
+}
+REMOVED_SOURCE_PATHS = {
+    "engine/src/main/java/org/camunda/bpm/container/impl/deployment/scanning/VfsProcessApplicationScanner.java",
+    "engine/src/test/java/org/camunda/bpm/container/impl/jmx/deployment/util/VfsProcessApplicationScannerTest.java",
+    "engine/src/test/java/org/camunda/bpm/engine/test/api/runtime/VariableInstanceQueryForOracleTest.java",
+    "engine/src/test/java/org/camunda/bpm/engine/test/jobexecutor/DeploymentAwareJobExecutorForOracleTest.java",
+    "engine/src/test/java/org/camunda/bpm/engine/test/standalone/db/MetaDataTest.java",
+    "test-utils/testcontainers/src/main/java/org/camunda/impl/test/utils/testcontainers/CamundaMSSQLContainerProvider.java",
+    "test-utils/testcontainers/src/main/java/org/camunda/impl/test/utils/testcontainers/CamundaMySqlContainerProvider.java",
+    "engine/src/test/resources/container-license-acceptance.txt",
+    "qa/integration-tests-webapps/integration-tests/src/main/java/org/camunda/bpm/rest/EmbeddedEngineRest_WILDFLY.java",
+    "qa/integration-tests-webapps/integration-tests/src/main/java/org/camunda/bpm/rest/beans/CustomProcessEngineProvider.java",
+    "qa/integration-tests-webapps/integration-tests/src/main/java/org/camunda/bpm/rest/beans/CustomRestApplication.java",
+}
 
 RUNTIME_ARTIFACTS = [
     ("org.camunda.bpm.springboot", "camunda-bpm-spring-boot-starter-rest", "jar", ""),
@@ -151,7 +196,12 @@ def pom_paths(ref: str | None = None) -> list[str]:
         output = git("ls-tree", "-r", "--name-only", ref)
     else:
         output = git("ls-files", "--cached", "--others", "--exclude-standard", "--", "*pom.xml")
-    return sorted(line for line in output.splitlines() if line.endswith("pom.xml"))
+    return sorted(line for line in output.splitlines()
+                  if line.endswith("pom.xml") and (ref or (ROOT / line).is_file()))
+
+
+def removed_component_path(path: str) -> bool:
+    return any(path == directory or path.startswith(directory + "/") for directory in REMOVED_COMPONENT_DIRS)
 
 
 def read_at(path: str, ref: str | None = None) -> str:
@@ -208,10 +258,13 @@ def verify_version() -> None:
     baseline = pom_roots(BASE_REF)
     current = pom_roots()
     errors: list[str] = []
-    missing = sorted(set(baseline) - set(current))
+    missing = sorted(path for path in set(baseline) - set(current) if not removed_component_path(path))
     if missing:
         errors.append("baseline POMs removed: " + ", ".join(missing))
     baseline_coords = internal_coordinates(baseline)
+    removed_coordinates = REMOVED_DEPENDENCIES | internal_coordinates({
+        path: root for path, root in baseline.items() if removed_component_path(path)
+    })
 
     for path in sorted(set(baseline) & set(current)):
         before = baseline[path]
@@ -235,7 +288,8 @@ def verify_version() -> None:
                 if actual != FORK_VERSION:
                     errors.append(f"{path}: internal parent {coordinate[0]}:{coordinate[1]} is {actual!r}")
 
-        before_dependencies = dependency_records(before)
+        before_dependencies = [record for record in dependency_records(before)
+                               if record[:2] not in removed_coordinates]
         after_dependencies = dependency_records(after)
         for index, (group, artifact, version, kind) in enumerate(before_dependencies):
             if (group, artifact) not in baseline_coords or version != BASE_VERSION:
@@ -375,13 +429,24 @@ def third_party_snapshot(ref: str | None, exclude_paths: set[str] | None = None)
 
     expression = re.compile(r"^\$\{([^}]+)}$")
     for path, root in roots.items():
-        if path in (exclude_paths or set()):
+        if path in (exclude_paths or set()) or (ref and removed_component_path(path)):
             continue
         for element in root.findall("m:properties/*", NS):
             name = local_name(element.tag)
-            if "version" in name.lower():
+            if "version" in name.lower() and not (ref and name in REMOVED_VERSION_PROPERTIES):
                 properties[name].add((element.text or "").strip())
         for group, artifact, version, kind in dependency_records(root):
+            if ref and (group, artifact) in REMOVED_DEPENDENCIES:
+                continue
+            if not ref and path == "clients/java/client/pom.xml" and (group, artifact, version, kind) == (
+                "org.apache.tomcat.embed", "tomcat-embed-core", "10.1.60", "dependency"
+            ) and any(
+                child_text(dependency, "groupId") == group
+                and child_text(dependency, "artifactId") == artifact
+                and child_text(dependency, "scope") == "test"
+                for dependency in root.findall("m:dependencies/m:dependency", NS)
+            ):
+                continue
             values = effective_properties(path)
             group_match = expression.match(group)
             artifact_match = expression.match(artifact)
@@ -488,7 +553,8 @@ def verify_third_party(write_report: bool = True) -> None:
             f"Compared version properties: {len(before_props)}\n"
             f"Compared explicitly versioned external coordinates: {len(before_coords)}\n"
             "Unapproved existing-module third-party version changes: 0\n"
-            "Run 3 distribution only: seven Tomcat coordinates pinned to 10.1.60\n"
+            "Run 3 distribution: seven Tomcat coordinates pinned to 10.1.60\n"
+            "External Task Client: embedded Tomcat 10.1.60 in test scope\n"
             "Runtime MyBatis backport: camunda-mybatis\n"
             "Reviewed upgrades: Spring Boot 3.5.16, Spring Framework 6.2.19, Jackson 2.21.8\n"
             "Boot 4 modules: exact ci/spring-boot-4-dependencies.json policy verified\n",
@@ -879,6 +945,7 @@ def verify_supported_static() -> None:
         ":camunda-bpm-run",
         ":camunda-bpm-run-4",
         ":camunda-platform-7-keycloak-spring-7",
+        ":camunda-external-task-client",
     ]
     roots_path = ROOT / "ci/maven-verify-roots.txt"
     actual_roots = [line for line in roots_path.read_text(encoding="utf-8").splitlines() if line and not line.startswith("#")]
@@ -930,6 +997,14 @@ def files_at(ref: str | None, suffix: str | None = None) -> list[str]:
 
 DATABASE_RESOURCE_SUFFIXES = {".sql", ".xml", ".json", ".properties", ".yaml", ".yml", ".cfg"}
 ACT_TABLE = re.compile(r"(?<![A-Za-z0-9_])ACT_[A-Z0-9_]+(?![A-Za-z0-9_])")
+ENGINE_RESOURCES = "engine/src/main/resources/org/camunda/bpm/engine/"
+RETIRED_DIALECT = r"(?:db2|mssql|mysql|oracle|mariadb)"
+RETIRED_SQL_PATH = re.compile(
+    rf"(?:db/(?:create|drop)/activiti\.{RETIRED_DIALECT}\.[^/]+\.sql|"
+    rf"db/upgrade/{RETIRED_DIALECT}_[^/]+\.sql|"
+    rf"db/liquibase/baseline/liquibase\.{RETIRED_DIALECT}\.[^/]+\.sql)\Z"
+)
+RETIRED_STATEMENT_ID = re.compile(rf"_(?:{RETIRED_DIALECT}|oracleDb2)\Z")
 
 
 def read_blobs_at_ref(ref: str, paths: list[str]) -> dict[str, str]:
@@ -1044,13 +1119,28 @@ def write_database_scope_report(inventory: dict[str, str]) -> None:
 
 def verify_database_resources() -> None:
     before_inventory = database_resource_inventory(BASE_REF)
+    before_inventory = {path: category for path, category in before_inventory.items()
+                        if not (path.startswith(ENGINE_RESOURCES)
+                                and RETIRED_SQL_PATH.fullmatch(path.removeprefix(ENGINE_RESOURCES)))}
     after_inventory = database_resource_inventory(None)
     before = set(before_inventory)
     after = set(after_inventory)
     changed_paths = set(git("diff", "--name-only", "--diff-filter=ACDMRTUXB", BASE_REF, "--").splitlines())
     added = sorted(after - before)
     removed = sorted(before - after)
-    changed = sorted((before & after) & changed_paths)
+    changed = []
+    for path in sorted(before & after):
+        if path == ENGINE_RESOURCES + "db/liquibase/camunda-changelog.xml":
+            baseline = read_at(path, BASE_REF)
+            expected = re.sub(rf'^  <property name="db\.name" value="{RETIRED_DIALECT}" dbms="{RETIRED_DIALECT}"/>\n',
+                              "", baseline, flags=re.M)
+            if read_at(path) != expected:
+                changed.append(path)
+        elif path.startswith(ENGINE_RESOURCES + "impl/mapping/entity/") and path.endswith(".xml"):
+            if not retained_database_mapping_matches(path):
+                changed.append(path)
+        elif path in changed_paths:
+            changed.append(path)
     recategorized = sorted(path for path in before & after if before_inventory[path] != after_inventory[path])
     errors: list[str] = []
     if added:
@@ -1064,7 +1154,39 @@ def verify_database_resources() -> None:
     if errors:
         fail([f"database compatibility resources changed relative to {BASE_REF}", *errors])
     write_database_scope_report(after_inventory)
-    print(f"PASS: {len(after)} governed SQL, Liquibase, schema, migration, and ACT_* resources are unchanged")
+    print(f"PASS: {len(after)} governed database resources match the PostgreSQL and H2 baseline policy")
+
+
+def retained_database_mapping_matches(path: str) -> bool:
+    baseline = read_at(path, BASE_REF)
+    if path.endswith("/Commons.xml"):
+        # PostgreSQL and H2 always took the ordinary string comparison branch.
+        baseline = re.sub(
+            r'(?ms)^([ ]+)<choose>\n\1  <when test="valueCondition\.findNulledEmptyStrings">.*?'
+            r'</when>\n\1  <otherwise>\n(.*?)^\1  </otherwise>\n\1</choose>\n',
+            lambda match: "".join(line[4:] for line in match[2].splitlines(keepends=True)),
+            baseline,
+        )
+    if path.endswith("/Authorization.xml"):
+        baseline = baseline.replace(
+            '.authCheckJoinWithoutOnClauseWithBinding${authCheckMethodSuffix}"',
+            '.authCheckJoinWithoutOnClauseWithBinding"',
+        )
+    expected = parse_xml(baseline, f"{BASE_REF}:{path}")
+    for statement in list(expected):
+        name = statement.get("id", "")
+        if RETIRED_STATEMENT_ID.search(name) and not name.endswith("_postgres_or_db2"):
+            expected.remove(statement)
+    actual_xml = read_at(path)
+    doctype = r"(?m)^<!DOCTYPE\s[^>]+>"
+    if re.findall(doctype, actual_xml) != re.findall(doctype, baseline):
+        return False
+    actual = parse_xml(actual_xml, path)
+    for mapping in (expected, actual):
+        for element in mapping.iter():
+            element.text = (element.text or "").strip()
+            element.tail = (element.tail or "").strip()
+    return ET.tostring(actual) == ET.tostring(expected)
 
 
 def compare_extracted(label: str, paths: set[str], extractor) -> None:
@@ -1121,7 +1243,9 @@ def verify_java_packages() -> None:
     baseline = set(files_at(BASE_REF, ".java"))
     compare_git_grep(
         "Java package declarations", r"^[[:space:]]*package[[:space:]]+[A-Za-z_][A-Za-z0-9_.]*[[:space:]]*;",
-        ["*.java"], lambda line: package.findall(line), path_filter=lambda path: path in baseline
+        ["*.java"], lambda line: package.findall(line),
+        path_filter=lambda path: path in baseline and not removed_component_path(path)
+        and path not in REMOVED_SOURCE_PATHS
     )
     errors = []
     for path in sorted(set(files_at(None, ".java")) - baseline):
@@ -1145,6 +1269,7 @@ def verify_java_packages() -> None:
             expected = package.findall(read_at(original, BASE_REF))
         elif path in {
             "qa/test-db-instance-migration/unibpm-724-smoke/MigrationSeed.java",
+            "scripts/tests/fixtures/public-maven/EmbeddedEngineSmokeTest.java",
             "spring-boot-4-starter/starter-webapp/src/test/java/org/unibpm/verification/BootRuntimeSmokeTest.java",
             "spring-boot-4-starter/starter-webapp/src/test/java/org/unibpm/verification/CoreRuntimeSmokeTest.java",
             "spring-boot-4-starter/starter-webapp/src/test/java/org/unibpm/verification/PostgresqlUpgradeSmokeTest.java",
@@ -1157,11 +1282,13 @@ def verify_java_packages() -> None:
             # The imported extension keeps its upstream API packages. Do not permit
             # it to add classes to the engine or Spring integration packages.
             expected = [str(Path(path.split("/src/main/java/", 1)[1]).parent).replace("/", ".")]
+        elif path == "clients/java/client/src/it/java/org/camunda/bpm/client/util/EmbeddedClientTestServer.java":
+            expected = ["org.camunda.bpm.client.util"]
         else:
             errors.append(f"unapproved new Java source: {path}")
             continue
         if package.findall(read_at(path)) != expected:
-            errors.append(f"new Boot 4 source changed its Java package: {path}")
+            errors.append(f"new Java source has an unexpected package: {path}")
     if errors:
         fail(errors)
     print("PASS: new Boot 4 overrides preserve original packages; verification fixtures are test-only")
@@ -1351,8 +1478,19 @@ def verify_rest_contract() -> None:
 def verify_no_module_removal() -> None:
     baseline = pom_roots(BASE_REF)
     current_paths = set(pom_paths())
-    errors: list[str] = []
+    errors = [f"retired component source is present: {path}" for path in files_at(None)
+              if removed_component_path(path) and (ROOT / path).is_file()]
+    errors.extend(f"retired component source is present: {path}" for path in REMOVED_SOURCE_PATHS
+                  if (ROOT / path).is_file())
+    for path, root in pom_roots().items():
+        for module in root.findall(".//m:modules/m:module", NS):
+            value = (module.text or "").strip()
+            module_dir = (ROOT / Path(path).parent / value).resolve()
+            if module_dir.is_relative_to(ROOT) and removed_component_path(module_dir.relative_to(ROOT).as_posix()):
+                errors.append(f"{path} declares retired module: {value}")
     for path, root in baseline.items():
+        if removed_component_path(path):
+            continue
         if path not in current_paths or not (ROOT / path).is_file():
             errors.append(f"baseline POM removed: {path}")
         base_dir = Path(path).parent
@@ -1365,13 +1503,15 @@ def verify_no_module_removal() -> None:
                 relative_dir = module_dir.relative_to(ROOT)
             except ValueError:
                 continue
+            if removed_component_path(relative_dir.as_posix()):
+                continue
             if not module_dir.is_dir():
                 errors.append(f"module directory removed: {relative_dir}")
             if not (module_dir / "pom.xml").is_file():
                 errors.append(f"module POM removed: {relative_dir}/pom.xml")
     if errors:
         fail(sorted(set(errors)))
-    print(f"PASS: all {len(baseline)} baseline module POMs and declared module directories remain")
+    print("PASS: baseline modules remain outside the approved component removals")
 
 
 def main() -> None:

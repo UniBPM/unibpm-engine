@@ -1,27 +1,41 @@
 #!/usr/bin/env python3
-"""Build and publish the public Maven bundle from a protected release tag."""
+"""Prepare or publish the public Maven bundle from a protected release tag."""
 
+import argparse
 import base64
 import http.client
 from itertools import chain
 import json
 import os
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 import re
 import shutil
+import stat
 import subprocess
 import sys
 import tempfile
 import time
 from urllib.parse import urlencode
 from uuid import UUID, uuid4
+from zipfile import BadZipFile, ZIP_DEFLATED, ZipFile
+import publication_input_bundle as build_inputs
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lib"))
 from fork_release import FORK_VERSION, ROOT  # noqa: E402
+from check_maven_repository import sha256_file  # noqa: E402
+from public_maven_signing import sign_artifact  # noqa: E402
+import public_maven_consumer  # noqa: E402
 
 
 CENTRAL_HOST = "central.sonatype.com"
 REPORT = ROOT / "build/reports/maven-central-publication.json"
+BUNDLE_DIR = ROOT / "target/public-maven"
+UNSIGNED_NAME = "unibpm-engine-public.zip"
+MANIFEST_NAME = "unibpm-engine-public.json"
+RELEASE_CREDENTIALS = (
+    "MAVEN_CENTRAL_USERNAME", "MAVEN_CENTRAL_PASSWORD", "GPG_PRIVATE_KEY",
+    "GPG_KEY_FINGERPRINT", "MAVEN_GPG_PASSPHRASE",
+)
 SELECTORS = ",".join((
     ":camunda-bom",
     ":camunda-bom-spring-boot-4",
@@ -49,41 +63,146 @@ def verify_release_ref() -> str:
     return commit
 
 
-def build_and_sign(key_file: Path, fingerprint: str, passphrase: str) -> Path:
-    subprocess.run(["./scripts/verify-build-toolchain.sh"], cwd=ROOT, check=True)
-    maven = ["./mvnw", "-B", "-ntp", "-pl", SELECTORS, "-am", "-Ppublic-release-docs"]
-    subprocess.run([
-        *maven, "clean", "verify",
-        "org.apache.maven.plugins:maven-source-plugin:3.4.0:jar-no-fork",
-        "org.apache.maven.plugins:maven-javadoc-plugin:3.11.3:jar",
-        "-DdetectOfflineLinks=false", "-Dencoding=UTF-8", "-Ddocencoding=UTF-8", "-Dcharset=UTF-8",
-        "-Duser.timezone=Europe/Berlin",
-    ], cwd=ROOT, check=True)
-    output = ROOT / "target/public-maven"
-    output.mkdir(parents=True, exist_ok=True)
-    effective_pom = output / "effective-pom.xml"
-    subprocess.run([
-        *maven, "org.apache.maven.plugins:maven-help-plugin:3.5.1:effective-pom",
-        f"-Doutput={effective_pom}",
-    ], cwd=ROOT, check=True)
+def bundle_identity(commit: str) -> dict:
+    pipeline_id = os.environ.get("CI_PIPELINE_ID", "")
+    if not re.fullmatch(r"[0-9]+", pipeline_id):
+        raise ValueError("CI_PIPELINE_ID must identify the release pipeline")
+    return {"format": 2, "version": FORK_VERSION, "commit": commit, "pipelineId": pipeline_id}
 
-    repository = output / "signed-repository"
-    with tempfile.TemporaryDirectory(prefix="unibpm-central-gpg-") as gpg_home:
-        signing_env = {**os.environ, "GNUPGHOME": gpg_home}
-        try:
-            subprocess.run([
-                "gpg", "--batch", "--no-tty", "--pinentry-mode", "loopback", "--passphrase-fd", "0",
-                "--import", str(key_file),
-            ], env=signing_env, input=passphrase + "\n", text=True, check=True)
-            subprocess.run([
-                sys.executable, "scripts/prepare-public-maven-repository.py",
-                "--effective-pom", str(effective_pom), "--output", str(repository),
-                "--with-documentation", "--signing-key", f"{fingerprint}!", "--signing-passphrase-stdin",
-            ], cwd=ROOT, env=signing_env, input=passphrase + "\n", text=True, check=True)
-        finally:
-            subprocess.run(["gpgconf", "--kill", "gpg-agent"], env=signing_env, check=False)
-    stem = output / f"unibpm-engine-central-{FORK_VERSION}"
-    return Path(shutil.make_archive(str(stem), "zip", root_dir=repository, base_dir="com"))
+
+def pack_repository(repository: Path, archive: Path) -> None:
+    with ZipFile(archive, "w", ZIP_DEFLATED) as output:
+        for file in sorted(repository.rglob("*")):
+            if file.is_file():
+                output.write(file, file.relative_to(repository).as_posix())
+
+
+def prepare_bundle() -> None:
+    for name in RELEASE_CREDENTIALS:
+        os.environ.pop(name, None)
+    identity = bundle_identity(verify_release_ref())
+    build_inputs.verify_current_outputs()
+    inputs_sha256 = sha256_file(build_inputs.MANIFEST)
+    BUNDLE_DIR.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix="prepare-", dir=BUNDLE_DIR) as directory:
+        work = Path(directory)
+        effective_pom = work / "effective-pom.xml"
+        subprocess.run([
+            "./mvnw", "-B", "-ntp", "-pl", SELECTORS, "-am", "-Ppublic-release-docs",
+            "org.apache.maven.plugins:maven-help-plugin:3.5.1:effective-pom",
+            f"-Doutput={effective_pom}",
+        ], cwd=ROOT, check=True)
+        repository = work / "repository"
+        subprocess.run([
+            sys.executable, "scripts/prepare-public-maven-repository.py",
+            "--effective-pom", str(effective_pom), "--output", str(repository), "--with-documentation",
+        ], cwd=ROOT, check=True)
+        archive = work / UNSIGNED_NAME
+        pack_repository(repository, archive)
+        manifest = work / MANIFEST_NAME
+        manifest.write_text(json.dumps({
+            **identity, "sha256": sha256_file(archive), "inputsSha256": inputs_sha256,
+        }, indent=2) + "\n", encoding="utf-8")
+        archive.replace(BUNDLE_DIR / UNSIGNED_NAME)
+        manifest.replace(BUNDLE_DIR / MANIFEST_NAME)
+
+
+def checked_bundle(commit: str) -> tuple[Path, str]:
+    archive = BUNDLE_DIR / UNSIGNED_NAME
+    manifest = BUNDLE_DIR / MANIFEST_NAME
+    if not archive.is_file() or not manifest.is_file():
+        raise ValueError("the public Maven bundle and its manifest are required")
+    recorded = json.loads(manifest.read_text(encoding="utf-8"))
+    inputs_sha256 = recorded.pop("inputsSha256", "") if isinstance(recorded, dict) else ""
+    if (not isinstance(inputs_sha256, str) or not re.fullmatch(r"[0-9a-f]{64}", inputs_sha256)
+            or recorded != {**bundle_identity(commit), "sha256": sha256_file(archive)}):
+        raise ValueError("public bundle does not match this release commit, pipeline or checksum")
+    return archive, inputs_sha256
+
+
+def checked_build_inputs(inputs_sha256: str) -> list[str]:
+    if inputs_sha256 != sha256_file(build_inputs.MANIFEST):
+        raise ValueError("public bundle was produced from different build inputs")
+    report = build_inputs.successful_consumer_report()
+    if build_inputs.consumer_marker() not in report:
+        raise ValueError("fresh-consumer did not verify the public bundle's build inputs")
+    return report
+
+
+def public_consumer_marker(archive: Path) -> str:
+    return f"Verified public Maven ZIP SHA-256: {sha256_file(archive)}"
+
+
+def verify_public_consumer() -> None:
+    for name in RELEASE_CREDENTIALS:
+        os.environ.pop(name, None)
+    commit = verify_release_ref()
+    archive, inputs_sha256 = checked_bundle(commit)
+    checked_build_inputs(inputs_sha256)
+    marker = public_consumer_marker(archive)
+    with tempfile.TemporaryDirectory(prefix="unibpm-public-consumer-") as directory:
+        work = Path(directory)
+        repository = work / "repository"
+        restore_bundle(commit, repository)
+        public_maven_consumer.verify(repository, work, build_inputs.REPORT_DIR / "public-maven-consumers")
+    with build_inputs.CONSUMER_REPORT.open("a", encoding="utf-8") as report:
+        report.write(marker + "\n")
+    print(f"PASS: {marker}")
+
+
+def validate_prepared_bundle() -> None:
+    archive, inputs_sha256 = checked_bundle(verify_release_ref())
+    if public_consumer_marker(archive) not in checked_build_inputs(inputs_sha256):
+        raise ValueError("fresh-consumer did not test this public Maven ZIP")
+    print("PASS: public Maven bundle matches the build and ZIP verified by fresh-consumer")
+
+
+def restore_bundle(commit: str, repository: Path) -> list[Path]:
+    archive, _ = checked_bundle(commit)
+    with ZipFile(archive) as source:
+        entries = source.infolist()
+        names = {entry.filename for entry in entries}
+        if len(entries) != len(names):
+            raise ValueError("public bundle contains duplicate paths")
+        primaries = {name for name in names if PurePosixPath(name).suffix in (".jar", ".pom")}
+        checksums = {f"{name}.{algorithm}" for name in primaries for algorithm in ("md5", "sha1")}
+        if not primaries or names != primaries | checksums:
+            raise ValueError("public bundle does not contain the expected Maven files and checksums")
+        for entry in entries:
+            path = PurePosixPath(entry.filename)
+            if (path.as_posix() != entry.filename or ".." in path.parts or "\\" in entry.filename
+                    or len(path.parts) < 6 or path.parts[:3] != ("com", "unibpm", "engine")
+                    or path.parts[-2] != FORK_VERSION
+                    or stat.S_IFMT(entry.external_attr >> 16) not in (0, stat.S_IFREG)):
+                raise ValueError(f"unexpected public Maven path: {entry.filename}")
+            destination = repository / path
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            with source.open(entry) as payload, destination.open("wb") as output:
+                shutil.copyfileobj(payload, output)
+    return [repository / name for name in sorted(primaries)]
+
+
+def sign_bundle(commit: str, key_file: Path, fingerprint: str, passphrase: str) -> Path:
+    BUNDLE_DIR.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix="sign-", dir=BUNDLE_DIR) as directory:
+        work = Path(directory)
+        repository = work / "repository"
+        files = restore_bundle(commit, repository)
+        with tempfile.TemporaryDirectory(prefix="unibpm-central-gpg-") as gpg_home:
+            signing_env = {**os.environ, "GNUPGHOME": gpg_home}
+            try:
+                subprocess.run([
+                    "gpg", "--batch", "--no-tty", "--pinentry-mode", "loopback", "--passphrase-fd", "0",
+                    "--import", str(key_file),
+                ], env=signing_env, input=passphrase + "\n", text=True, check=True)
+                for file in files:
+                    sign_artifact(file, f"{fingerprint}!", passphrase, env=signing_env)
+            finally:
+                subprocess.run(["gpgconf", "--kill", "gpg-agent"], env=signing_env, check=False)
+        filename = f"unibpm-engine-central-{FORK_VERSION}.zip"
+        signed = work / filename
+        pack_repository(repository, signed)
+        return signed.replace(BUNDLE_DIR / filename)
 
 
 def central_post(path: str, authorization: str, *, body=None, headers=None) -> tuple[int, bytes]:
@@ -169,19 +288,19 @@ def wait_for_publication(deployment_id: str, deployment_name: str, commit: str,
     raise RuntimeError(f"Central deployment {deployment_id} is still pending. Check Central Portal before retrying.")
 
 
-def main() -> None:
+def main(status_only: bool = False) -> None:
+    # Keep release credentials out of subprocess environments.
+    username, password, private_key, fingerprint, passphrase = (
+        os.environ.pop(name, "") for name in RELEASE_CREDENTIALS
+    )
     commit = verify_release_ref()
-    # Keep release credentials out of Maven, test and GPG process environments.
-    username = os.environ.pop("MAVEN_CENTRAL_USERNAME", "")
-    password = os.environ.pop("MAVEN_CENTRAL_PASSWORD", "")
-    private_key = os.environ.pop("GPG_PRIVATE_KEY", "")
-    fingerprint = os.environ.pop("GPG_KEY_FINGERPRINT", "")
-    passphrase = os.environ.pop("MAVEN_GPG_PASSPHRASE", "")
     if not username or not password:
         raise ValueError("MAVEN_CENTRAL_USERNAME and MAVEN_CENTRAL_PASSWORD are required")
     authorization = "Bearer " + base64.b64encode(f"{username}:{password}".encode()).decode("ascii")
     deployment_name = f"unibpm-engine-{FORK_VERSION}-{commit}"
     resume_id = os.environ.get("MAVEN_CENTRAL_DEPLOYMENT_ID")
+    if status_only and not resume_id:
+        raise ValueError("MAVEN_CENTRAL_DEPLOYMENT_ID is required to check publication status")
     if resume_id:
         try:
             deployment_id = str(UUID(resume_id))
@@ -194,7 +313,7 @@ def main() -> None:
             raise ValueError("GPG_KEY_FINGERPRINT must be the full signing key fingerprint")
         if "\n" in passphrase or "\r" in passphrase:
             raise ValueError("MAVEN_GPG_PASSPHRASE must fit on one line")
-        bundle = build_and_sign(Path(private_key), fingerprint, passphrase)
+        bundle = sign_bundle(commit, Path(private_key), fingerprint, passphrase)
         deployment_id = upload_bundle(bundle, deployment_name, authorization)
         print(f"Maven Central deployment ID: {deployment_id}", flush=True)
         write_receipt(REPORT, deployment_id, commit, "UPLOADED")
@@ -202,7 +321,21 @@ def main() -> None:
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    operation = parser.add_mutually_exclusive_group()
+    operation.add_argument("--prepare", action="store_true")
+    operation.add_argument("--verify-consumer", action="store_true")
+    operation.add_argument("--validate-prepared", action="store_true")
+    operation.add_argument("--status-only", action="store_true")
+    arguments = parser.parse_args()
     try:
-        main()
-    except (OSError, ValueError, RuntimeError, subprocess.CalledProcessError) as error:
+        if arguments.prepare:
+            prepare_bundle()
+        elif arguments.verify_consumer:
+            verify_public_consumer()
+        elif arguments.validate_prepared:
+            validate_prepared_bundle()
+        else:
+            main(status_only=arguments.status_only)
+    except (OSError, ValueError, RuntimeError, BadZipFile, subprocess.CalledProcessError) as error:
         raise SystemExit(f"ERROR: {error}") from None

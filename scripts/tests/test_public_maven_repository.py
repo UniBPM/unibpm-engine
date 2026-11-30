@@ -2,6 +2,7 @@ from pathlib import Path
 import runpy
 import tempfile
 import unittest
+from unittest.mock import patch
 import xml.etree.ElementTree as ET
 from zipfile import ZipFile
 
@@ -11,6 +12,20 @@ tag = staging["tag"]
 
 
 class PublicMavenRepositoryTest(unittest.TestCase):
+    def test_public_names_use_the_product_prefix(self):
+        allowlist = staging["read_allowlist"]()
+        mapping = staging["read_coordinate_map"](allowlist)
+        self.assertEqual("unibpm-engine", mapping["org.camunda.bpm", "camunda-engine"]["target_artifact_id"])
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            path = root / "ci/public-maven-coordinate-map.txt"
+            path.parent.mkdir()
+            original = staging["ROOT"] / path.relative_to(root)
+            path.write_text(original.read_text().replace("|unibpm-engine-bom|", "|unibpm-bom|"))
+            with patch.dict(staging["read_coordinate_map"].__globals__, {"ROOT": root}):
+                with self.assertRaisesRegex(ValueError, "invalid public coordinate"):
+                    staging["read_coordinate_map"](allowlist)
+
     def test_classified_dependency_becomes_primary_jar(self):
         source = ET.Element(tag("dependencies"))
         dependency = ET.SubElement(source, tag("dependency"))
@@ -27,19 +42,19 @@ class PublicMavenRepositoryTest(unittest.TestCase):
             (group, artifact): {
                 "source_classifier": "classes",
                 "target_group_id": "com.unibpm.engine.webapp",
-                "target_artifact_id": "unibpm-webapp-jakarta-classes",
+                "target_artifact_id": "unibpm-engine-webapp-jakarta-classes",
             },
-            spin: {"target_group_id": "com.unibpm.engine.spin", "target_artifact_id": "unibpm-spin-core"},
+            spin: {"target_group_id": "com.unibpm.engine.spin", "target_artifact_id": "unibpm-engine-spin-core"},
         }
 
         staging["write_dependencies"](source, output, mapping, set(mapping))
 
         self.assertEqual("com.unibpm.engine.webapp", output[0].findtext(tag("groupId")))
-        self.assertEqual("unibpm-webapp-jakarta-classes", output[0].findtext(tag("artifactId")))
+        self.assertEqual("unibpm-engine-webapp-jakarta-classes", output[0].findtext(tag("artifactId")))
         self.assertIsNone(output[0].find(tag("classifier")))
         self.assertEqual("classes", source[0].findtext(tag("classifier")))
         exclusions = output[0].findall(f"{tag('exclusions')}/{tag('exclusion')}")
-        self.assertEqual([spin, ("com.unibpm.engine.spin", "unibpm-spin-core")],
+        self.assertEqual([spin, ("com.unibpm.engine.spin", "unibpm-engine-spin-core")],
                          [staging["coordinate"](entry) for entry in exclusions])
         with self.assertRaisesRegex(ValueError, "outside the public Maven artifacts"):
             staging["write_dependencies"](source, output, {}, set(mapping))
@@ -59,7 +74,7 @@ class PublicMavenRepositoryTest(unittest.TestCase):
         mapping = {engine: {
             "source_classifier": "-", "target_group_id": "com.unibpm.engine", "target_artifact_id": "unibpm-engine",
         }}
-        public_coordinate = ("com.unibpm.engine.extension", "unibpm-keycloak-spring-7")
+        public_coordinate = ("com.unibpm.engine.extension", "unibpm-engine-keycloak-spring-7")
         url = "https://scm.reunico.com/reunico/unibpm-engine"
         version = staging["FORK_VERSION"]
         data = staging["make_pom"]({"kind": "runtime", "publication_reason": "Keycloak"}, public_coordinate,
@@ -80,10 +95,10 @@ class PublicMavenRepositoryTest(unittest.TestCase):
 
     def test_staging_replaces_only_own_maven_metadata(self):
         row = {"group_id": "org.camunda.bpm.model", "artifact_id": "camunda-bpmn-model"}
-        public_coordinate = ("com.unibpm.engine.model", "unibpm-bpmn-model")
+        public_coordinate = ("com.unibpm.engine.model", "unibpm-engine-bpmn-model")
         version = staging["FORK_VERSION"]
         old = "META-INF/maven/org.camunda.bpm.model/camunda-bpmn-model/"
-        new = "META-INF/maven/com.unibpm.engine.model/unibpm-bpmn-model/"
+        new = "META-INF/maven/com.unibpm.engine.model/unibpm-engine-bpmn-model/"
         third_party = "META-INF/maven/ognl/ognl/pom.properties"
         bytecode = "org/camunda/bpm/model/bpmn/Bpmn.class"
         raw_pom = (

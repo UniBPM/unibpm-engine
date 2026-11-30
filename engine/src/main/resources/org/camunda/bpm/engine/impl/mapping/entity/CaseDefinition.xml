@@ -187,24 +187,6 @@
     ${countDistinctAfterEnd}
   </select>
 
-  <!-- mysql specific sql -->
-  <select id="selectCaseDefinitionsByQueryCriteria_mysql" parameterType="org.camunda.bpm.engine.impl.cmmn.entity.repository.CaseDefinitionQueryImpl" resultMap="caseDefinitionResultMap">
-    <include refid="org.camunda.bpm.engine.impl.persistence.entity.Commons.bindOrderBy"/>
-    ${limitBefore}
-    select ${distinct} RES.* 
-    ${limitBetween}
-    <include refid="selectCaseDefinitionsByQueryCriteriaSql"/>
-    ${orderBy}
-    ${limitAfter}
-  </select>
-
-  <!-- mysql specific sql -->
-  <select id="selectCaseDefinitionCountByQueryCriteria_mysql" parameterType="org.camunda.bpm.engine.impl.cmmn.entity.repository.CaseDefinitionQueryImpl" resultType="long">
-    ${countDistinctBeforeStart} RES.ID_ ${countDistinctBeforeEnd}
-    <include refid="selectCaseDefinitionsByQueryCriteriaSql"/>
-    ${countDistinctAfterEnd}
-  </select>
-
   <sql id="selectCaseDefinitionsByQueryCriteriaSql">
 
     from ${prefix}ACT_RE_CASE_DEF RES

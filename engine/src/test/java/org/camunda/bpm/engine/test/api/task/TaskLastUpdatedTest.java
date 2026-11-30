@@ -24,8 +24,6 @@ import org.assertj.core.api.Assertions;
 import org.camunda.bpm.engine.OptimisticLockingException;
 import org.camunda.bpm.engine.RuntimeService;
 import org.camunda.bpm.engine.TaskService;
-import org.camunda.bpm.engine.impl.db.sql.DbSqlSessionFactory;
-import org.camunda.bpm.engine.impl.test.RequiredDatabase;
 import org.camunda.bpm.engine.impl.util.ClockUtil;
 import org.camunda.bpm.engine.runtime.ProcessInstance;
 import org.camunda.bpm.engine.task.Attachment;
@@ -90,7 +88,6 @@ public class TaskLastUpdatedTest {
   }
 
   @Test
-  @RequiredDatabase(excludes = {DbSqlSessionFactory.MYSQL})
   public void shouldSetLastUpdatedToExactlyNow() {
     // given
     ProcessInstance processInstance = runtimeService.startProcessInstanceByKey("oneTaskProcess");
@@ -108,27 +105,6 @@ public class TaskLastUpdatedTest {
     Task taskResult = taskService.createTaskQuery().processInstanceId(processInstance.getId()).taskUpdatedAfter(beforeUpdate).singleResult();
     assertThat(taskResult).isNotNull();
     assertThat(taskResult.getLastUpdated()).isEqualTo(now);
-  }
-
-  @Test
-  @RequiredDatabase(includes = {DbSqlSessionFactory.MYSQL})
-  public void shouldSetLastUpdatedToExactlyNowIgnoringMillis() {
-    // given
-    ProcessInstance processInstance = runtimeService.startProcessInstanceByKey("oneTaskProcess");
-    Task task = taskService.createTaskQuery().processInstanceId(processInstance.getId()).singleResult();
-    Date beforeUpdate = getBeforeCurrentTime();
-    // fix time to one ms after
-    Date now = new Date(beforeUpdate.getTime() + 1000L);
-    ClockUtil.setCurrentTime(now);
-
-    // when
-    taskService.setAssignee(task.getId(), "myself");
-
-    // then
-    assertThat(task.getLastUpdated()).isNull();
-    Task taskResult = taskService.createTaskQuery().processInstanceId(processInstance.getId()).taskUpdatedAfter(beforeUpdate).singleResult();
-    assertThat(taskResult).isNotNull();
-    assertThat(taskResult.getLastUpdated()).isEqualToIgnoringMillis(now);
   }
 
   @Test

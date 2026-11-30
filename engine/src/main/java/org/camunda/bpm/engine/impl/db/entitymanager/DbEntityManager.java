@@ -88,7 +88,6 @@ import org.camunda.bpm.engine.repository.ResourceTypes;
 public class DbEntityManager implements Session, EntityLoadListener {
 
   protected static final EnginePersistenceLogger LOG = ProcessEngineLogger.PERSISTENCE_LOGGER;
-  protected static final String TOGGLE_FOREIGN_KEY_STMT = "toggleForeignKey";
   public static final int BATCH_SIZE = 50;
 
   protected List<OptimisticLockingListener> optimisticLockingListeners;
@@ -100,7 +99,6 @@ public class DbEntityManager implements Session, EntityLoadListener {
   protected DbOperationManager dbOperationManager;
 
   protected PersistenceSession persistenceSession;
-  protected boolean isIgnoreForeignKeysForNextFlush;
 
   public DbEntityManager(IdGenerator idGenerator, PersistenceSession persistenceSession) {
     this.idGenerator = idGenerator;
@@ -295,10 +293,6 @@ public class DbEntityManager implements Session, EntityLoadListener {
     flushDbOperationManager();
   }
 
-  public void setIgnoreForeignKeysForNextFlush(boolean ignoreForeignKeysForNextFlush) {
-    isIgnoreForeignKeysForNextFlush = ignoreForeignKeysForNextFlush;
-  }
-
   protected void flushDbOperationManager() {
 
     // obtain totally ordered operation list from operation manager
@@ -309,25 +303,9 @@ public class DbEntityManager implements Session, EntityLoadListener {
 
     LOG.databaseFlushSummary(operationsToFlush);
 
-    // If we want to delete all table data as bulk operation, on tables which have self references,
-    // We need to turn the foreign key check off on MySQL.
-    // On other databases we have to do nothing, the mapped statement will be empty.
-    if (isIgnoreForeignKeysForNextFlush) {
-      persistenceSession.executeNonEmptyUpdateStmt(TOGGLE_FOREIGN_KEY_STMT, false);
-      persistenceSession.flushOperations();
-    }
-
-    try {
-      final List<List<DbOperation>> batches = CollectionUtil.partition(operationsToFlush, BATCH_SIZE);
-      for (List<DbOperation> batch : batches) {
-        flushDbOperations(batch, operationsToFlush);
-      }
-    } finally {
-      if (isIgnoreForeignKeysForNextFlush) {
-        persistenceSession.executeNonEmptyUpdateStmt(TOGGLE_FOREIGN_KEY_STMT, true);
-        persistenceSession.flushOperations();
-        isIgnoreForeignKeysForNextFlush = false;
-      }
+    final List<List<DbOperation>> batches = CollectionUtil.partition(operationsToFlush, BATCH_SIZE);
+    for (List<DbOperation> batch : batches) {
+      flushDbOperations(batch, operationsToFlush);
     }
   }
 

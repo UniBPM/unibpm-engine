@@ -40,10 +40,4 @@
     DELETE FROM ${tableName}
   </delete>
 
-  <select id="toggleForeignKey" parameterType="boolean"/>
-
-  <select id="toggleForeignKey_mysql" parameterType="boolean">
-     SET FOREIGN_KEY_CHECKS = #{param}
-  </select>
-
 </mapper>

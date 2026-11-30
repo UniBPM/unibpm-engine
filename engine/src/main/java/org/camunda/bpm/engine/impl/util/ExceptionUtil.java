@@ -16,11 +16,7 @@
  */
 package org.camunda.bpm.engine.impl.util;
 
-import static org.camunda.bpm.engine.impl.util.ExceptionUtil.DEADLOCK_CODES.DB2;
 import static org.camunda.bpm.engine.impl.util.ExceptionUtil.DEADLOCK_CODES.H2;
-import static org.camunda.bpm.engine.impl.util.ExceptionUtil.DEADLOCK_CODES.MSSQL;
-import static org.camunda.bpm.engine.impl.util.ExceptionUtil.DEADLOCK_CODES.MYSQL;
-import static org.camunda.bpm.engine.impl.util.ExceptionUtil.DEADLOCK_CODES.ORACLE;
 import static org.camunda.bpm.engine.impl.util.ExceptionUtil.DEADLOCK_CODES.POSTGRES;
 
 import java.io.PrintWriter;
@@ -149,11 +145,7 @@ public class ExceptionUtil {
       return false;
     }
     return message.contains("too long") ||
-        message.contains("too large") ||
-        message.contains("ora-01461") ||
-        message.contains("ora-01401") ||
-        message.contains("data would be truncated") ||
-        message.contains("sqlcode=-302, sqlstate=22001");
+        message.contains("too large");
   }
 
   public static boolean checkValueTooLongException(ProcessEngineException genericPersistenceException) {
@@ -182,9 +174,7 @@ public class ExceptionUtil {
 
     return message.contains("constraint") ||
         message.contains("violat") ||
-        message.contains("duplicate") ||
-        message.contains("ora-00001") ||
-        message.contains("sqlcode=-803, sqlstate=23505");
+        message.contains("duplicate");
   }
 
   public static boolean checkForeignKeyConstraintViolation(PersistenceException persistenceException) {
@@ -208,20 +198,10 @@ public class ExceptionUtil {
     String sqlState = sqlException.getSQLState();
     int errorCode = sqlException.getErrorCode();
 
-    // SqlServer & PostgreSQL
     return message.contains("foreign key constraint") ||
-        "23000".equals(sqlState) && errorCode == 547 ||
-        // MySql & PostgreSQL
-        "23000".equals(sqlState) && errorCode == 1452 ||
-        // Oracle & H2
         message.contains("integrity constraint") ||
-        // Oracle
-        "23000".equals(sqlState) && errorCode == 2291 ||
         // H2
         "23506".equals(sqlState) && errorCode == 23506 ||
-        // DB2
-        "23503".equals(sqlState) && errorCode == -530 ||
-        "23504".equals(sqlState) && errorCode == -532 ||
         // PostgreSQL
         "23503".equals(sqlState) && errorCode == 0;
   }
@@ -243,23 +223,11 @@ public class ExceptionUtil {
     String sqlState = sqlException.getSQLState();
     int errorCode = sqlException.getErrorCode();
 
-    // MySQL
-    return (message.contains("act_uniq_variable") && "23000".equals(sqlState) && errorCode == 1062)
-        // PostgreSQL
-        || (message.contains("act_uniq_variable") && "23505".equals(sqlState) && errorCode == 0)
-        // SqlServer
-        || (message.contains("act_uniq_variable") && "23000".equals(sqlState) && errorCode == 2601)
-        // Oracle
-        || (message.contains("act_uniq_variable") && "23000".equals(sqlState) && errorCode == 1)
-        // H2
-        || (message.contains("act_uniq_variable") && "23505".equals(sqlState) && errorCode == 23505);
+    return message.contains("act_uniq_variable") && "23505".equals(sqlState)
+        && (errorCode == 0 || errorCode == 23505);
   }
 
   public enum DEADLOCK_CODES {
-    MYSQL(1213, "40001"),
-    MSSQL(1205, "40001"),
-    DB2(-911, "40001"),
-    ORACLE(60, "61000"),
     POSTGRES(0, "40P01"),
     H2(40001, "40001");
 
@@ -295,12 +263,8 @@ public class ExceptionUtil {
 
     int errorCode = sqlException.getErrorCode();
 
-    return MYSQL.equals(errorCode, sqlState) ||
-        MSSQL.equals(errorCode, sqlState) ||
-        DB2.equals(errorCode, sqlState) ||
-        ORACLE.equals(errorCode, sqlState) ||
-        POSTGRES.equals(errorCode, sqlState) ||
-        H2.equals(errorCode, sqlState);
+    return POSTGRES.equals(errorCode, sqlState)
+        || H2.equals(errorCode, sqlState);
   }
 
   public static BatchExecutorException findBatchExecutorException(PersistenceException exception) {

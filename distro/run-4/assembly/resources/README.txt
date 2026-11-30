@@ -41,7 +41,7 @@ UniBPM Engine version: ${project.version}
 
 =================
 
-Local quick start (JDK 17 or JDK 21; source builds require JDK 17):
+Local quick start (JDK 17 through 27; source builds require JDK 17):
   Linux/macOS: ./start.sh --webapps --rest
   Windows:    start.bat --webapps --rest
   Login:      demo / demo

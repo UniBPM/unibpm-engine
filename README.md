@@ -1,97 +1,32 @@
 # UniBPM Engine
 
-UniBPM Engine is an open-source workflow engine based on Camunda Platform 7 Community Edition.
+UniBPM Engine — движок автоматизации процессов с открытым исходным кодом от
+REUNICO. Он исполняет процессы BPMN и решения DMN, предоставляет Java API, REST
+API и External Task API. Движок можно встроить в Java-приложение, подключить к
+Spring Boot или запустить как отдельный сервис UniBPM Engine Run.
 
-## Локальная сборка и запуск
+## Быстрый запуск
 
-Архитектура fork, поддерживаемый состав модулей, правила публикации и
-обоснование решений описаны в [FORK.ru.md](FORK.ru.md). Перед изменением состава
-Camunda fork необходимо ознакомиться с этим документом.
+Распакуйте UniBPM Engine Run и запустите `./start.sh` на Linux/macOS или
+`start.bat` на Windows. Для сборки из клонированного репозитория используйте
+Linux, macOS или WSL. Выберите JDK 17, установите Python 3 и выполните
+`./start.sh` из корня проекта.
 
-UniBPM Engine Run с Cockpit, Tasklist и Admin — из корня
-клонированного репозитория, с выбранным через `JAVA_HOME` JDK 17 и установленным
-Python 3 (Linux/macOS/WSL):
+Откройте [локальный веб-интерфейс](http://localhost:8080/camunda/). В
+демонстрационном режиме используйте учётную запись `demo` / `demo`.
+Требования к Java, остановка сервиса и настройка PostgreSQL описаны в
+[руководстве по установке и запуску](docs/BUILDING.md).
 
-```bash
-./start.sh
-```
+## Документация
 
-Если в macOS активна другая Java: `JAVA_HOME=$(/usr/libexec/java_home -v 17) ./start.sh`.
-Сборка из исходников требует JDK 17. Готовый архив Run на Boot 3 или Boot 4
-запускается на JDK 17 или JDK 21.
+- [Встраивание в Java и интеграция со Spring Boot](docs/INTEGRATION.md).
+- [Миграция с Camunda 7](docs/MIGRATION.md).
+- [Матрица технологий и политика сопровождения](docs/SUPPORT.md).
+- [Политика версионирования](docs/VERSIONING.md) и [примечания к выпуску 7.25.2](docs/releases/7.25.2/RELEASE-NOTES.ru.md).
+- [Участие в проекте](CONTRIBUTING.md) и [сообщения об уязвимостях](SECURITY.md).
 
-Команда сама соберёт и запустит Boot 4. Если архив уже собран, он будет использован
-повторно. Откройте http://localhost:8080/camunda/ (`demo` / `demo`), остановка — Ctrl+C.
-Для Boot 3: `./start.sh --boot 3`. После изменения исходников: `./start.sh --rebuild`.
-Данные сохраняются в `.camunda-run/`. [Подробная инструкция](docs/BUILDING.md).
+## Происхождение и лицензия
 
-## Upstream Camunda Platform 7
-
-[![Maven Central](https://maven-badges.herokuapp.com/maven-central/org.camunda.bpm/camunda-parent/badge.svg)](https://maven-badges.herokuapp.com/maven-central/org.camunda.bpm/camunda-parent) [![camunda manual latest](https://img.shields.io/badge/manual-latest-brown.svg)](https://docs.camunda.org/manual/latest/) [![License](https://img.shields.io/github/license/camunda/camunda-bpm-platform?color=blue&logo=apache)](https://github.com/camunda/camunda-bpm-platform/blob/master/LICENSE) [![Forum](https://img.shields.io/badge/forum-camunda-green)](https://forum.camunda.org/)
-
-> [!Caution]  
-> Camunda 7 Community Edition will reach its **end of life by October 2025** and the Enterprise Edition will move into maintenance mode, receiving only maintenance improvements as well as bug and security fixes from that point forward. Looking ahead, [Camunda 8](https://github.com/camunda/camunda) is the successor to this project, so we strongly encourage you to explore it and contribute there instead.
-
-Camunda Platform 7 is a flexible framework for workflow and process automation. Its core is a native BPMN 2.0 process engine that runs inside the Java Virtual Machine. It can be embedded inside any Java application and any Runtime Container. It integrates with Java EE 6 and is a perfect match for the Spring Framework. On top of the process engine, you can choose from a stack of tools for human workflow management, operations and monitoring.
-
-- Web Site: https://www.camunda.org/
-- Getting Started: https://docs.camunda.org/get-started/
-- User Forum: https://forum.camunda.org/
-- Issue Tracker: https://github.com/camunda/camunda-bpm-platform/issues
-- Contribution Guidelines: https://camunda.org/contribute/
-
-## Components
-
-Camunda Platform 7 provides a rich set of components centered around the BPM lifecycle.
-
-#### Process Implementation and Execution
-
-- Camunda Engine - The core component responsible for executing BPMN 2.0 processes.
-- REST API - The REST API provides remote access to running processes.
-- Spring, CDI Integration - Programming model integration that allows developers to write Java Applications that interact with running processes.
-
-#### Process Design
-
-- Camunda Modeler - A [standalone desktop application](https://github.com/camunda/camunda-modeler) that allows business users and developers to design & configure processes.
-
-#### Process Operations
-
-- Camunda Engine - JMX and advanced Runtime Container Integration for process engine monitoring.
-- Camunda Cockpit - Web application tool for process operations.
-- Camunda Admin - Web application for managing users, groups, and their access permissions.
-
-#### Human Task Management
-
-- Camunda Tasklist - Web application for managing and completing user tasks in the context of processes.
-
-#### And there's more...
-
-- [bpmn.io](https://bpmn.io/) - Toolkits for BPMN, CMMN, and DMN in JavaScript (rendering, modeling)
-- [Community Extensions](https://docs.camunda.org/manual/7.5/introduction/extensions/) - Extensions on top of Camunda Platform 7 provided and maintained by our great open source community
-
-## A Framework
-
-In contrast to other vendor BPM platforms, Camunda Platform 7 strives to be highly integrable and embeddable. We seek to deliver a great experience to developers that want to use BPM technology in their projects.
-
-### Highly Integrable
-
-Out of the box, Camunda Platform 7 provides infrastructure-level integration with Java EE Application Servers and Servlet Containers.
-
-### Embeddable
-
-Most of the components that make up the platform can even be completely embedded inside an application. For instance, you can add the process engine and the REST API as a library to your application and assemble your custom BPM platform configuration.
-
-## Contributing
-
-Please see our [contribution guidelines](CONTRIBUTING.md) for how to raise issues and how to contribute code to our project.
-
-## Tests
-
-To run the tests in this repository, please see our [testing tips and tricks](TESTING.md).
-
-
-## License
-
-The source files in this repository are made available under the [Apache License Version 2.0](./LICENSE).
-
-Camunda Platform 7 uses and includes third-party dependencies published under various licenses. By downloading and using Camunda Platform 7 artifacts, you agree to their terms and conditions. Refer to https://docs.camunda.org/manual/latest/introduction/third-party-libraries/ for an overview of third-party libraries and particularly important third-party licenses we want to make you aware of.
+UniBPM Engine основан на [Camunda Platform 7.24.0 Community Edition](https://github.com/camunda/camunda-bpm-platform/tree/7.24.0).
+Исходный код распространяется по [Apache License 2.0](LICENSE). Сведения об
+авторах и сторонних компонентах приведены в [NOTICE](NOTICE).

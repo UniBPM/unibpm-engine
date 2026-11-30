@@ -144,24 +144,6 @@
     select * from ${prefix}ACT_RE_DEPLOYMENT D where NAME_=#{parameter, jdbcType=VARCHAR} order by D.DEPLOY_TIME_ desc
   </select>
 
-  <!-- mysql specific -->
-  <select id="selectDeploymentsByQueryCriteria_mysql" parameterType="org.camunda.bpm.engine.impl.DeploymentQueryImpl" resultMap="deploymentResultMap">
-    <include refid="org.camunda.bpm.engine.impl.persistence.entity.Commons.bindOrderBy"/>
-    ${limitBefore}
-    select ${distinct} RES.*
-    ${limitBetween}
-    <include refid="selectDeploymentsByQueryCriteriaSql"/>
-   	${orderBy}
-    ${limitAfter}
-  </select>
-
-  <!-- mysql specific -->
-  <select id="selectDeploymentCountByQueryCriteria_mysql" parameterType="org.camunda.bpm.engine.impl.DeploymentQueryImpl" resultType="long">
-    ${countDistinctBeforeStart} RES.ID_ ${countDistinctBeforeEnd}
-    <include refid="selectDeploymentsByQueryCriteriaSql"/>
-    ${countDistinctAfterEnd}
-  </select>
-
   <select id="selectDeploymentIdsByProcessInstances" parameterType="org.camunda.bpm.engine.impl.db.ListQueryParameterObject" resultType="string">
     select distinct P.DEPLOYMENT_ID_
     from ${prefix}ACT_RU_EXECUTION RES

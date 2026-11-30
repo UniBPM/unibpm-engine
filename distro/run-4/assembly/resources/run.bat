@@ -55,11 +55,11 @@ FOR /f "delims=. tokens=1" %%v in ("%JAVA_VERSION%") do (
 )
 REM revert PATH variable to its initial value
 SET "PATH=%RESTORE_PATH%"
-IF NOT "%JAVA_MAJOR%" == "17" IF NOT "%JAVA_MAJOR%" == "21" (
-  ECHO ERROR: This Camunda Run distribution requires JDK 17 or JDK 21; selected Java %JAVA_VERSION%. Set JAVA_HOME to a supported JDK. Bundled GraalJS/Truffle is incompatible with JDK 22 and later. 1>&2
-  EXIT /b 1
-)
+FOR %%v IN (17 18 19 20 21 22 23 24 25 26 27) DO IF "%JAVA_MAJOR%" == "%%v" GOTO JavaSupported
+ECHO ERROR: UniBPM Engine Run requires JDK 17 through 27; selected Java %JAVA_VERSION%. Set JAVA_HOME to a supported JDK. 1>&2
+EXIT /b 1
 
+:JavaSupported
 IF NOT "x%JAVA_OPTS%" == "x" (
   ECHO JAVA_OPTS: %JAVA_OPTS%
 )

@@ -141,12 +141,12 @@ exit "$RUN_EXIT"
         self.assertFalse((self.root / "build-calls").exists())
 
     def test_unsupported_java_fails_before_build_or_runtime_preparation(self):
-        for version in ("11", "18", "19", "20", "22", "23", "25", "unknown"):
+        for version in ("11", "16", "28", "unknown"):
             with self.subTest(java=version):
                 self.env["FAKE_JAVA_VERSION"] = version
                 result = self.launch()
                 self.assertEqual(1, result.returncode)
-                self.assertIn("requires JDK 17 or JDK 21", result.stderr)
+                self.assertIn("requires JDK 17 through 27", result.stderr)
                 self.assertIn(f"selected Java {version}", result.stderr)
                 self.assertFalse((self.root / "build-calls").exists())
                 self.assertFalse(self.home().exists())
@@ -157,11 +157,17 @@ exit "$RUN_EXIT"
                 self.env["FAKE_JAVA_VERSION"] = "17"
                 self.assert_success("--boot", boot)
                 (self.home(boot) / "started.json").unlink()
-                self.env["FAKE_JAVA_VERSION"] = "23"
+                rejected = "23" if boot == "3" else "28"
+                self.env["FAKE_JAVA_VERSION"] = rejected
                 result = self.launch("--boot", boot)
                 self.assertEqual(1, result.returncode)
-                self.assertIn("selected Java 23", result.stderr)
+                self.assertIn(f"selected Java {rejected}", result.stderr)
                 self.assertFalse((self.home(boot) / "started.json").exists())
+
+    def test_boot4_can_launch_a_cached_distribution_on_java_27(self):
+        self.assert_success("--boot", "4")
+        self.env["FAKE_JAVA_VERSION"] = "27"
+        self.assert_success("--boot", "4")
 
     def test_java21_starts_prebuilt_distributions_without_rebuilding(self):
         for boot in ("3", "4"):
@@ -178,12 +184,12 @@ exit "$RUN_EXIT"
 
     def test_explicit_java_override_is_checked_instead_of_java_home(self):
         override = self.root / "java override"
-        override.write_text('#!/bin/bash\necho "    java.specification.version = 23" >&2\n')
+        override.write_text('#!/bin/bash\necho "    java.specification.version = 28" >&2\n')
         override.chmod(0o755)
         self.env["JAVA"] = str(override)
         result = self.launch()
         self.assertEqual(1, result.returncode)
-        self.assertIn("selected Java 23", result.stderr)
+        self.assertIn("selected Java 28", result.stderr)
         self.assertFalse((self.root / "build-calls").exists())
 
     def test_exit_status_is_preserved(self):

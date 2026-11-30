@@ -1,6 +1,6 @@
-# Maven publication scope
+# GitLab Maven Registry publication scope
 
-The publication boundary is deny-by-default. `ci/maven-publication-allowlist.txt` is the authoritative, machine-verified list and contains exactly 47 entries: 31 runtime artifacts and 16 supporting POM artifacts.
+The internal GitLab Maven Registry uses the validated allowlist in `ci/maven-publication-allowlist.txt`. It defines 47 entries, including 31 runtime artifacts and 16 supporting POM artifacts. Public Maven Central coordinates are documented separately. [Public Maven integration](INTEGRATION.md).
 
 Each entry records its module path, Maven coordinate, version, packaging, classifier, expected local output, publication reason, and consumer dependency path. `build/reports/publication-manifest.txt` and `.json` are generated from this file and must be current before any future release job can start.
 
@@ -24,7 +24,7 @@ Building an artifact, installing it into a local Maven repository, or seeing it 
 
 ## Standalone Run distribution
 
-Camunda BPM Run for Boot 3 and Boot 4 is built separately as ZIP/TAR.GZ. The
+UniBPM Engine Run for Boot 3 and Boot 4 is built separately as ZIP/TAR.GZ. The
 verification roots `:camunda-bpm-run` and `:camunda-bpm-run-4` do not add Maven
 publication coordinates or BOM entries. Its core, security and optional module artifacts are internal
 assembly inputs. See [BUILDING.md](BUILDING.md).

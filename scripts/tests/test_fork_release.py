@@ -31,6 +31,14 @@ def ci_job(pipeline: str, name: str) -> str:
 
 class ForkReleaseValidationTest(unittest.TestCase):
 
+    def test_database_mapper_requires_its_original_doctype(self) -> None:
+        path = FORK_RELEASE.ENGINE_RESOURCES + "impl/mapping/entity/Attachment.xml"
+        baseline = '<!DOCTYPE mapper SYSTEM "mybatis-3-mapper.dtd">\n<mapper namespace="Attachment"/>\n'
+        without_doctype = re.sub(r"(?m)^<!DOCTYPE\s[^>]+>\n", "", baseline)
+        self.assertNotEqual(baseline, without_doctype)
+        with mock.patch.object(FORK_RELEASE, "read_at", side_effect=[baseline, without_doctype]):
+            self.assertFalse(FORK_RELEASE.retained_database_mapping_matches(path))
+
     def test_keycloak_import_preserves_upstream_package(self) -> None:
         path = ("extensions/keycloak-spring-7/src/main/java/"
                 "org/camunda/bpm/extension/keycloak/KeycloakContext.java")
@@ -113,16 +121,61 @@ class ForkReleaseValidationTest(unittest.TestCase):
         self.assertNotIn("CI_COMMIT_TAG =~", policy_job)
         self.assertNotIn("CI_COMMIT_TAG =~", publish_job)
 
+    def test_maven_publication_reuses_the_consumer_verified_build(self) -> None:
+        pipeline = (ROOT / ".gitlab/ci/fork-release.yml").read_text(encoding="utf-8")
+        consumer_job = ci_job(pipeline, "fork:fresh-consumer")
+        publish_job = ci_job(pipeline, "release:maven-publish")
+        self.assertIn("job: fork:maven-verify\n      artifacts: true", consumer_job)
+        self.assertIn("./scripts/test-publication-consumer.sh\n    - python3 scripts/ci/"
+                      "publication_input_bundle.py record-consumer", consumer_job)
+        self.assertIn("- build/reports/publication-inputs.tar.gz", consumer_job)
+        self.assertIn("- build/reports/publication-inputs.json", consumer_job)
+        self.assertIn("- build/reports/verification-reactor.txt", consumer_job)
+        self.assertIn("- build/reports/publication-consumer-smoke.txt", consumer_job)
+        self.assertIn("job: fork:fresh-consumer\n      artifacts: true", publish_job)
+        self.assertIn("job: fork:maven-verify\n      artifacts: false", publish_job)
+
+        publisher = (ROOT / "scripts/publish-allowlisted-artifacts.sh").read_text(encoding="utf-8")
+        self.assertIn("publication_input_bundle.py restore-for-publication", publisher)
+        self.assertNotIn("./scripts/verify-supported-scope.sh", publisher)
+        self.assertNotIn("./scripts/test-publication-consumer.sh", publisher)
+
     def test_central_publication_is_manual_after_protected_tag_checks(self) -> None:
         pipeline = (ROOT / ".gitlab/ci/fork-release.yml").read_text(encoding="utf-8")
+        prepare_job = ci_job(pipeline, "release:central-prepare")
         publish_job = ci_job(pipeline, "release:central-publish")
-        self.assertIn(r'CI_COMMIT_TAG =~ /^7\.25\.[0-9]+$/ && $CI_COMMIT_REF_PROTECTED == "true"', publish_job)
+        status_job = ci_job(pipeline, "release:central-status")
+        for job in (prepare_job, publish_job, status_job):
+            self.assertIn(r'CI_COMMIT_TAG =~ /^7\.25\.[0-9]+$/ && $CI_COMMIT_REF_PROTECTED == "true"', job)
+        self.assertIn("  stage: release-check", prepare_job)
+        self.assertNotIn("  needs:", prepare_job)
+        self.assertIn("  dependencies:\n    - fork:fresh-consumer", prepare_job)
+        self.assertIn("publish_maven_central.py --validate-prepared", prepare_job)
+        self.assertNotIn("  environment:", prepare_job)
+        build_job = ci_job(pipeline, "fork:maven-verify")
+        public_rules = ci_job(pipeline, ".public-maven-verification")
+        self.assertIn("PREPARE_PUBLIC_MAVEN: \"true\"", public_rules)
+        self.assertIn("./scripts/verify-supported-scope.sh --public-release", build_job)
+        self.assertIn("publish_maven_central.py --prepare", build_job)
+        consumer_job = ci_job(pipeline, "fork:fresh-consumer")
+        for job in (build_job, consumer_job):
+            self.assertIn("extends: .public-maven-verification", job)
+        self.assertIn("publish_maven_central.py --verify-consumer", consumer_job)
+        for job in (build_job, consumer_job, prepare_job):
+            self.assertIn("target/public-maven/unibpm-engine-public.zip", job)
+            self.assertIn("target/public-maven/unibpm-engine-public.json", job)
         self.assertIn("      when: manual", publish_job)
         self.assertIn("      allow_failure: false", publish_job)
         self.assertIn("    - when: never", publish_job)
         self.assertIn("  stage: publish", publish_job)
         self.assertNotIn("  needs:", publish_job)
+        self.assertIn("  dependencies:\n    - release:central-prepare", publish_job)
         self.assertIn("    name: maven-central", publish_job)
+        self.assertIn("      when: manual", status_job)
+        self.assertIn("      allow_failure: true", status_job)
+        self.assertIn("  dependencies: []", status_job)
+        self.assertIn("    action: verify", status_job)
+        self.assertIn("publish_maven_central.py --status-only", status_job)
 
     def test_connect_wiremock_tests_use_dynamic_ports(self) -> None:
         test_sources = (

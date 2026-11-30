@@ -22,9 +22,7 @@ import java.util.List;
 
 import org.camunda.bpm.engine.OptimisticLockingException;
 import org.camunda.bpm.engine.impl.cmd.CompleteTaskCmd;
-import org.camunda.bpm.engine.impl.db.sql.DbSqlSessionFactory;
 import org.camunda.bpm.engine.impl.interceptor.CommandContext;
-import org.camunda.bpm.engine.impl.test.RequiredDatabase;
 import org.camunda.bpm.engine.task.Task;
 import org.camunda.bpm.engine.test.concurrency.ConcurrencyTestCase;
 import org.camunda.bpm.engine.variable.VariableMap;
@@ -61,12 +59,11 @@ public class DatabaseFlushTest extends ConcurrencyTestCase {
    * incomplete runtime flush and the database got into an inconsistent
    * state.
    */
-  @RequiredDatabase(excludes = DbSqlSessionFactory.DB2)
   @Test
   public void testNoIncompleteFlushOnConstraintViolation()
   {
     // given
-   testRule.deploy(GW_PROCESS);
+    testRule.deploy(GW_PROCESS);
 
     runtimeService.startProcessInstanceByKey("process");
 

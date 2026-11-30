@@ -530,42 +530,6 @@
       </if>
   </update>
 
-  <update id="updateByteArraysByRootProcessInstanceId_mysql"
-          parameterType="java.util.Map">
-      update ${prefix}ACT_GE_BYTEARRAY 
-      <choose>
-        <when test="maxResults != null">
-          ${limitBeforeInUpdate} ${prefix}ACT_GE_BYTEARRAY
-        </when>
-        <otherwise>
-          set REMOVAL_TIME_ = #{removalTime, jdbcType=TIMESTAMP}
-        </otherwise>
-      </choose>
-
-      where ROOT_PROC_INST_ID_ = #{rootProcessInstanceId, jdbcType=VARCHAR}
-      <if test="maxResults != null">
-        and (REMOVAL_TIME_ is null or REMOVAL_TIME_ != #{removalTime, jdbcType=TIMESTAMP})
-        ${limitAfterInUpdate}
-        set REMOVAL_TIME_ = #{removalTime, jdbcType=TIMESTAMP}
-      </if>
-  </update>
-
-  <update id="updateByteArraysByRootProcessInstanceId_mssql"
-          parameterType="java.util.Map">
-    update
-    <if test="maxResults != null">
-      ${limitBeforeWithoutOffset}
-    </if>
-    RES set
-    RES.REMOVAL_TIME_ = #{removalTime, jdbcType=TIMESTAMP}
-    FROM ${prefix}ACT_GE_BYTEARRAY RES WITH (FORCESEEK)
-      where RES.ROOT_PROC_INST_ID_ = #{rootProcessInstanceId, jdbcType=VARCHAR}
-      <if test="maxResults != null">
-        and (REMOVAL_TIME_ is null or REMOVAL_TIME_ != #{removalTime, jdbcType=TIMESTAMP})
-        ${limitAfterWithoutOffset}
-      </if>
-  </update>
-
   <update id="updateVariableByteArraysByProcessInstanceId"
           parameterType="java.util.Map">
     update
@@ -602,51 +566,6 @@
       <if test="maxResults != null">
         and (REMOVAL_TIME_ is null or REMOVAL_TIME_ != #{removalTime, jdbcType=TIMESTAMP})
         ${limitAfterInUpdate}
-      </if>
-  </update>
-
-  <update id="updateVariableByteArraysByProcessInstanceId_mysql"
-          parameterType="java.util.Map">
-    update ${prefix}ACT_GE_BYTEARRAY
-      <choose>
-        <when test="maxResults != null">
-          ${limitBeforeInUpdate} ${prefix}ACT_GE_BYTEARRAY
-        </when>
-        <otherwise>
-          set REMOVAL_TIME_ = #{removalTime, jdbcType=TIMESTAMP}
-        </otherwise>
-      </choose>
-      where ID_ IN (
-        <!-- variables -->
-        SELECT BYTEARRAY_ID_
-        FROM ${prefix}ACT_HI_VARINST
-        WHERE PROC_INST_ID_ = #{processInstanceId, jdbcType=VARCHAR}
-      )
-      <if test="maxResults != null">
-        and (REMOVAL_TIME_ is null or REMOVAL_TIME_ != #{removalTime, jdbcType=TIMESTAMP})
-        ${limitAfterInUpdate}
-        set REMOVAL_TIME_ = #{removalTime, jdbcType=TIMESTAMP}
-      </if>
-  </update>
-
-  <update id="updateVariableByteArraysByProcessInstanceId_mssql"
-          parameterType="java.util.Map">
-    update
-    <if test="maxResults != null">
-      ${limitBeforeWithoutOffset}
-    </if>
-    RES set
-    RES.REMOVAL_TIME_ = #{removalTime, jdbcType=TIMESTAMP}
-    FROM ${prefix}ACT_GE_BYTEARRAY RES WITH (FORCESEEK)
-      where RES.ID_ IN (
-        <!-- variables -->
-        SELECT BYTEARRAY_ID_
-        FROM ${prefix}ACT_HI_VARINST
-        WHERE PROC_INST_ID_ = #{processInstanceId, jdbcType=VARCHAR}
-      )
-      <if test="maxResults != null">
-        and (REMOVAL_TIME_ is null or REMOVAL_TIME_ != #{removalTime, jdbcType=TIMESTAMP})
-        ${limitAfterWithoutOffset}
       </if>
   </update>
 
@@ -693,55 +612,6 @@
       </if>
   </update>
 
-  <update id="updateDecisionInputsByteArraysByProcessInstanceId_mysql"
-          parameterType="java.util.Map">
-    update ${prefix}ACT_GE_BYTEARRAY
-      <choose>
-        <when test="maxResults != null">
-          ${limitBeforeInUpdate} ${prefix}ACT_GE_BYTEARRAY
-        </when>
-        <otherwise>
-          set REMOVAL_TIME_ = #{removalTime, jdbcType=TIMESTAMP}
-        </otherwise>
-      </choose>
-      where ID_ IN (
-        <!-- decision inputs -->
-        SELECT BYTEARRAY_ID_
-        FROM ${prefix}ACT_HI_DEC_IN I
-        INNER JOIN ${prefix}ACT_HI_DECINST D
-        ON I.DEC_INST_ID_ = D.ID_
-        WHERE D.PROC_INST_ID_ = #{processInstanceId, jdbcType=VARCHAR}
-      )
-      <if test="maxResults != null">
-        and (REMOVAL_TIME_ is null or REMOVAL_TIME_ != #{removalTime, jdbcType=TIMESTAMP})
-        ${limitAfterInUpdate}
-        set REMOVAL_TIME_ = #{removalTime, jdbcType=TIMESTAMP}
-      </if>
-  </update>
-
-  <update id="updateDecisionInputsByteArraysByProcessInstanceId_mssql"
-          parameterType="java.util.Map">
-    update
-    <if test="maxResults != null">
-      ${limitBeforeWithoutOffset}
-    </if>
-    RES set
-    RES.REMOVAL_TIME_ = #{removalTime, jdbcType=TIMESTAMP}
-    FROM ${prefix}ACT_GE_BYTEARRAY RES WITH (FORCESEEK)
-      where RES.ID_ IN (
-        <!-- decision inputs -->
-        SELECT BYTEARRAY_ID_
-        FROM ${prefix}ACT_HI_DEC_IN I
-        INNER JOIN ${prefix}ACT_HI_DECINST D
-        ON I.DEC_INST_ID_ = D.ID_
-        WHERE D.PROC_INST_ID_ = #{processInstanceId, jdbcType=VARCHAR}
-      )
-      <if test="maxResults != null">
-        and (REMOVAL_TIME_ is null or REMOVAL_TIME_ != #{removalTime, jdbcType=TIMESTAMP})
-        ${limitAfterWithoutOffset}
-      </if>
-  </update>
-
   <update id="updateDecisionOutputsByteArraysByProcessInstanceId"
           parameterType="java.util.Map">
     update
@@ -785,55 +655,6 @@
       </if>
   </update>
 
-  <update id="updateDecisionOutputsByteArraysByProcessInstanceId_mysql"
-          parameterType="java.util.Map">
-    update ${prefix}ACT_GE_BYTEARRAY
-      <choose>
-        <when test="maxResults != null">
-          ${limitBeforeInUpdate} ${prefix}ACT_GE_BYTEARRAY
-        </when>
-        <otherwise>
-          set REMOVAL_TIME_ = #{removalTime, jdbcType=TIMESTAMP}
-        </otherwise>
-      </choose>
-      where ID_ IN (
-        <!-- decision outputs -->
-        SELECT BYTEARRAY_ID_
-        FROM ${prefix}ACT_HI_DEC_OUT O
-        INNER JOIN ${prefix}ACT_HI_DECINST D
-        ON O.DEC_INST_ID_ = D.ID_
-        WHERE D.PROC_INST_ID_ = #{processInstanceId, jdbcType=VARCHAR}
-      )
-      <if test="maxResults != null">
-        and (REMOVAL_TIME_ is null or REMOVAL_TIME_ != #{removalTime, jdbcType=TIMESTAMP})
-        ${limitAfterInUpdate}
-        set REMOVAL_TIME_ = #{removalTime, jdbcType=TIMESTAMP}
-      </if>
-  </update>
-
-  <update id="updateDecisionOutputsByteArraysByProcessInstanceId_mssql"
-          parameterType="java.util.Map">
-    update
-    <if test="maxResults != null">
-      ${limitBeforeWithoutOffset}
-    </if>
-    RES set
-    RES.REMOVAL_TIME_ = #{removalTime, jdbcType=TIMESTAMP}
-    FROM ${prefix}ACT_GE_BYTEARRAY RES WITH (FORCESEEK)
-      where RES.ID_ IN (
-        <!-- decision outputs -->
-        SELECT BYTEARRAY_ID_
-        FROM ${prefix}ACT_HI_DEC_OUT O
-        INNER JOIN ${prefix}ACT_HI_DECINST D
-        ON O.DEC_INST_ID_ = D.ID_
-        WHERE D.PROC_INST_ID_ = #{processInstanceId, jdbcType=VARCHAR}
-      )
-      <if test="maxResults != null">
-        and (REMOVAL_TIME_ is null or REMOVAL_TIME_ != #{removalTime, jdbcType=TIMESTAMP})
-        ${limitAfterWithoutOffset}
-      </if>
-  </update>
-
   <update id="updateJobLogByteArraysByProcessInstanceId"
           parameterType="java.util.Map">
     update
@@ -873,51 +694,6 @@
       </if>
   </update>
 
-  <update id="updateJobLogByteArraysByProcessInstanceId_mysql"
-          parameterType="java.util.Map">
-    update ${prefix}ACT_GE_BYTEARRAY
-      <choose>
-        <when test="maxResults != null">
-          ${limitBeforeInUpdate} ${prefix}ACT_GE_BYTEARRAY
-        </when>
-        <otherwise>
-          set REMOVAL_TIME_ = #{removalTime, jdbcType=TIMESTAMP}
-        </otherwise>
-      </choose>
-      where ID_ IN (
-        <!-- job log -->
-        SELECT JOB_EXCEPTION_STACK_ID_
-        FROM ${prefix}ACT_HI_JOB_LOG
-        WHERE PROCESS_INSTANCE_ID_ = #{processInstanceId, jdbcType=VARCHAR}
-      )
-      <if test="maxResults != null">
-        and (REMOVAL_TIME_ is null or REMOVAL_TIME_ != #{removalTime, jdbcType=TIMESTAMP})
-        ${limitAfterInUpdate}
-        set REMOVAL_TIME_ = #{removalTime, jdbcType=TIMESTAMP}
-      </if>
-  </update>
-
-  <update id="updateJobLogByteArraysByProcessInstanceId_mssql"
-          parameterType="java.util.Map">
-    update
-    <if test="maxResults != null">
-      ${limitBeforeWithoutOffset}
-    </if>
-    RES set
-    RES.REMOVAL_TIME_ = #{removalTime, jdbcType=TIMESTAMP}
-    FROM ${prefix}ACT_GE_BYTEARRAY RES WITH (FORCESEEK)
-      where RES.ID_ IN (
-        <!-- job log -->
-        SELECT JOB_EXCEPTION_STACK_ID_
-        FROM ${prefix}ACT_HI_JOB_LOG
-        WHERE PROCESS_INSTANCE_ID_ = #{processInstanceId, jdbcType=VARCHAR}
-      )
-      <if test="maxResults != null">
-        and (REMOVAL_TIME_ is null or REMOVAL_TIME_ != #{removalTime, jdbcType=TIMESTAMP})
-        ${limitAfterWithoutOffset}
-      </if>
-  </update>
-
   <update id="updateExternalTaskLogByteArraysByProcessInstanceId"
           parameterType="java.util.Map">
     update
@@ -954,51 +730,6 @@
       <if test="maxResults != null">
         and (REMOVAL_TIME_ is null or REMOVAL_TIME_ != #{removalTime, jdbcType=TIMESTAMP})
         ${limitAfterInUpdate}
-      </if>
-  </update>
-
-  <update id="updateExternalTaskLogByteArraysByProcessInstanceId_mysql"
-          parameterType="java.util.Map">
-    update ${prefix}ACT_GE_BYTEARRAY
-      <choose>
-        <when test="maxResults != null">
-          ${limitBeforeInUpdate} ${prefix}ACT_GE_BYTEARRAY
-        </when>
-        <otherwise>
-          set REMOVAL_TIME_ = #{removalTime, jdbcType=TIMESTAMP}
-        </otherwise>
-      </choose>
-      where ID_ IN (
-        <!-- external task log -->
-        SELECT ERROR_DETAILS_ID_
-        FROM ${prefix}ACT_HI_EXT_TASK_LOG
-        WHERE PROC_INST_ID_ = #{processInstanceId, jdbcType=VARCHAR}
-      )
-      <if test="maxResults != null">
-        and (REMOVAL_TIME_ is null or REMOVAL_TIME_ != #{removalTime, jdbcType=TIMESTAMP})
-        ${limitAfterInUpdate}
-        set REMOVAL_TIME_ = #{removalTime, jdbcType=TIMESTAMP}
-      </if>
-  </update>
-
-  <update id="updateExternalTaskLogByteArraysByProcessInstanceId_mssql"
-          parameterType="java.util.Map">
-    update
-    <if test="maxResults != null">
-      ${limitBeforeWithoutOffset}
-    </if>
-    RES set
-    RES.REMOVAL_TIME_ = #{removalTime, jdbcType=TIMESTAMP}
-    FROM ${prefix}ACT_GE_BYTEARRAY RES WITH (FORCESEEK)
-      where RES.ID_ IN (
-        <!-- external task log -->
-        SELECT ERROR_DETAILS_ID_
-        FROM ${prefix}ACT_HI_EXT_TASK_LOG
-        WHERE PROC_INST_ID_ = #{processInstanceId, jdbcType=VARCHAR}
-      )
-      <if test="maxResults != null">
-        and (REMOVAL_TIME_ is null or REMOVAL_TIME_ != #{removalTime, jdbcType=TIMESTAMP})
-        ${limitAfterWithoutOffset}
       </if>
   </update>
 
@@ -1045,77 +776,12 @@
       </if>
   </update>
 
-  <update id="updateAttachmentByteArraysByProcessInstanceId_mysql"
-          parameterType="java.util.Map">
-    update ${prefix}ACT_GE_BYTEARRAY
-      <choose>
-        <when test="maxResults != null">
-          ${limitBeforeInUpdate} ${prefix}ACT_GE_BYTEARRAY
-        </when>
-        <otherwise>
-          set REMOVAL_TIME_ = #{removalTime, jdbcType=TIMESTAMP}
-        </otherwise>
-      </choose>
-      where ID_ IN (
-        <!-- attachment -->
-        SELECT CONTENT_ID_
-        FROM ${prefix}ACT_HI_ATTACHMENT A
-        LEFT JOIN ${prefix}ACT_HI_TASKINST T ON A.TASK_ID_ = T.ID_
-        WHERE A.PROC_INST_ID_ = #{processInstanceId, jdbcType=VARCHAR}
-          OR T.PROC_INST_ID_ = #{processInstanceId, jdbcType=VARCHAR}
-      )
-      <if test="maxResults != null">
-        and (REMOVAL_TIME_ is null or REMOVAL_TIME_ != #{removalTime, jdbcType=TIMESTAMP})
-        ${limitAfterInUpdate}
-        set REMOVAL_TIME_ = #{removalTime, jdbcType=TIMESTAMP}
-      </if>
-  </update>
-
-  <update id="updateAttachmentByteArraysByProcessInstanceId_mssql"
-          parameterType="java.util.Map">
-    update
-    <if test="maxResults != null">
-      ${limitBeforeWithoutOffset}
-    </if>
-    RES set
-    RES.REMOVAL_TIME_ = #{removalTime, jdbcType=TIMESTAMP}
-    FROM ${prefix}ACT_GE_BYTEARRAY RES WITH (FORCESEEK)
-      where RES.ID_ IN (
-        <!-- attachment -->
-        SELECT CONTENT_ID_
-        FROM ${prefix}ACT_HI_ATTACHMENT A
-        LEFT JOIN ${prefix}ACT_HI_TASKINST T ON A.TASK_ID_ = T.ID_
-        WHERE A.PROC_INST_ID_ = #{processInstanceId, jdbcType=VARCHAR}
-          OR T.PROC_INST_ID_ = #{processInstanceId, jdbcType=VARCHAR}
-      )
-      <if test="maxResults != null">
-        and (REMOVAL_TIME_ is null or REMOVAL_TIME_ != #{removalTime, jdbcType=TIMESTAMP})
-        ${limitAfterWithoutOffset}
-      </if>
-  </update>
-
   <update id="updateDecisionInputByteArraysByRootDecisionInstanceId"
           parameterType="java.util.Map">
     update
     ${prefix}ACT_GE_BYTEARRAY
       set REMOVAL_TIME_ = #{removalTime, jdbcType=TIMESTAMP}
       where ID_ IN (
-        <!-- decision inputs -->
-        SELECT BYTEARRAY_ID_
-        FROM ${prefix}ACT_HI_DEC_IN I
-        INNER JOIN ${prefix}ACT_HI_DECINST D
-        ON I.DEC_INST_ID_ = D.ID_
-        WHERE D.ROOT_DEC_INST_ID_ = #{rootDecisionInstanceId, jdbcType=VARCHAR} <!-- null for root dec instances -->
-           OR D.ID_ = #{rootDecisionInstanceId, jdbcType=VARCHAR}
-      )
-  </update>
-
-  <update id="updateDecisionInputByteArraysByRootDecisionInstanceId_mssql"
-          parameterType="java.util.Map">
-    update RES set
-    RES.REMOVAL_TIME_ = #{removalTime, jdbcType=TIMESTAMP}
-    FROM ${prefix}ACT_GE_BYTEARRAY RES WITH (FORCESEEK)
-      where RES.ID_ IN (
         <!-- decision inputs -->
         SELECT BYTEARRAY_ID_
         FROM ${prefix}ACT_HI_DEC_IN I
@@ -1141,42 +807,11 @@
       )
   </update>
 
-  <update id="updateDecisionOutputByteArraysByRootDecisionInstanceId_mssql"
-          parameterType="java.util.Map">
-    update RES set
-    RES.REMOVAL_TIME_ = #{removalTime, jdbcType=TIMESTAMP}
-    FROM ${prefix}ACT_GE_BYTEARRAY RES WITH (FORCESEEK)
-      where RES.ID_ IN (
-        <!-- decision outputs -->
-        SELECT BYTEARRAY_ID_
-        FROM ${prefix}ACT_HI_DEC_OUT O
-        INNER JOIN ${prefix}ACT_HI_DECINST D
-        ON O.DEC_INST_ID_ = D.ID_
-        WHERE D.ROOT_DEC_INST_ID_ = #{rootDecisionInstanceId, jdbcType=VARCHAR} <!-- null for root dec instances -->
-           OR D.ID_ = #{rootDecisionInstanceId, jdbcType=VARCHAR}
-      )
-  </update>
-
   <update id="updateDecisionInputByteArraysByDecisionInstanceId"
           parameterType="java.util.Map">
     update ${prefix}ACT_GE_BYTEARRAY
       set REMOVAL_TIME_ = #{removalTime, jdbcType=TIMESTAMP}
       where ID_ IN (
-        <!-- decision inputs -->
-        SELECT BYTEARRAY_ID_
-        FROM ${prefix}ACT_HI_DEC_IN I
-        INNER JOIN ${prefix}ACT_HI_DECINST D
-        ON I.DEC_INST_ID_ = D.ID_
-        WHERE D.ID_ = #{decisionInstanceId, jdbcType=VARCHAR}
-      )
-  </update>
-
-  <update id="updateDecisionInputByteArraysByDecisionInstanceId_mssql"
-          parameterType="java.util.Map">
-    update RES set
-    RES.REMOVAL_TIME_ = #{removalTime, jdbcType=TIMESTAMP}
-    FROM ${prefix}ACT_GE_BYTEARRAY RES WITH (FORCESEEK)
-      where RES.ID_ IN (
         <!-- decision inputs -->
         SELECT BYTEARRAY_ID_
         FROM ${prefix}ACT_HI_DEC_IN I
@@ -1200,49 +835,11 @@
       )
   </update>
 
-  <update id="updateDecisionOutputByteArraysByDecisionInstanceId_mssql"
-          parameterType="java.util.Map">
-    update RES set
-    RES.REMOVAL_TIME_ = #{removalTime, jdbcType=TIMESTAMP}
-    FROM ${prefix}ACT_GE_BYTEARRAY RES WITH (FORCESEEK)
-      where RES.ID_ IN (
-        <!-- decision outputs -->
-        SELECT BYTEARRAY_ID_
-        FROM ${prefix}ACT_HI_DEC_OUT O
-        INNER JOIN ${prefix}ACT_HI_DECINST D
-        ON O.DEC_INST_ID_ = D.ID_
-        WHERE D.ID_ = #{decisionInstanceId, jdbcType=VARCHAR}
-      )
-  </update>
-
   <update id="updateByteArraysByBatchId"
           parameterType="java.util.Map">
     update ${prefix}ACT_GE_BYTEARRAY
       set REMOVAL_TIME_ = #{removalTime, jdbcType=TIMESTAMP}
       where ID_ IN (
-        SELECT JOB_EXCEPTION_STACK_ID_
-        FROM ${prefix}ACT_HI_JOB_LOG
-        WHERE JOB_DEF_CONFIGURATION_ = #{batchId, jdbcType=VARCHAR}
-      )
-  </update>
-
-  <update id="updateByteArraysByBatchId_db2"
-          parameterType="java.util.Map">
-      UPDATE ${prefix}ACT_GE_BYTEARRAY
-      SET REMOVAL_TIME_ = #{removalTime, jdbcType=TIMESTAMP}
-      WHERE NAME_ = 'job.exceptionByteArray' AND ID_ IN (
-          SELECT JOB_EXCEPTION_STACK_ID_
-          FROM ${prefix}ACT_HI_JOB_LOG
-          WHERE JOB_DEF_CONFIGURATION_ = #{batchId, jdbcType=VARCHAR}
-      )
-  </update>
-
-  <update id="updateByteArraysByBatchId_mssql"
-          parameterType="java.util.Map">
-    update RES set
-    RES.REMOVAL_TIME_ = #{removalTime, jdbcType=TIMESTAMP}
-    FROM ${prefix}ACT_GE_BYTEARRAY RES WITH (FORCESEEK)
-      where RES.ID_ IN (
         SELECT JOB_EXCEPTION_STACK_ID_
         FROM ${prefix}ACT_HI_JOB_LOG
         WHERE JOB_DEF_CONFIGURATION_ = #{batchId, jdbcType=VARCHAR}
@@ -1274,13 +871,6 @@
     </if>
   </sql>
 
-  <sql id="andWhereMinuteInDateBetweenSql_oracle">
-    <if test="parameter.minuteFrom != null and parameter.minuteTo != null">
-      AND ${datepart1}${date}${datepart2}<include refid="org.camunda.bpm.engine.impl.persistence.entity.Commons.periodUnitFunction"/>${datepart3}
-      between #{parameter.minuteFrom, jdbcType=INTEGER} and #{parameter.minuteTo, jdbcType=INTEGER}
-    </if>
-  </sql>
-
   <delete id="deleteByteArraysByRemovalTime"
           parameterType="org.camunda.bpm.engine.impl.db.ListQueryParameterObject">
     <bind name="date" value="'REMOVAL_TIME_'"/>
@@ -1288,16 +878,6 @@
     delete ${limitBeforeWithoutOffset} from ${prefix}ACT_GE_BYTEARRAY
     where REMOVAL_TIME_ &lt;= #{parameter.removalTime}
     <include refid="andWhereMinuteInDateBetweenSql"/>
-    ${limitAfterWithoutOffset}
-  </delete>
-
-  <delete id="deleteByteArraysByRemovalTime_oracle"
-          parameterType="org.camunda.bpm.engine.impl.db.ListQueryParameterObject">
-    <bind name="date" value="'REMOVAL_TIME_'"/>
-    <bind name="reportPeriodUnitName" value="'MINUTE'"/>
-    delete ${limitBeforeWithoutOffset} from ${prefix}ACT_GE_BYTEARRAY
-    where REMOVAL_TIME_ &lt;= #{parameter.removalTime}
-    <include refid="andWhereMinuteInDateBetweenSql_oracle"/>
     ${limitAfterWithoutOffset}
   </delete>
 
@@ -1311,17 +891,6 @@
        FROM ${prefix}ACT_GE_BYTEARRAY
        WHERE REMOVAL_TIME_ &lt;= #{parameter.removalTime} <include refid="andWhereMinuteInDateBetweenSql"/>
        ${limitAfterWithoutOffset})
-  </delete>
-
-  <delete id="deleteByteArraysByRemovalTime_mssql"
-          parameterType="org.camunda.bpm.engine.impl.db.ListQueryParameterObject">
-    <bind name="date" value="'REMOVAL_TIME_'"/>
-    <bind name="reportPeriodUnitName" value="'MINUTE'"/>
-    delete ${limitBeforeWithoutOffset} from ${prefix}ACT_GE_BYTEARRAY
-    where REMOVAL_TIME_ &lt;= #{parameter.removalTime}
-    <include refid="andWhereMinuteInDateBetweenSql"/>
-    ${limitAfterWithoutOffset}
-    OPTION (LOOP JOIN)
   </delete>
 
   <!-- BYTE ARRAY RESULTMAP -->
@@ -1402,13 +971,4 @@
     )
   </insert>
 
-<!--  MySQL specific configuration -->
-  <update id="updateByteArraysByBatchId_mysql"
-          parameterType="java.util.Map">
-    update ${prefix}ACT_GE_BYTEARRAY BA
-      INNER JOIN ${prefix}ACT_HI_JOB_LOG JL
-        ON BA.ID_ = JL.JOB_EXCEPTION_STACK_ID_
-        AND JL.JOB_DEF_CONFIGURATION_ = #{batchId, jdbcType=VARCHAR}
-      SET BA.REMOVAL_TIME_ = #{removalTime, jdbcType=TIMESTAMP}
-  </update>
 </mapper>

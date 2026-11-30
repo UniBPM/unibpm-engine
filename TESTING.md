@@ -36,46 +36,16 @@
   
 # Running Integration Tests
 
-The integration test suites are located under `qa/`. There you'll find a folder named XX-runtime for 
-each server runtime we support. These projects are responsible for taking a runtime container 
-distribution (ie. Apache Tomcat, WildFly AS ...) and configuring it for integration testing. The 
-actual integration tests are located in the `qa/integration-tests-engine` and `qa/integration-tests-webapps` modules.
- * *integration-tests-engine*: This module contains an extensive testsuite that test the integration of the process engine within a particular runtime container. For example, such tests will ensure that if you use the Job Executor Service inside a Java EE Container, you get a proper CDI request context spanning multiple EJB invocations or that EE resource injection works as expected. These integration tests are executed in-container, using [JBoss Arquillian](http://arquillian.org/).
- * *integration-tests-webapps*: This module tests the Camunda Platform webapplications inside the runtime containers. These integration tests run inside a client / server setting: the webapplication is deployed to the runtime container, the runtime container is started and the tests running inside a client VM perform requests against the deployed applications.
+Run `./scripts/verify-supported-scope.sh` from the repository root for the
+supported Maven reactor. It includes the External Task Client suite, which
+uses embedded Tomcat and two process engines.
 
-In order to run the integration tests, first perform a full install build. Then navigate to the `qa` folder.
-
-We have different maven profiles for selecting
-* *Runtime containers & environments*: tomcat, wildfly
-* *The testsuite*: engine-integration, webapps-integration
-* *The database*: h2,h2-xa,db2,sqlserver,oracle,postgresql,postgresql-xa,mysql (Only h2 and 
-  postgresql are supported in engine-integration tests)
-
-In order to configure the build, compose the profiles for runtime container, testsuite, database. Example:
-
-```
-mvn clean install -Pengine-integration,wildfly,h2
-```
-
-If you want to test against an XA database, just add the corresponding XA database profile to the mvn cmdline above. Example:
-
-```
-mvn clean install -Pengine-integration,wildfly,postgresql,postgresql-xa
-```
-
-You can select multiple testsuites but only a single database and a single runtime container. This is valid:
-
-```
-mvn clean install -Pengine-integration,webapps-integration,tomcat,postgresql
-```
-
-There is a special profile for the WildFly Application Servers:
-
-* WildFly Domain mode: `mvn clean install -Pengine-integration,h2,wildfly-domain`
+See the [QA guide](qa/README.md) for targeted checks of the packaged Run,
+PostgreSQL migration and the Java External Task Client.
 
 # Testing a Given Database
 
-Camunda supports all database technologies listed on [Supported Database Products](https://docs.camunda.org/manual/latest/introduction/supported-environments/#supported-database-products), and in all environments, they are operating in as specified. Support means we guarantee the Camunda Platform integrates well with the database technology’s JDBC behavior (there are some [documented](https://docs.camunda.org/manual/latest/user-guide/process-engine/database/) limitations, e.g., isolation level `READ_COMMITTED` is required for all databases). We test a database technology with a specific database, i.e., we test it in one environment, not all possible environments that you can imagine (e.g., we test Postgres on local Docker containers, but not as hosted databases on AWS or Azure).
+UniBPM Engine supports PostgreSQL as the primary database and uses H2 for tests and demos. The engine requires `READ_COMMITTED` isolation. See the [database scope](docs/MODULE-SCOPE.md#субд) for the Postgres Pro qualification criteria.
 
 # No Maven? No problem!
 
@@ -108,9 +78,8 @@ it's own), the `mvn -f` command option is simpler.
 
 ## What about database technology X in environment Y?
 
-To make a statement regarding Camunda Platform support, we need to understand if technology X is one of the technologies we already support or different technology. Several databases may share the same or a similar name, but they can still be different technologies: For example, IBM DB2 z/OS behaves quite differently from IBM DB2 on Linux, Unix, Windows. Amazon Aurora Postgres is different from a standard Postgres.
-
-If you want to make sure that a given database works well with the Camunda Platform, you can run the test suite against this database.
+PostgreSQL variants require separate integration testing. See the
+[supported databases](docs/MODULE-SCOPE.md#субд) for the UniBPM Engine scope.
 
 In the `pom.xml` file located in the `./database` folder, several database profiles are defined with a matching database driver.
 
@@ -120,23 +89,20 @@ To run the test suite against a given database, select the `database` profile an
 mvn test -Pdatabase,postgresql -Ddatabase.url=jdbc:postgresql:pgdb -Ddatabase.username=pguser -Ddatabase.password=pgpassword
 ```
 
-## Testing a Camunda-supported Database with Testcontainers
+## Testing PostgreSQL with Testcontainers
 
-It is also possible to use Testcontainers to run the test suite agains a given database. To ensure that your database 
-Docker image can be used this way, please perform the following steps:
+Use Testcontainers to run the suite against a PostgreSQL Docker image.
 
 1. Ensure that your Docker image is compatible with Testcontainers;
-1. Provide the repository name of your Docker image in the [testcontainers.properties](./engine/src/test/resources/testcontainers.properties) file;
+1. Set `postgresql.container.image` in `testcontainers.properties` in your test resources. See the [Testcontainers wrapper guide](test-utils/testcontainers/README.md).
    * If you use a private Docker repository, please include it in the Docker image name (e.g. private.registry.org/postgres)
 1. In the `pom.xml` file located in the `./database` folder, check out the `database.tc.url` property to ensure that 
    the Docker tags match.
 1. Make sure that the `testcontainers` profile is added to your Maven `settings.xml` (you can find it [here](settings/maven/nexus-settings.xml)).
 
-At the moment, Testcontainers can be used with the Camunda-supported versions of the following databases. Please make 
-sure that the database image is configured according to [this guide](https://docs.camunda.org/manual/latest/user-guide/process-engine/database/database-configuration/#isolation-level-configuration):
-* PostgreSQL
-* MySQL
-* MS-SQL 2017/2019 ([MSSQL-specific configuraion guide](https://docs.camunda.org/manual/latest/user-guide/process-engine/database/mssql-configuration/))
+The Testcontainers provider starts PostgreSQL. Use the
+[database configuration guide](https://docs.camunda.org/manual/latest/user-guide/process-engine/database/database-configuration/#isolation-level-configuration)
+for the isolation-level settings.
 
 To execute the process engine test suite with a certain database (e.g. PostgreSQL), you should call Maven in the 
 engine directory with

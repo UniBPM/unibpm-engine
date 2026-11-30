@@ -35,28 +35,21 @@
           and ${varPrefix}${varTypeField} is not null and ${varPrefix}${varTypeField} = #{valueCondition.type}
         </if>
         <if test="valueCondition.textValue != null &amp;&amp; valueCondition.longValue == null &amp;&amp; valueCondition.doubleValue == null">
+          and ${varPrefix}TEXT_ is not null and
           <choose>
-            <when test="valueCondition.findNulledEmptyStrings">
-              and ${varPrefix}TEXT_ is null and ${varPrefix}TEXT2_ = '${@org.camunda.bpm.engine.impl.variable.serializer.StringValueSerializer@EMPTY_STRING}'
-            </when>
-            <otherwise>
-              and ${varPrefix}TEXT_ is not null and
-              <choose>
-                <when test="queryVariableValue.variableValueIgnoreCase">UPPER(${varPrefix}TEXT_)</when>
-                <otherwise>${varPrefix}TEXT_</otherwise>
-              </choose>
-              <choose>
-                <when test="queryVariableValue.operatorName.contains('LIKE')">LIKE</when>
-                <otherwise><include refid="org.camunda.bpm.engine.impl.persistence.entity.Commons.executionVariableOperator" /></otherwise>
-              </choose>
-              <choose>
-                <when test="queryVariableValue.variableValueIgnoreCase">UPPER(#{valueCondition.textValue})</when>
-                <otherwise>#{valueCondition.textValue}</otherwise>
-              </choose>
-              ${collationForCaseSensitivity}
-              <if test="queryVariableValue.operatorName.contains('LIKE')">ESCAPE ${escapeChar}</if>
-            </otherwise>
+            <when test="queryVariableValue.variableValueIgnoreCase">UPPER(${varPrefix}TEXT_)</when>
+            <otherwise>${varPrefix}TEXT_</otherwise>
           </choose>
+          <choose>
+            <when test="queryVariableValue.operatorName.contains('LIKE')">LIKE</when>
+            <otherwise><include refid="org.camunda.bpm.engine.impl.persistence.entity.Commons.executionVariableOperator" /></otherwise>
+          </choose>
+          <choose>
+            <when test="queryVariableValue.variableValueIgnoreCase">UPPER(#{valueCondition.textValue})</when>
+            <otherwise>#{valueCondition.textValue}</otherwise>
+          </choose>
+          ${collationForCaseSensitivity}
+          <if test="queryVariableValue.operatorName.contains('LIKE')">ESCAPE ${escapeChar}</if>
         </if>
         <if test="valueCondition.textValue2 != null &amp;&amp; !valueCondition.type.equals('string')">
           and ${varPrefix}TEXT2_ is not null and ${varPrefix}TEXT2_

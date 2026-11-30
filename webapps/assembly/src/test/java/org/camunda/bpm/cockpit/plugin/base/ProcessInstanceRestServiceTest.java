@@ -47,8 +47,6 @@ import org.camunda.bpm.engine.RepositoryService;
 import org.camunda.bpm.engine.RuntimeService;
 import org.camunda.bpm.engine.impl.calendar.DateTimeUtil;
 import org.camunda.bpm.engine.impl.cfg.ProcessEngineConfigurationImpl;
-import org.camunda.bpm.engine.impl.db.sql.DbSqlSessionFactory;
-import org.camunda.bpm.engine.impl.test.RequiredDatabase;
 import org.camunda.bpm.engine.impl.util.ClockUtil;
 import org.camunda.bpm.engine.repository.ProcessDefinition;
 import org.camunda.bpm.engine.rest.dto.CountResultDto;
@@ -503,7 +501,6 @@ public class ProcessInstanceRestServiceTest extends AbstractCockpitPluginTest {
   @Deployment(resources = {
     "processes/variables-process.bpmn"
   })
-  @RequiredDatabase(excludes = {DbSqlSessionFactory.MYSQL})
   public void testQueryWithComplexVariableFilter() {
     // given
     startProcessInstances("variableProcess", 2);

@@ -20,8 +20,6 @@ import java.io.IOException;
 import java.io.UnsupportedEncodingException;
 import java.lang.reflect.Type;
 import java.net.MalformedURLException;
-import java.net.URISyntaxException;
-import java.net.URL;
 import java.util.Collection;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.TimeUnit;
@@ -31,7 +29,6 @@ import javax.naming.NamingException;
 
 import org.camunda.bpm.engine.ProcessEngineException;
 import org.camunda.bpm.engine.impl.ProcessEngineLogger;
-import org.jboss.vfs.VirtualFile;
 
 /**
  * @author Daniel Meyer
@@ -99,24 +96,6 @@ public class ContainerIntegrationLogger extends ProcessEngineLogger {
         "Could not find any resources for process archive resource root path '{}' using classloader '{}'.",
         resourceRootPath,
         classLoader);
-  }
-
-  public ProcessEngineException exceptionWhileGettingVirtualFolder(URL url, URISyntaxException e) {
-    return new ProcessEngineException(exceptionMessage(
-        "011",
-        "Could not load virtual file for url '{}'", url), e);
-  }
-
-  public void cannotScanVfsRoot(VirtualFile processArchiveRoot, IOException e) {
-    logWarn(
-        "012",
-        "Cannot scan process archive root {}", processArchiveRoot, e);
-  }
-
-  public void cannotReadInputStreamForFile(String resourceName, VirtualFile processArchiveRoot, IOException e) {
-    logWarn(
-        "013",
-        "Could not read input stream of file '{}' from process archive '{}'.", resourceName, processArchiveRoot, e);
   }
 
   public ProcessEngineException exceptionWhileLoadingCpRoots(String strippedPaResourceRootPath, ClassLoader classLoader, IOException e) {

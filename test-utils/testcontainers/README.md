@@ -1,11 +1,4 @@
 # Usage of the Testcontainers wrapper
 
-1. Add a `testcontainers.properties` file to the root of your test resources directory ([example file](./testing/src/test/resources/testcontainers.properties));
-1. Add the repository names of the Docker images you would like to use. The following custom properties are available:
-   * `postgresql.container.image`
-   * `mysql.container.image`
-   * `mssql.container.image`
-1. If using MS-SQL, add a `container-license-acceptance.txt` file to the root of your test resources directory [example file](./testing/src/test/resources/container-license-acceptance.txt). 
-   * Add the repository names of the MS-SQL Docker images your are planning to use.
-1. Modify your JDBC url to contain the `tc:cam[DB_NAME]:[DB_VERSION]` segment. E.g. `jdbc:tc:campostgresql:13.2:///process-engine` 
-   More details [here](https://www.testcontainers.org/modules/databases/jdbc/).
+1. Set `postgresql.container.image` in a [`testcontainers.properties`](./src/test/resources/testcontainers.properties) file in your test resources directory to override the default `postgres` Docker image.
+1. Use a JDBC URL such as `jdbc:tc:campostgresql:13.2:///process-engine`. See the [Testcontainers JDBC documentation](https://www.testcontainers.org/modules/databases/jdbc/).

@@ -31,10 +31,17 @@ exercised in CI. See [BUILDING.md](BUILDING.md) for build/run commands.
 
 ## Kept in source, not published
 
-Outside the Run distribution described above, Connect, CDI, Java EE/EJB, WildFly, WildFly 26, JBoss, standalone Tomcat distributions, Quarkus, official External Task clients, examples, QA projects, test utilities, legacy Javax REST/Webapps, Spin XML/all-formats, and Enterprise Edition artifacts remain in the repository. They may appear in an `-am` verification reactor as test dependencies or source donors. That does not confer support or permission to publish.
+Outside the Run distribution described above, Connect, CDI, Java EE/EJB, External Task clients, examples, QA projects, test utilities, legacy Javax REST/Webapps, Spin XML/all-formats, and Enterprise Edition artifacts remain in the repository. They may appear in an `-am` verification reactor as test dependencies or source donors. Maven publication follows the release allowlist.
 
-No module or source directory is removed for the first fork release. `scripts/compatibility/verify-no-module-removal.sh` enforces this against `upstream/7.24`.
+The source and build omit Quarkus, WildFly, JBoss and standalone Tomcat, including their dedicated QA and build profiles. `scripts/compatibility/verify-no-module-removal.sh` checks the remaining modules against `upstream/7.24`.
+
+## СУБД
+
+PostgreSQL — основная СУБД. H2 используется для тестов, демонстрации и
+локального запуска Run. Поддержка редакций Postgres Pro требует отдельных
+интеграционных испытаний. Из движка, SQL-дистрибутива и тестовых профилей
+удалены Oracle Database, IBM Db2, Microsoft SQL Server, MySQL и MariaDB.
 
 ## Verification roots
 
-The supported build starts from the thirteen selectors in `ci/maven-verify-roots.txt` and runs `clean verify` with Java 17, the Maven 3.8.8 Wrapper, tests enabled, and the `Europe/Berlin` timezone. Maven may expand the reactor through `-am`; publication remains independently allowlisted.
+The supported build starts from the selectors in `ci/maven-verify-roots.txt` and runs `clean verify` with Java 17, the Maven 3.8.8 Wrapper, tests enabled, and the `Europe/Berlin` timezone. The External Task Client runs its integration suite on embedded Tomcat. Maven may expand the reactor through `-am`. The release allowlist defines the artifacts eligible for publication.

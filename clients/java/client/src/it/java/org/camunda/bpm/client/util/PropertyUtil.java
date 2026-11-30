@@ -41,6 +41,13 @@ public class PropertyUtil {
     } catch (IOException ex) {
       logger.error("Unable to load test properties!", ex);
     }
+    if (DEFAULT_PROPERTIES_PATH.equals(resource)) {
+      String restUrl = System.getProperty(CAMUNDA_ENGINE_REST);
+      if (restUrl == null || restUrl.isBlank()) {
+        throw new IllegalStateException("Run client ITs with Failsafe or set camunda.engine.rest");
+      }
+      properties.setProperty(CAMUNDA_ENGINE_REST, restUrl);
+    }
     return properties;
   }
 

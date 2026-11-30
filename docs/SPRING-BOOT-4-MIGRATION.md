@@ -1,11 +1,11 @@
-# Using UniBPM with Spring Boot 4
+# Using UniBPM with Spring Boot 4 from the internal GitLab registry
 
-The fork supports Boot 4 integration while retaining Boot 3.
-Artifact availability still depends on the protected release publication job.
+This guide uses the `org.camunda.*` coordinates of the internal GitLab registry.
+For the public `com.unibpm.engine` artifacts, see [the integration guide](INTEGRATION.md#spring-boot-41).
 
 ## Consumer dependencies
 
-Use Java 17 or 21 and import the public Boot 4 platform BOM:
+Use Java 17 or 21 and import the internal Boot 4 platform BOM:
 
 ```xml
 <dependencyManagement>
@@ -93,5 +93,5 @@ and the remaining CI and consumer acceptance work.
 Для Boot 4 замените upstream `camunda-platform-7-keycloak:7.24.0` на
 `org.camunda.bpm.extension:camunda-platform-7-keycloak-spring-7:7.25.2`.
 Не подключайте оба JAR одновременно. Настройки и Java-пакеты сохранены.
-Используйте публичный Boot 4 BOM выше; дополнительные HTTP-overrides не нужны.
+Используйте внутренний Boot 4 BOM из этой инструкции для управления HTTP-зависимостями.
 Подробности: [модуль Keycloak](../extensions/keycloak-spring-7/README.md).

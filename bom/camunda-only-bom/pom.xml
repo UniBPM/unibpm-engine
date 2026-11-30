@@ -198,11 +198,6 @@
         <version>${project.version}</version>
       </dependency>
       <dependency>
-        <groupId>org.camunda.bpm.quarkus</groupId>
-        <artifactId>camunda-bpm-quarkus-engine</artifactId>
-        <version>${project.version}</version>
-      </dependency>
-      <dependency>
         <groupId>org.camunda.bpm</groupId>
         <artifactId>camunda-bpm-junit5</artifactId>
         <version>${project.version}</version>

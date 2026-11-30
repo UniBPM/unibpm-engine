@@ -50,7 +50,7 @@ It is never started automatically on a `development` commit.
 An exact tag matching `^(7\.24\.0-unibpm\.[0-9]+|7\.25\.[0-9]+)$` creates a pipeline that waits
 at `pipeline:start`, then runs the same verification set. GitLab Maven Registry
 publication stays on protected `development`. A protected `7.25.x` tag also
-offers the manual [Maven Central publication job](PUBLIC-RELEASE.md#publish-to-maven-central-from-gitlab).
+offers the manual [Maven Central publication job](#publish-to-maven-central-from-gitlab).
 Create the final release tag after dev and stage verification on the exact
 commit recorded by the GitLab publication receipt.
 
@@ -108,6 +108,18 @@ temporary consumer verifies all 47 publication coordinates, the complete
 31-coordinate runtime inventory across separate Boot 3 and Boot 4 applications, the Webjar-to-Jakarta-classes path, and the absence
 of excluded fork modules or upstream fork versions.
 
+On protected `development`, `release:maven-publish` receives the archive and
+reports forwarded by `fork:fresh-consumer`. It verifies the pipeline, commit,
+JAR and source POM digests and checks that the successful consumer report
+identifies that bundle before contacting the Registry.
+
+On protected `7.25.x` tags, `fork:maven-verify` also stages the public Maven
+ZIP with Sources and Javadoc from its verified reactor. `fork:fresh-consumer`
+resolves the public artifacts from that ZIP, tests the embedded engine and both
+Spring Boot 4 integration paths, and records its SHA-256. Public test reports
+and dependency trees are available under `build/reports/public-maven-consumers/`.
+`release:central-prepare` validates the recorded digests and retains the ZIP.
+
 ## PostgreSQL 16 gate
 
 `fork:postgresql16` starts an ephemeral `postgres:16` service with trust
@@ -147,7 +159,7 @@ is retained with the SBOM.
 This artifact is the **FORK PUBLICATION DEPENDENCY-EXPOSURE SBOM**. It describes
 the synthetic consumers, all 31 supported runtime fork artifacts, and their
 direct/transitive Maven dependency closure without test scope or the Maven
-plugin graph. Retained source modules such as WildFly, Java EE, Quarkus,
+plugin graph. Retained source modules such as Java EE,
 the separate Run distribution, and QA utilities are not presented as the Maven publication
 surface.
 
@@ -267,6 +279,44 @@ them separately after confirming that no unrelated pipeline uses them. GitLab
 deploy-token authentication remains supported by GitLab but is not used here
 because it would introduce a long-lived same-project credential.
 
+## Publish to Maven Central from GitLab
+
+In **Settings → CI/CD → Variables**, add these variables with scope `maven-central`
+and enable **Protected**. Disable variable expansion for the token, key and passphrase.
+Keep debug tracing disabled and store secrets in project CI/CD variables.
+
+| Variable | Type | Value |
+| --- | --- | --- |
+| `MAVEN_CENTRAL_USERNAME` | Variable, Masked | Central Portal token username |
+| `MAVEN_CENTRAL_PASSWORD` | Variable, Masked | Central Portal token password |
+| `GPG_PRIVATE_KEY` | File | Exported secret signing key |
+| `GPG_KEY_FINGERPRINT` | Variable | Full fingerprint of the primary signing key |
+| `MAVEN_GPG_PASSPHRASE` | Variable, Masked | Passphrase for an encrypted signing key |
+
+After GitLab Maven publication and dev/stage smoke tests, tag the release commit.
+On a protected `7.25.x` tag, play `pipeline:start`. `fork:maven-verify` builds
+the candidate and stages the unsigned public Maven ZIP with Sources and Javadoc.
+Its manifest identifies the version, commit, pipeline and SHA-256 of the ZIP and
+of the build inputs. `fork:fresh-consumer` uses that ZIP as a Maven repository for
+the embedded engine, Spring Boot 4 BOM and Spring Boot 4 parent. It verifies that
+consumers resolve UniBPM JARs and POMs from the ZIP with one engine on the
+classpath. `release:central-prepare` checks the build and ZIP digests against
+the successful consumer report and retains the verified ZIP. It runs outside
+the `maven-central` environment.
+
+Play `release:central-publish` when ready to send that bundle to Central. It
+checks the manifest, signs the existing JARs and POMs, and uploads the signed ZIP.
+Central validates it and publishes automatically. The job records the deployment
+ID, source commit, version and last observed state in `maven-central-publication.json`.
+The signed ZIP is retained in GitLab and can be reused when distributing the
+same public Maven files.
+
+If a job stops after uploading, check Central Portal for the existing deployment.
+Pass its ID as `MAVEN_CENTRAL_DEPLOYMENT_ID` to `release:central-status` on the
+same tag to resume polling. This job can run after the preparation artifacts
+expire. For an upload that returned no ID, use the deployment name printed in
+the job log to find it before retrying.
+
 ## Evidence retention
 
 Verification jobs retain compatibility reports, publication manifests, fresh-
@@ -299,7 +349,9 @@ including `fork:dependency-scan`, to pass.
 9. Deploy and smoke-test dev.
 10. Deploy and smoke-test stage.
 11. Create the final release tag on the exact published fork commit.
-12. For a public release, run `release:central-publish` after the tag pipeline checks pass.
+12. On the protected tag pipeline, wait for `release:central-prepare` to validate
+    and archive the public Maven bundle built and tested earlier. Manually run
+    `release:central-publish` to sign and publish that bundle.
 13. Prepare the GitLab Release and attach the release evidence.
 
 The release maintainer performs steps 3–13.
@@ -312,16 +364,19 @@ tests enabled and retains their ZIP/TAR.GZ in `distro/run/distro/target` and
 The Boot 3 security module also runs its OAuth2 integration tests during normal
 `verify`; the upstream profile that skips unit tests is not required.
 `fork:camunda-run` consumes those exact archives with its Maven cache disabled.
-It runs the same checks with `--boot 3` and `--boot 4`, storing separate reports
-in `build/reports/camunda-run/boot-3/` and `boot-4/`. It checks archive layout,
+It runs the packaged smoke on Java 17 and 21 for Run 3 and on Java 17 through 27
+for Run 4. The job uses the image's JDK 17 and verifies the SHA-256 of the
+Temurin GA runtimes it downloads for the other Java versions. Reports are in
+`build/reports/camunda-run/boot-<line>-java-<major>/`. The smoke checks archive layout,
 Boot/Framework/Tomcat versions, Webapp login, REST
-process/task operations, JSON/XML variables, H2 restart persistence, Basic auth,
+process/task operations, a JavaScript task using a Java class, JSON/XML variables,
+H2 restart persistence, Basic auth,
 REST-only with unconfigured OAuth2, the login redirect with a registered OAuth2
 client, and Webapps with the Invoice example.
 JUnit, server logs, library inventory and archive checksum are retained for
-14 days. Both Maven release jobs require this gate. Large artifacts require a
-GitLab artifact size limit sufficient for the publication bundle plus all four Run
-archives (ZIP and TAR.GZ for each Boot line).
+14 days. Both Maven release jobs require this gate. Configure the GitLab artifact
+size limit for the runtime publication inputs, all four Run archives (ZIP and
+TAR.GZ for each Boot line), and the extra public Maven ZIP on protected release tags.
 
 The Maven publication SBOM remains scoped to its 47 coordinates; it must not be
 presented as a complete Run distribution SBOM. Run adds LDAP, Connect, XML,

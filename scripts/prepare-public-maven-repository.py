@@ -27,6 +27,7 @@ from fork_release import (  # noqa: E402
     pom_roots,
     read_allowlist,
 )
+from public_maven_signing import sign_artifact  # noqa: E402
 
 
 PUBLIC_GROUP = "com.unibpm.engine"
@@ -72,7 +73,9 @@ def read_coordinate_map(rows: list[dict[str, str]]) -> dict[tuple[str, str], dic
         raise ValueError("public coordinate map must cover every allowlisted artifact exactly once")
     for key, row in source.items():
         name = row["target_artifact_id"]
-        if (row["target_group_id"] != public_group_id(key[0]) or not name.startswith("unibpm-")
+        engine = key == ("org.camunda.bpm", "camunda-engine")
+        valid_name = name == "unibpm-engine" if engine else name.startswith("unibpm-engine-")
+        if (row["target_group_id"] != public_group_id(key[0]) or not valid_name
                 or not all(part.isalnum() for part in name.split("-"))
                 or row["target_classifier"] != "-" or row["source_classifier"] != expected[key]
                 or row["scope"] not in PUBLIC_SCOPES | {"boot3"}):
@@ -372,15 +375,7 @@ def prepare(
                 digest = hashlib.new(algorithm, data, usedforsecurity=False).hexdigest()
                 Path(f"{file}.{algorithm}").write_text(digest + "\n", encoding="ascii")
             if signing_key:
-                signature = Path(f"{file}.asc")
-                command = ["gpg", "--batch", "--local-user", signing_key, "--armor"]
-                passphrase = None
-                if signing_passphrase is not None:
-                    command.extend(["--pinentry-mode", "loopback", "--passphrase-fd", "0"])
-                    passphrase = signing_passphrase + "\n"
-                command.extend(["--output", str(signature), "--detach-sign", str(file)])
-                subprocess.run(command, input=passphrase, text=True, check=True)
-                subprocess.run(["gpg", "--batch", "--verify", str(signature), str(file)], check=True)
+                sign_artifact(file, signing_key, signing_passphrase)
         staging.rename(output)
     print(f"Staged {len(selected)} UniBPM coordinates at {output}")
 

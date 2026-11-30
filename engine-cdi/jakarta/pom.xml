@@ -373,21 +373,6 @@
               <forceCreation>true</forceCreation>
             </configuration>
           </execution>
-          <!-- create test jar that is consumed by the quarkus qa -->
-          <execution>
-            <id>create-test-jar-quarkus</id>
-            <phase>package</phase>
-            <goals>
-              <goal>test-jar</goal>
-            </goals>
-            <configuration>
-              <classifier>tests-quarkus</classifier>
-              <forceCreation>true</forceCreation>
-              <excludes>
-                <exclude>org/camunda/bpm/engine/cdi/test/CdiProcessEngineTestCase.class</exclude>
-              </excludes>
-            </configuration>
-          </execution>
         </executions>
       </plugin>
     </plugins>

@@ -13,13 +13,31 @@ build_log="$repo_root/build/reports/maven-verify.log"
 started_at="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 started_epoch="$(date +%s)"
 
+goals=(clean verify)
+options=(-Duser.timezone=Europe/Berlin)
+case "${1:-}" in
+  "")
+    ;;
+  --public-release)
+    goals+=(
+      org.apache.maven.plugins:maven-source-plugin:3.4.0:jar-no-fork
+      org.apache.maven.plugins:maven-javadoc-plugin:3.11.3:jar
+    )
+    options+=(-Ppublic-release-docs -DdetectOfflineLinks=false
+      -Dencoding=UTF-8 -Ddocencoding=UTF-8 -Dcharset=UTF-8)
+    ;;
+  *)
+    echo "Usage: $0 [--public-release]" >&2
+    exit 2
+    ;;
+esac
+
 set +e
 ./mvnw \
   -B -ntp \
   -pl "$selectors" \
   -am \
-  clean verify \
-  -Duser.timezone=Europe/Berlin \
+  "${goals[@]}" "${options[@]}" \
   2>&1 | tee "$build_log"
 build_exit="${PIPESTATUS[0]}"
 set -e

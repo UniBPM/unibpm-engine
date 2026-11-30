@@ -18,9 +18,8 @@ package org.camunda.bpm.qa.upgrade.scenarios7150.variable;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertNull;
+
 import org.camunda.bpm.engine.RuntimeService;
-import org.camunda.bpm.engine.impl.db.sql.DbSqlSessionFactory;
 import org.camunda.bpm.engine.runtime.VariableInstance;
 import org.camunda.bpm.engine.runtime.VariableInstanceQuery;
 import org.camunda.bpm.qa.upgrade.Origin;
@@ -55,11 +54,7 @@ public class EmptyStringVariableTest {
 
     // then
     assertNotNull(variable);
-    if (DbSqlSessionFactory.ORACLE.equals(engineRule.getProcessEngineConfiguration().getDatabaseType())) {
-      assertNull(variable.getValue());
-    } else {
-      assertEquals("", variable.getValue());
-    }
+    assertEquals("", variable.getValue());
   }
 
 }

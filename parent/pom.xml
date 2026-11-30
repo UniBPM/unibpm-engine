@@ -19,7 +19,6 @@
   </description>
 
   <properties>
-    <version.quarkus>3.27.0</version.quarkus>
     <version.spring.framework>5.3.39</version.spring.framework>
     <version.spring.framework6>6.2.19</version.spring.framework6>
     <version.spring-boot>3.5.16</version.spring-boot>
@@ -62,13 +61,6 @@
     <version.bouncycastle>1.47</version.bouncycastle>
 
     <!-- application servers -->
-    <version.wildfly>37.0.0.Final</version.wildfly>
-    <version.wildfly.core>29.0.0.Final</version.wildfly.core>
-
-    <version.wildfly26>26.0.1.Final</version.wildfly26>
-    <version.wildfly26.core>18.0.4.Final</version.wildfly26.core>
-
-    <version.tomcat9>9.0.107</version.tomcat9>
     <version.tomcat>10.1.43</version.tomcat>
 
     <version.arquillian>1.1.10.Final</version.arquillian>
@@ -274,11 +266,6 @@
         <version>${project.version}</version>
       </dependency>
       <dependency>
-        <groupId>org.camunda.bpm.quarkus</groupId>
-        <artifactId>camunda-bpm-quarkus-engine</artifactId>
-        <version>${project.version}</version>
-      </dependency>
-      <dependency>
         <groupId>org.camunda.bpm</groupId>
         <artifactId>camunda-bpm-junit5</artifactId>
         <version>${project.version}</version>
@@ -448,11 +435,6 @@
             <camunda.commons.version.clean>${project.version}</camunda.commons.version.clean>
            </versions>
           </configuration>
-        </plugin>
-        <plugin>
-          <groupId>org.codehaus.cargo</groupId>
-          <artifactId>cargo-maven3-plugin</artifactId>
-          <version>1.10.20</version>
         </plugin>
         <plugin>
           <groupId>net.kennychua</groupId>
