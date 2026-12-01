@@ -305,12 +305,23 @@ def verify_version() -> None:
     root_version = pom_identity(current.get("pom.xml", ET.Element("missing")))[2]
     if root_version != FORK_VERSION:
         errors.append(f"root version is {root_version!r}, expected {FORK_VERSION}")
+    frontend = ROOT / "webapps/frontend"
+    package = json.loads((frontend / "package.json").read_text(encoding="utf-8"))
+    lockfile = json.loads((frontend / "package-lock.json").read_text(encoding="utf-8"))
+    npm_versions = (
+        package.get("version"),
+        lockfile.get("version"),
+        lockfile.get("packages", {}).get("", {}).get("version"),
+    )
+    if npm_versions != (FORK_VERSION,) * 3:
+        errors.append(f"Webapp package.json and package-lock.json versions must match {FORK_VERSION}: {npm_versions}")
     backups = sorted(ROOT.rglob("pom.xml.versionsBackup"))
     if backups:
         errors.append("Maven Versions Plugin backup files exist: " + ", ".join(str(p.relative_to(ROOT)) for p in backups))
     if errors:
         fail(errors)
     print(f"PASS: {len(current)} tracked reactor POMs use controlled fork version {FORK_VERSION}")
+    print(f"PASS: Webapp npm manifests use fork version {FORK_VERSION}")
 
 
 def version_report() -> None:

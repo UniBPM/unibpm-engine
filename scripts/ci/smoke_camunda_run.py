@@ -235,11 +235,13 @@ exit 93
         self.assertFalse((self.home / "unexpected-jvm-start").exists())
 
     def test_process_webapps_and_restart(self):
+        version = ET.parse(ROOT / "pom.xml").getroot().findtext("{http://maven.apache.org/POM/4.0.0}version")
         with self.running("webapps-rest", ["--webapps", "--rest"]) as client:
             self.assertEqual([{"name": "default"}], client.request("/engine-rest/engine"))
             for app in ("cockpit", "tasklist", "admin", "welcome"):
                 page = client.request(f"/camunda/app/{app}/default/")
                 self.assertIn(f"<title>UniBPM Engine {app.capitalize()}</title>", page)
+                self.assertIn(f"?bust={version}", page)
             welcome = client.request("/camunda-welcome/index.html")
             self.assertIn("<title>Welcome to UniBPM Engine</title>", welcome)
             self.assertNotIn("migrate to Camunda 8", welcome)
