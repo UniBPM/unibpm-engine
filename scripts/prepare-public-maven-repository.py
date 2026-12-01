@@ -31,7 +31,7 @@ from public_maven_signing import sign_artifact  # noqa: E402
 
 
 PUBLIC_GROUP = "com.unibpm.engine"
-PUBLIC_PROJECT_URL = "https://scm.reunico.com/reunico/unibpm-engine"
+PUBLIC_PROJECT_URL = "https://github.com/UniBPM/unibpm-engine"
 PUBLIC_SCOPES = {"shared", "boot4"}
 CONSUMER_POMS = {"camunda-bom", "camunda-bom-spring-boot-4", "camunda-spring-boot-4-parent"}
 OPTIONAL_CONNECT = ("org.camunda.bpm", "camunda-engine-plugin-connect")
@@ -251,7 +251,11 @@ def write_attachment(
                         raise ValueError(f"duplicate attachment entry: {source.name}: {name}")
                     output.writestr(member, archive.read(member))
         for name, content in (extra or {}).items():
-            output.writestr(name, content)
+            if name in output.NameToInfo:
+                if output.read(name) != content:
+                    raise ValueError(f"conflicting attachment entry: {destination.name}: {name}")
+            else:
+                output.writestr(name, content)
         if required_suffix and not any(name.endswith(required_suffix) for name in output.namelist()):
             raise ValueError(f"missing {required_suffix} content in {destination.name}")
         output.writestr(public_metadata + "pom.xml", pom)
@@ -272,14 +276,23 @@ def stage_attachments(
     if source_artifact == "camunda-mybatis":
         docs = target / "public-docs"
         embedded = ("org/apache/ibatis/ognl/", "org/apache/ibatis/javassist/")
+        embedded_sources = docs / "embedded-library-sources.jar"
+        with ZipFile(embedded_sources) as donor:
+            for prefix in embedded:
+                if not any(name.startswith(prefix) and name.endswith(".java") for name in donor.namelist()):
+                    raise ValueError(f"MyBatis donor Sources JAR is missing Java sources under {prefix}")
+        attribution = "META-INF/UNIBPM-MYBATIS-NOTICE"
+        with ZipFile(ROOT / row["expected_output"]) as runtime:
+            notices = {name: runtime.read(name) for name in ("META-INF/LICENSE", "META-INF/NOTICE", attribution)}
         write_attachment(
             source_destination, row, public_coordinate, pom,
             [(docs / "mapper-sources.jar", ""),
-             *((docs / "embedded-library-sources.jar", prefix) for prefix in embedded)],
-            ".java",
+             *((embedded_sources, prefix) for prefix in embedded)],
+            ".java", notices,
         )
-        write_attachment(javadoc_destination, row, public_coordinate, pom,
-                         [(docs / "mapper-javadoc.jar", "")], "index.html")
+        # Retain the same attribution on the Javadoc attachment.
+        write_attachment(javadoc_destination, row, public_coordinate, pom, [(docs / "mapper-javadoc.jar", "")],
+                         "index.html", notices)
     elif source_artifact in {"camunda-webapp-webjar", "camunda-bpm-spring-boot-starter-4-webapp"}:
         readme = (
             f"# {public_coordinate[1]}\n\n"

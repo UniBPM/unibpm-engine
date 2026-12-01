@@ -52,16 +52,23 @@ def merge(documents: list[dict]) -> dict:
     }
 
 
-def add_embedded_mybatis_libraries(document: dict, jar: Path) -> None:
+def add_embedded_mybatis_libraries(
+    document: dict, jar: Path, *, group_id: str = "org.camunda.bpm", artifact_id: str = "camunda-mybatis",
+) -> None:
     components = document["components"]
     mybatis, = (
         component for component in components
-        if component.get("group") == "org.camunda.bpm" and component.get("name") == "camunda-mybatis"
+        if component.get("group") == group_id and component.get("name") == artifact_id
     )
     dependencies = {item["ref"]: item for item in document["dependencies"]}
+    if mybatis["bom-ref"] not in dependencies:
+        dependency = {"ref": mybatis["bom-ref"], "dependsOn": []}
+        document["dependencies"].append(dependency)
+        dependencies[dependency["ref"]] = dependency
     mybatis_dependencies = dependencies[mybatis["bom-ref"]]["dependsOn"]
     with ZipFile(jar) as archive:
         for group, artifact in (
+            ("org.mybatis", "mybatis"),
             ("ognl", "ognl"),
             ("org.javassist", "javassist"),
         ):
@@ -83,7 +90,7 @@ def add_embedded_mybatis_libraries(document: dict, jar: Path) -> None:
                     "type": "library", "bom-ref": purl, "purl": purl,
                     "group": group, "name": artifact, "version": version,
                     "licenses": [{"license": {"id": "Apache-2.0"}}],
-                    "description": "Relocated library included in the patched MyBatis JAR",
+                    "description": "Upstream component included in the patched MyBatis JAR",
                 }
                 components.append(existing)
             mybatis_dependencies.append(existing["bom-ref"])

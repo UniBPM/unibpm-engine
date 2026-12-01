@@ -120,7 +120,7 @@ The Webapp steps upload `camunda-webapp-jakarta` as packaging `jar`, classifier 
 
 ## Manual GitLab steps
 
-1. Review and merge the MR after all task-8037 guards pass.
+1. Review and merge the MR after all release guards pass.
 2. **PROTECT DEVELOPMENT BRANCH** and restrict protected manual jobs to approved
    release maintainers; confirm its pipeline reports
    `CI_COMMIT_REF_PROTECTED=true`.

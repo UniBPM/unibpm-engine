@@ -2308,6 +2308,12 @@ Copyright (C) 1999-2023 by Shigeru Chiba, All rights reserved.
 Licensed under Apache 2.0
 
 ===========================================================================================
+org.javassist:javassist:jar:3.33.0-GA
+https://github.com/jboss-javassist/javassist
+Copyright (C) Shigeru Chiba and contributors.
+Relocated in the UniBPM MyBatis artifact under the Apache 2.0 license option.
+
+===========================================================================================
 org.jboss.logging:jboss-logging:jar:3.4.1.Final
 https://github.com/jboss-logging/jboss-logging
 Copyright JBoss, Home of Professional Open Source
@@ -2425,6 +2431,8 @@ Licensed under Apache 2.0
 org.mybatis:mybatis:jar:3.5.15
 http://www.mybatis.org/mybatis-3
 Copyright various authors: https://mybatis.org/mybatis-3/team.html
+The UniBPM MyBatis artifact retains the 3.5.15 mapper and uses the relocated
+OGNL 3.4.16 and Javassist 3.33.0-GA distributed by MyBatis 3.6.0.
 
 iBATIS
    This product includes software developed by

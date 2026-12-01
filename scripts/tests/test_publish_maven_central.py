@@ -13,11 +13,20 @@ import publish_maven_central as publisher  # noqa: E402
 
 
 COMMIT = "a" * 40
+TAG_OBJECT = "b" * 40
+GITHUB = "https://github.com/example/engine"
 DEPLOYMENT_ID = "42d95972-6e9d-4fc4-9b81-5b70bca0ac00"
 DEPLOYMENT_NAME = f"unibpm-engine-{publisher.FORK_VERSION}-{COMMIT}"
 
 
 class CentralPublicationTest(unittest.TestCase):
+    def setUp(self):
+        git = patch.object(publisher.subprocess, "check_output", side_effect=lambda command, **kwargs: (
+            TAG_OBJECT if command[-1] == f"refs/tags/{publisher.FORK_VERSION}" else COMMIT
+        ))
+        git.start()
+        self.addCleanup(git.stop)
+
     def release_environment(self) -> dict[str, str]:
         return {
             "CI_SERVER_HOST": "scm.reunico.com",
@@ -26,7 +35,28 @@ class CentralPublicationTest(unittest.TestCase):
             "CI_COMMIT_TAG": publisher.FORK_VERSION,
             "CI_COMMIT_SHA": COMMIT,
             "CI_PIPELINE_ID": "123",
+            "PUBLIC_SOURCE_GITHUB_URL": GITHUB,
         }
+
+    def write_source_receipt(self):
+        publisher.SOURCE_RECEIPT.write_text(json.dumps({
+            **publisher.release_identity(COMMIT), "github": GITHUB,
+        }), encoding="utf-8")
+
+    def test_runtime_inventory_includes_embedded_and_both_boot4_modes(self):
+        with tempfile.TemporaryDirectory() as directory:
+            reports = Path(directory)
+            for mode in publisher.public_maven_consumer.MODES:
+                work = reports / mode
+                work.mkdir()
+                (work / "dependency-tree.txt").write_text(
+                    "example:consumer:jar:1.0.0\n"
+                    f"+- example:{mode}:jar:1.0.0:compile\n"
+                    "\\- example:test-only:jar:1.0.0:test\n",
+                )
+            inventory = publisher.public_maven_consumer.runtime_inventory(reports)
+            self.assertEqual(set(publisher.public_maven_consumer.MODES),
+                             {component["name"] for component in inventory["components"]})
 
     def test_release_requires_matching_protected_tag(self):
         release = self.release_environment()
@@ -123,8 +153,7 @@ class CentralPublicationTest(unittest.TestCase):
                 publisher.main(status_only=True)
             upload.assert_not_called()
 
-    def test_upload_and_resume_verify_signed_zip_without_source_mirrors(self):
-        tag_object = "b" * 40
+    def test_upload_and_resume_require_verified_source_mirrors(self):
         for resume in (False, True):
             with self.subTest(resume=resume), tempfile.TemporaryDirectory() as directory:
                 work = Path(directory)
@@ -141,8 +170,6 @@ class CentralPublicationTest(unittest.TestCase):
                 with patch.dict(os.environ, variables, clear=True), patch.multiple(
                     publisher, BUNDLE_DIR=work, REPORT=report, SOURCE_RECEIPT=work / "source-mirrors.json",
                 ), patch.object(
-                    publisher.subprocess, "check_output", side_effect=[COMMIT, COMMIT, tag_object, tag_object],
-                ), patch.object(
                     publisher, "upload_bundle", return_value=DEPLOYMENT_ID,
                 ) as upload, patch.object(
                     publisher, "wait_for_publication",
@@ -150,9 +177,15 @@ class CentralPublicationTest(unittest.TestCase):
                     publisher, "verify_central_downloads", return_value=11,
                 ) as verify_downloads:
                     (work / publisher.SIGNED_MANIFEST_NAME).write_text(json.dumps({
-                        **publisher.bundle_identity(COMMIT), "tagObject": tag_object,
-                        "sourceUrl": "", "signedSha256": digest,
+                        **publisher.release_identity(COMMIT),
+                        "sourceUrl": GITHUB, "signedSha256": digest,
                     }))
+                    with patch.dict(os.environ, variables):
+                        with self.assertRaisesRegex(ValueError, "GitHub source receipt is required"):
+                            publisher.main()
+                    upload.assert_not_called()
+                    wait.assert_not_called()
+                    self.write_source_receipt()
                     publisher.main()
                     if resume:
                         upload.assert_not_called()
@@ -163,7 +196,7 @@ class CentralPublicationTest(unittest.TestCase):
                     self.assertEqual({
                         "deploymentId": DEPLOYMENT_ID, "deploymentState": "PUBLISHED",
                         "gitCommitSha": COMMIT, "forkVersion": publisher.FORK_VERSION,
-                        "pipelineId": "123", "tagObject": tag_object,
+                        "pipelineId": "123", "tagObject": TAG_OBJECT,
                         "signedSha256": digest, "anonymousFilesVerified": 11,
                     }, json.loads(report.read_text()))
 
@@ -182,9 +215,10 @@ class CentralPublicationTest(unittest.TestCase):
     def write_manifest(self, directory: Path, inputs_sha256: str = "b" * 64) -> None:
         archive = directory / publisher.UNSIGNED_NAME
         manifest = {
-            **publisher.bundle_identity(COMMIT),
+            **publisher.release_identity(COMMIT),
             "sha256": publisher.sha256_file(archive),
             "inputsSha256": inputs_sha256,
+            "sourceUrl": GITHUB,
         }
         (directory / publisher.MANIFEST_NAME).write_text(json.dumps(manifest), encoding="utf-8")
 
@@ -211,10 +245,18 @@ class CentralPublicationTest(unittest.TestCase):
             self.assertNotIn("verify", maven)
             self.assertNotIn("clean", maven)
             self.assertIn("--with-documentation", staging)
-            self.assertNotIn("--project-url", staging)
+            self.assertEqual(GITHUB, staging[staging.index("--project-url") + 1])
             self.assertNotIn("--signing-key", run.call_args.args[0])
             restored = publisher.restore_bundle(COMMIT, Path(directory) / "restored")
             self.assertEqual([b"<project/>"], [file.read_bytes() for file in restored])
+
+    def test_prepare_requires_public_github_url_before_building(self):
+        with patch.dict(os.environ, {**self.release_environment(), "PUBLIC_SOURCE_GITHUB_URL": ""}, clear=True), patch.object(
+            publisher.build_inputs, "verify_current_outputs",
+        ) as verify_inputs:
+            with self.assertRaisesRegex(ValueError, "PUBLIC_SOURCE_GITHUB_URL"):
+                publisher.prepare_bundle()
+            verify_inputs.assert_not_called()
 
     def test_validate_requires_consumer_to_verify_the_same_build(self):
         with tempfile.TemporaryDirectory() as directory, patch.dict(
@@ -245,11 +287,26 @@ class CentralPublicationTest(unittest.TestCase):
                 relative /= f"unibpm-engine-{publisher.FORK_VERSION}.pom"
                 self.assertEqual((repository / relative).read_bytes(), (candidate / relative).read_bytes())
 
-            with patch.object(publisher.public_maven_consumer, "verify", side_effect=verify) as check:
+            with patch.object(publisher.public_maven_consumer, "verify", side_effect=verify) as check, patch.object(
+                publisher, "write_public_maven_sbom",
+            ) as sbom:
                 publisher.verify_public_consumer()
                 check.assert_called_once()
+                sbom.assert_called_once()
             original = publisher.sha256_file(archive)
+            with self.assertRaisesRegex(ValueError, "requires the maven dependency scan"):
+                publisher.validate_prepared_bundle()
+            for scope, subdir in (("maven", ""), ("run4", "run-4-dependency-scan"),
+                                  ("webapp", "webapp-dependency-scan")):
+                triage = directory / subdir / "fork-dependency-scan-triage.json"
+                triage.parent.mkdir(exist_ok=True)
+                triage.write_text(json.dumps({
+                    "scope": scope, "publicZipSha256": original, "blockingFindings": 0, "policyError": None,
+                }))
             publisher.validate_prepared_bundle()
+            triage.write_text(triage.read_text().replace(original, "b" * 64))
+            with self.assertRaisesRegex(ValueError, "webapp dependency scan did not approve"):
+                publisher.validate_prepared_bundle()
             self.assertEqual(original, publisher.sha256_file(archive))
             pom, = repository.rglob("*.pom")
             pom.write_bytes(b"<different-project/>")
@@ -274,6 +331,9 @@ class CentralPublicationTest(unittest.TestCase):
             with patch.dict(os.environ, {"CI_PIPELINE_ID": "124"}):
                 with self.assertRaisesRegex(ValueError, "does not match this release"):
                     publisher.sign_bundle(COMMIT, directory / "key.asc", "A" * 40, "passphrase")
+            with patch.object(publisher.subprocess, "check_output", return_value="c" * 40):
+                with self.assertRaisesRegex(ValueError, "does not match this release tag"):
+                    publisher.sign_bundle(COMMIT, directory / "key.asc", "A" * 40, "passphrase")
             archive.write_bytes(b"unexpected archive bytes")
             with self.assertRaisesRegex(ValueError, "does not match this release"):
                 publisher.sign_bundle(COMMIT, directory / "key.asc", "A" * 40, "passphrase")
@@ -296,7 +356,9 @@ class CentralPublicationTest(unittest.TestCase):
     def test_signing_keeps_maven_bytes_and_passes_secrets_on_stdin(self):
         with tempfile.TemporaryDirectory() as directory, patch.dict(
             os.environ, self.release_environment(), clear=True,
-        ), patch.object(publisher, "BUNDLE_DIR", Path(directory)), patch.object(publisher.subprocess, "run") as run:
+        ), patch.multiple(
+            publisher, BUNDLE_DIR=Path(directory), SOURCE_RECEIPT=Path(directory) / "source-mirrors.json",
+        ), patch.object(publisher.subprocess, "run") as run:
             directory = Path(directory)
             repository = directory / "repository"
             files = self.fixture_repository(repository)
@@ -310,10 +372,16 @@ class CentralPublicationTest(unittest.TestCase):
             run.side_effect = command
             private_key = directory / "key.asc"
             private_key.write_text("synthetic signing key")
-            with patch.dict(os.environ, {
+            sign_variables = {
                 "GPG_PRIVATE_KEY": str(private_key), "GPG_KEY_FINGERPRINT": "A" * 40,
                 "MAVEN_GPG_PASSPHRASE": "synthetic-passphrase",
-            }), patch.object(publisher.subprocess, "check_output", return_value=COMMIT):
+            }
+            with patch.dict(os.environ, sign_variables):
+                with self.assertRaisesRegex(ValueError, "GitHub source receipt is required"):
+                    publisher.sign_verified_bundle()
+                run.assert_not_called()
+            self.write_source_receipt()
+            with patch.dict(os.environ, sign_variables):
                 publisher.sign_verified_bundle()
                 signed = publisher.checked_signed_bundle(COMMIT)
             with ZipFile(signed) as archive:

@@ -1275,6 +1275,7 @@ def verify_java_packages() -> None:
             "qa/test-db-instance-migration/unibpm-724-smoke/MigrationSeed.java",
             "qa/test-db-instance-migration/unibpm-724-smoke/LegacyUpgradeDelegate.java",
             "scripts/tests/fixtures/public-maven/EmbeddedEngineSmokeTest.java",
+            "mybatis/src/test/java/org/unibpm/verification/MyBatisBackportTest.java",
             "spring-boot-4-starter/starter-webapp/src/test/java/org/unibpm/verification/BootRuntimeSmokeTest.java",
             "spring-boot-4-starter/starter-webapp/src/test/java/org/unibpm/verification/CoreRuntimeSmokeTest.java",
             "spring-boot-4-starter/starter-webapp/src/test/java/org/unibpm/verification/PostgresqlUpgradeSmokeTest.java",

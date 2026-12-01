@@ -1,0 +1,30 @@
+[
+  {
+    "scope": "webapp",
+    "ecosystem": "npm",
+    "package": "angular",
+    "version": "1.8.3",
+    "advisory": "CVE-2024-21490",
+    "kind": "backport",
+    "reason": "The npm inventory keeps the upstream version. The build applies the Debian backport for this advisory before bundling AngularJS.",
+    "patch": "webapps/frontend/scripts/patches/angular.patch",
+    "patchSha256": "bec650a9429cf5b7acde5fdd7af7fdb2e173323ae2b6b203754a7b1991e44ac8",
+    "verification": "fork:maven-verify runs apply-browser-security-patches.js --verify after the Webapp build. Review its output and the packaged lib/deps.js for the candidate.",
+    "approval": null,
+    "expires": null
+  },
+  {
+    "scope": "webapp",
+    "ecosystem": "npm",
+    "package": "angular",
+    "version": "1.8.3",
+    "advisory": "CVE-2026-11998",
+    "kind": "backport",
+    "reason": "The npm inventory keeps the upstream version. The build applies the upstream fix for this advisory before bundling AngularJS.",
+    "patch": "webapps/frontend/scripts/patches/angular.patch",
+    "patchSha256": "bec650a9429cf5b7acde5fdd7af7fdb2e173323ae2b6b203754a7b1991e44ac8",
+    "verification": "fork:maven-verify runs apply-browser-security-patches.js --verify after the Webapp build. Review its output and the packaged lib/deps.js for the candidate.",
+    "approval": null,
+    "expires": null
+  }
+]

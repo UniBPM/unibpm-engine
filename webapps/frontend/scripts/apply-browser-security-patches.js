@@ -6,6 +6,9 @@ const {readFileSync} = require('node:fs');
 const {dirname, join} = require('node:path');
 const {xlts} = require('../package.json');
 
+const verifyOnly = process.argv[2] === '--verify';
+const publicRelease = process.env.PREPARE_PUBLIC_MAVEN === 'true';
+
 const versions = {
   angular: '1.8.3',
   'angular-resource': '1.8.3',
@@ -17,11 +20,13 @@ for (const [name, version] of Object.entries(versions)) {
   const manifestPath = require.resolve(`${name}/package.json`);
   const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
   const xltsGroup = name === 'bootstrap' ? 'bootstrap' : 'angular';
-  const xltsName = name === 'bootstrap' ? 'bootstrap' : 'angularjs';
-  const xltsSuffix = name.startsWith('angular-') ? `-${name.slice('angular-'.length)}` : '';
+  const xltsName = name.replace(/^angular/, 'angularjs');
+  if (publicRelease && manifest.name.startsWith('@neverendingsupport/')) {
+    throw new Error(`The public release requires the open-source ${name}@${version} package`);
+  }
   if (
     manifest.name === `@neverendingsupport/${xltsName}` &&
-    manifest.version === `${xlts[xltsGroup][name]}${xltsSuffix}`
+    manifest.version === xlts[xltsGroup][name]
   ) {
     continue;
   }
@@ -42,9 +47,13 @@ for (const [name, version] of Object.entries(versions)) {
     });
 
   if (apply('--reverse', '--check').status === 0) continue;
+  if (verifyOnly) {
+    throw new Error(`The security backport for ${name}@${version} has not been applied`);
+  }
   const result = apply('--whitespace=nowarn');
   if (result.status !== 0) {
     throw new Error(`Could not apply the ${name} security backport: ${result.error || result.stderr}`);
   }
   console.log(`Applied security backports to ${name}@${version}`);
 }
+if (verifyOnly) console.log('Verified the security backports in the installed Webapp dependencies');

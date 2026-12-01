@@ -19,6 +19,7 @@ case "${1:-}" in
   "")
     ;;
   --public-release)
+    export PREPARE_PUBLIC_MAVEN=true
     goals+=(
       org.apache.maven.plugins:maven-source-plugin:3.4.0:jar-no-fork
       org.apache.maven.plugins:maven-javadoc-plugin:3.11.3:jar

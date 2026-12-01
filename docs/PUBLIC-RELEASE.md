@@ -29,7 +29,7 @@
 | Compatibility | The checks in [Compatibility guards](COMPATIBILITY-GUARDS.md), a fresh Maven consumer, and a PostgreSQL migration of an active Camunda process with history pass for the candidate. |
 | Release pipeline | Verify that release jobs reuse files from a single build of the candidate commit. Keep the test results, Sources and Javadoc JARs, signatures, dependency scan, SBOM, license audit and checksums with its SHA. |
 | Maven Central | Review the source JARs and generated POMs. Verify unauthenticated access to the published Maven coordinates. |
-| Additional public channels | Review the Git history before opening the source mirrors. For each enabled channel, verify anonymous access to the source tag, the Maven files or the Run archives from the release. |
+| GitHub sources | Review the tagged tree and the entire reachable Git history. Verify anonymous access to the exact approved release tag before signing the Maven bundle. |
 | Documentation and community | Publish the Russian documentation linked from the [README](../README.md) and verify the UniBPM Engine forum section. |
 | Review and acceptance | Record independent review and acceptance, fixes and unresolved limits in the MR. For the AI First pilot, record the effort, time, available AI costs and iterations. |
 
@@ -78,7 +78,7 @@ An application that already manages its platform uses the new catalogue and decl
 
 ## Stage public Maven artifacts locally
 
-Run these commands from the repository root to stage a local public Maven repository:
+Run these commands from a clean checkout to stage a local public Maven repository:
 
 ```bash
 selectors=":camunda-bom,:camunda-bom-spring-boot-4,:camunda-spring-boot-4-parent"
@@ -94,18 +94,19 @@ python3 scripts/prepare-public-maven-repository.py \
   --with-documentation
 ```
 
+The public build uses the locked open-source Webapp dependencies and checks the security backports before bundling them.
+
 The local Maven repository contains 26 runtime JARs, both BOMs and the Spring Boot 4 application parent. The script selects shared artifacts and Boot 4 artifacts. It removes managed entries for excluded fork modules. Runtime POMs use the resolved build model and the published coordinates. The embedded Maven metadata uses the same coordinates as the staged POMs.
 
-The engine brings `unibpm-engine-mybatis` transitively. It retains the MyBatis 3.5.15 SQL mapper and carries updated OGNL and Javassist. Consumers that also declare `org.mybatis:mybatis` need to exclude the extra JAR to keep one implementation on the classpath.
+The engine brings `unibpm-engine-mybatis` transitively. It retains the MyBatis 3.5.15 SQL mapper and carries updated OGNL and Javassist. Consumers that also declare `org.mybatis:mybatis` need to exclude the extra JAR to keep one implementation on the classpath. [Backport decision and verification](ADR-MYBATIS-BACKPORT.md)
 
-Use the generated path as a `file:` Maven repository for compatibility tests. The output directory must be new. The POMs record the Reunico GitLab project URL and the Git tag matching the Maven version. If a public GitHub mirror is configured for the release, the jobs use its URL in the POMs. To set the metadata in a local candidate, pass the HTTPS web URL with `--project-url` and the release tag with `--scm-tag`.
+Use the generated path as a `file:` Maven repository for compatibility tests. The output directory must be new. The protected release jobs use the public GitHub project URL and the release tag in generated POMs. Set the same metadata in a local candidate with `--project-url` and `--scm-tag`.
 
 ## Release jobs
 
-The protected GitLab release tag identifies the version published to Maven
-Central. The signing job signs the consumer-verified Maven bundle and the
-publication job checks the public files by anonymous HTTPS. Source mirrors,
-the Russian Maven repository and Run downloads have their own publication jobs.
+Publish the audited GitLab release tag to GitHub and verify anonymous access.
+The signing job requires that evidence and signs the consumer-verified Maven
+bundle. The Central publication job checks the public files by anonymous HTTPS.
 [Maintainer runbook](GITLAB-CI-RELEASE.md#publish-to-maven-central-from-gitlab).
 
 ## Run distribution
@@ -114,8 +115,8 @@ The Boot 4 build produces `distro/run-4/distro/target/unibpm-engine-run-boot4-<v
 
 ## Security work before publication
 
-- Inspect the patched MyBatis JAR for the embedded OGNL version and verify the supported SQL dialects, including PostgreSQL migration. The release SBOM records the embedded libraries using metadata from that JAR.
-- Webapp builds apply open backports from `webapps/frontend/scripts/patches`. The npm audit reports upstream package versions, so match each finding to the patches in the actual browser bundle. Verify Cockpit, Tasklist and Admin before publishing the complete Run distribution.
+- Verify the MyBatis backport tests and the supported SQL dialects, including PostgreSQL migration. The release SBOM records the embedded libraries using metadata from the packaged JAR.
+- Webapp builds apply open backports from `webapps/frontend/scripts/patches`. Match advisory findings against the actual browser bundle and record approved High exceptions in the release policy registry. Verify Cockpit, Tasklist and Admin using the release candidate.
 - Spring Framework 6.2.19 is the last open source Spring Framework 6.2 release. The publisher lists commercial 6.2 fixes for CVE-2026-47884 and CVE-2026-47890. The public release includes the Boot 4 integration. The Boot 3 line remains available internally.
 
 ## Release preparation
@@ -126,4 +127,4 @@ The Boot 4 build produces `distro/run-4/distro/target/unibpm-engine-run-boot4-<v
 4. Build SBOMs from the final dependency graph and Run distribution. Scan Java and bundled JavaScript dependencies. Update affected dependencies and backport supported fixes. Confirm the use and applicability of findings without an upstream patch before describing the release as fixed. Run REST, Webapp, Keycloak, scripting, async execution and PostgreSQL migration smoke tests. Use the container and deployment checks in the maintainer runbook for that delivery.
 5. Verify `com.unibpm.engine` or its parent namespace `com.unibpm` in [Sonatype Central Portal](https://central.sonatype.org/register/namespace/) and confirm the [publishing tier](https://central.sonatype.org/publish/maven-central-publishing-limits/#company-or-commercial-publishing). Run the publication jobs on the verified tag and retain their receipts.
 
-Plan opening the source repository separately. Before publishing its Git history, review it for secrets, private hosts, release evidence and internal automation. Review workflows and TLS fixtures before enabling public builds. Prepare the public README, contribution instructions and vulnerability reporting route.
+Before opening the tagged Git history, review it for secrets, private hosts, release evidence and internal automation. Review workflows and TLS fixtures before enabling public builds. Prepare the public README, contribution instructions and vulnerability reporting route.

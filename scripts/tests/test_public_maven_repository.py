@@ -12,6 +12,50 @@ tag = staging["tag"]
 
 
 class PublicMavenRepositoryTest(unittest.TestCase):
+    def test_mybatis_attachments_require_both_embedded_source_packages_and_keep_notices(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            runtime = root / "mybatis/target/mapper.jar"
+            docs = runtime.parent / "public-docs"
+            docs.mkdir(parents=True)
+
+            def write_jar(path, entries):
+                with ZipFile(path, "w") as archive:
+                    for name, content in entries.items():
+                        archive.writestr(name, content)
+
+            notices = {
+                "META-INF/LICENSE": "synthetic license",
+                "META-INF/NOTICE": "synthetic notice",
+                "META-INF/UNIBPM-MYBATIS-NOTICE": "synthetic backport attribution",
+            }
+            write_jar(runtime, notices)
+            write_jar(docs / "mapper-sources.jar", {"org/apache/ibatis/Mapper.java": "synthetic"})
+            write_jar(docs / "mapper-javadoc.jar", {"index.html": "synthetic"})
+            donor = docs / "embedded-library-sources.jar"
+            ognl = "org/apache/ibatis/ognl/Example.java"
+            javassist = "org/apache/ibatis/javassist/Example.java"
+            write_jar(donor, {ognl: "synthetic"})
+            stem = root / "candidate"
+            row = {
+                "artifact_id": "camunda-mybatis", "group_id": "org.camunda.bpm",
+                "expected_output": str(runtime.relative_to(root)),
+            }
+            args = (stem, row, ("com.unibpm.engine", "unibpm-engine-mybatis"), b"<project/>",
+                    ET.Element(tag("project")), "https://github.com/example/engine")
+            stage = staging["stage_attachments"]
+            with patch.dict(stage.__globals__, {"ROOT": root}):
+                with self.assertRaisesRegex(ValueError, "missing Java sources under .*javassist"):
+                    stage(*args)
+                write_jar(donor, {ognl: "synthetic", javassist: "synthetic"})
+                stage(*args)
+            with ZipFile(root / "candidate-sources.jar") as archive:
+                self.assertIn(ognl, archive.namelist())
+                self.assertIn(javassist, archive.namelist())
+            for name in ("candidate-sources.jar", "candidate-javadoc.jar"):
+                with ZipFile(root / name) as archive:
+                    self.assertEqual(notices, {key: archive.read(key).decode() for key in notices})
+
     def test_public_names_use_the_product_prefix(self):
         allowlist = staging["read_allowlist"]()
         mapping = staging["read_coordinate_map"](allowlist)

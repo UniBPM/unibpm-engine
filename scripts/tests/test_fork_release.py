@@ -146,12 +146,11 @@ class ForkReleaseValidationTest(unittest.TestCase):
         publish_job = ci_job(pipeline, "release:central-publish")
         status_job = ci_job(pipeline, "release:central-status")
         manual_rules = ci_job(pipeline, ".public-tag-publish")
-        mirror_rules = ci_job(pipeline, ".public-mirror-tag-publish")
-        for job in (prepare_job, manual_rules, mirror_rules, status_job):
+        for job in (prepare_job, manual_rules, status_job):
             self.assertIn(r'CI_COMMIT_TAG =~ /^7\.25\.[0-9]+$/ && $CI_COMMIT_REF_PROTECTED == "true"', job)
         self.assertIn("  stage: release-check", prepare_job)
         self.assertNotIn("  needs:", prepare_job)
-        self.assertIn("  dependencies:\n    - fork:fresh-consumer", prepare_job)
+        self.assertIn("  dependencies:\n    - fork:fresh-consumer\n    - fork:dependency-scan", prepare_job)
         self.assertIn("publish_maven_central.py --validate-prepared", prepare_job)
         self.assertNotIn("  environment:", prepare_job)
         build_job = ci_job(pipeline, "fork:maven-verify")
@@ -172,30 +171,37 @@ class ForkReleaseValidationTest(unittest.TestCase):
         self.assertIn("  stage: publish", manual_rules)
         sign_job = ci_job(pipeline, "release:public-maven-sign")
         mirrors_job = ci_job(pipeline, "release:public-sources")
-        russian_job = ci_job(pipeline, "release:russian-maven-publish")
-        run_job = ci_job(pipeline, "release:public-run")
-        for job in (publish_job, sign_job, mirror_rules):
+        for job in (publish_job, sign_job, mirrors_job):
             self.assertIn("extends: .public-tag-publish", job)
-        for job in (mirrors_job, russian_job, run_job):
-            self.assertIn("extends: .public-mirror-tag-publish", job)
-        self.assertIn("&& $PUBLIC_SOURCE_GITHUB_URL'", mirror_rules)
-        self.assertIn("    - when: never", mirror_rules)
-        self.assertNotIn("PUBLIC_SOURCE_", manual_rules)
+            self.assertNotIn("optional: true", job)
         self.assertIn("job: release:central-prepare\n      artifacts: true", sign_job)
         self.assertIn("job: release:central-prepare\n      artifacts: false", mirrors_job)
-        for job in (publish_job, russian_job):
-            self.assertIn("job: release:public-maven-sign\n      artifacts: true", job)
-        self.assertNotIn("job: release:public-sources", publish_job)
-        self.assertIn("job: release:public-sources\n      artifacts: true", russian_job)
-        self.assertIn("job: release:central-publish\n      artifacts: true", russian_job)
-        for name in ("release:public-sources", "fork:maven-verify", "fork:camunda-run"):
-            self.assertIn(f"job: {name}\n      artifacts: true", run_job)
+        self.assertIn("job: release:public-maven-sign\n      artifacts: true", publish_job)
+        for job in (sign_job, publish_job):
+            self.assertIn("job: release:public-sources\n      artifacts: true", job)
+        self.assertNotIn("release:russian-maven-publish:", pipeline)
+        self.assertNotIn("release:public-run:", pipeline)
         self.assertIn("    name: maven-central", publish_job)
         self.assertIn("      when: manual", status_job)
         self.assertIn("      allow_failure: true", status_job)
         self.assertIn("  dependencies: []", status_job)
         self.assertIn("    action: verify", status_job)
         self.assertIn("publish_maven_central.py --status-only", status_job)
+
+    def test_dependency_gate_preserves_all_scan_scopes_and_propagates_failures(self) -> None:
+        pipeline = (ROOT / ".gitlab/ci/fork-release.yml").read_text(encoding="utf-8")
+        scan_job = ci_job(pipeline, "fork:dependency-scan")
+        self.assertIn("  stage: security", scan_job)
+        self.assertNotIn("allow_failure: true", scan_job)
+        self.assertEqual(4, scan_job.count("|| status=1"))
+        self.assertIn('exit "$status"', scan_job)
+        self.assertIn("    when: always", scan_job)
+        self.assertIn("--internal-inventory", scan_job)
+        for name in ("fork-dependency-scan-triage.json", "run-4-dependency-scan/", "webapp-dependency-scan/",
+                     "internal-dependency-scan/"):
+            self.assertIn(f"build/reports/{name}", scan_job)
+        self.assertIn("job: fork:fresh-consumer\n          artifacts: true", scan_job)
+        self.assertIn("build/reports/unibpm-public-maven-sbom.cdx.json", ci_job(pipeline, "fork:fresh-consumer"))
 
     def test_connect_wiremock_tests_use_dynamic_ports(self) -> None:
         test_sources = (

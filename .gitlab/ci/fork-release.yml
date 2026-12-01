@@ -143,6 +143,7 @@ fork:maven-verify:
         ./scripts/verify-supported-scope.sh
       fi
     - python3 scripts/ci/generate_run_sbom.py --maven-cache "$CI_PROJECT_DIR/.m2/repository"
+    - (cd webapps/frontend && node/node scripts/apply-browser-security-patches.js --verify)
     - >-
       (cd webapps/frontend && node/node node/node_modules/npm/bin/npm-cli.js
       sbom --offline --omit=dev --sbom-format=cyclonedx)
@@ -204,6 +205,7 @@ fork:fresh-consumer:
       - build/reports/publication-consumer-4/
       - build/reports/publication-consumer-4-parent/
       - build/reports/public-maven-consumers/
+      - build/reports/unibpm-public-maven-sbom.cdx.json
 
 fork:camunda-run:
   extends: .fork-verification
@@ -263,6 +265,7 @@ fork:sbom:
     - ./scripts/verify-build-toolchain.sh
     - python3 scripts/ci/publication_input_bundle.py restore
     - ./scripts/ci/generate-release-sbom.sh
+    - sha256sum build/reports/publication-inputs.json > build/reports/sbom-publication-inputs.sha256
   artifacts:
     when: always
     expire_in: 30 days
@@ -271,37 +274,59 @@ fork:sbom:
       - build/reports/unibpm-release-sbom.cdx.json.sha256
       - build/reports/unibpm-release-sbom-boot3.cdx.json
       - build/reports/unibpm-release-sbom-boot4.cdx.json
+      - build/reports/sbom-publication-inputs.sha256
       - build/reports/unibpm-run-4-sbom.cdx.json
       - build/reports/webapp-dependencies.cdx.json
       - build/reports/license-compliance.txt
       - build/reports/publication-consumer-smoke.txt
 
 fork:dependency-scan:
-  extends: .public-maven-verification
   stage: security
+  rules:
+    - if: '$CI_COMMIT_TAG =~ /^7\.25\.[0-9]+$/ && $CI_COMMIT_REF_PROTECTED == "true"'
+      variables:
+        PREPARE_PUBLIC_MAVEN: "true"
+      needs:
+        - job: fork:sbom
+          artifacts: true
+        - job: fork:fresh-consumer
+          artifacts: true
+    - !reference [.fork-verification, rules]
   needs:
     - job: fork:sbom
       artifacts: true
   cache: []
   script:
-    - python3 scripts/ci/run_dependency_scan.py
     - |
+      status=0
       if [ "${PREPARE_PUBLIC_MAVEN:-}" = true ]; then
+        sha256sum -c build/reports/sbom-publication-inputs.sha256 || exit 1
+        archive=target/public-maven/unibpm-engine-public.zip
+        python3 scripts/ci/run_dependency_scan.py --public-archive "$archive" || status=1
         python3 scripts/ci/run_dependency_scan.py --offline-ecosystem maven \
+          --public-archive "$archive" \
           --sbom build/reports/unibpm-run-4-sbom.cdx.json \
-          --output-directory build/reports/run-4-dependency-scan
+          --output-directory build/reports/run-4-dependency-scan || status=1
         python3 scripts/ci/run_dependency_scan.py --offline-ecosystem npm \
+          --public-archive "$archive" \
           --sbom build/reports/webapp-dependencies.cdx.json \
-          --output-directory build/reports/webapp-dependency-scan
+          --output-directory build/reports/webapp-dependency-scan || status=1
+      else
+        python3 scripts/ci/run_dependency_scan.py --internal-inventory \
+          --sbom build/reports/unibpm-release-sbom.cdx.json \
+          --output-directory build/reports/internal-dependency-scan || status=1
       fi
+      exit "$status"
   artifacts:
     when: always
     expire_in: 90 days
     paths:
       - build/reports/fork-dependency-scan-osv.json
       - build/reports/fork-dependency-scan-summary.txt
+      - build/reports/fork-dependency-scan-triage.json
       - build/reports/run-4-dependency-scan/
       - build/reports/webapp-dependency-scan/
+      - build/reports/internal-dependency-scan/
 
 fork:docker-scope:
   extends: .fork-verification
@@ -413,6 +438,7 @@ release:central-prepare:
     - when: never
   dependencies:
     - fork:fresh-consumer
+    - fork:dependency-scan
   script:
     - python3 scripts/ci/publish_maven_central.py --validate-prepared
   artifacts:
@@ -436,16 +462,8 @@ release:central-prepare:
     - set +x
     - unset MAVEN_CONFIG
 
-.public-mirror-tag-publish:
-  extends: .public-tag-publish
-  rules:
-    - if: '$CI_COMMIT_TAG =~ /^7\.25\.[0-9]+$/ && $CI_COMMIT_REF_PROTECTED == "true" && $PUBLIC_SOURCE_GITHUB_URL'
-      when: manual
-      allow_failure: false
-    - when: never
-
 release:public-sources:
-  extends: .public-mirror-tag-publish
+  extends: .public-tag-publish
   resource_group: unibpm-public-sources
   environment:
     name: public-sources
@@ -458,7 +476,7 @@ release:public-sources:
   artifacts:
     expire_in: 1 year
     paths:
-      - build/reports/public-source-mirrors.json
+      - build/reports/public-source-publication.json
 
 release:public-maven-sign:
   extends: .public-tag-publish
@@ -467,6 +485,8 @@ release:public-maven-sign:
     name: public-maven-signing
   needs:
     - job: release:central-prepare
+      artifacts: true
+    - job: release:public-sources
       artifacts: true
   script:
     - ./scripts/ci/install-ci-tools.sh gnupg
@@ -484,6 +504,8 @@ release:central-publish:
     name: maven-central
     url: https://central.sonatype.com/publishing/deployments
   needs:
+    - job: release:public-sources
+      artifacts: true
     - job: release:public-maven-sign
       artifacts: true
   script:
@@ -494,46 +516,6 @@ release:central-publish:
     expire_in: 1 year
     paths:
       - build/reports/maven-central-publication.json
-
-release:russian-maven-publish:
-  extends: .public-mirror-tag-publish
-  resource_group: unibpm-public-russian-maven
-  environment:
-    name: public-russian-maven
-  needs:
-    - job: release:public-sources
-      artifacts: true
-    - job: release:public-maven-sign
-      artifacts: true
-    - job: release:central-publish
-      artifacts: true
-  script:
-    - ./scripts/ci/install-ci-tools.sh curl
-    - python3 scripts/ci/publish_public_release.py maven
-  artifacts:
-    expire_in: 1 year
-    paths:
-      - build/reports/russian-maven-publication.json
-
-release:public-run:
-  extends: .public-mirror-tag-publish
-  resource_group: unibpm-public-run
-  environment:
-    name: public-run
-  needs:
-    - job: release:public-sources
-      artifacts: true
-    - job: fork:maven-verify
-      artifacts: true
-    - job: fork:camunda-run
-      artifacts: true
-  script:
-    - ./scripts/ci/install-ci-tools.sh curl
-    - python3 scripts/ci/publish_public_release.py run
-  artifacts:
-    expire_in: 1 year
-    paths:
-      - build/reports/public-run-publication.json
 
 release:central-status:
   stage: publish

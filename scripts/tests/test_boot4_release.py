@@ -23,6 +23,7 @@ def load(name, path):
 
 release = load("release", "scripts/lib/fork_release.py")
 sboms = load("sboms", "scripts/ci/merge_release_sboms.py")
+verify_sbom = load("verify_sbom", "scripts/ci/verify_release_sbom.py")
 reactor_report = load("reactor_report", "scripts/lib/create_reactor_report.py")
 
 
@@ -30,6 +31,17 @@ class Boot4ReleaseTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.roots = release.pom_roots()
+
+    def test_public_sbom_uses_shared_and_boot4_runtime_coordinates(self):
+        expected = verify_sbom.expected_runtime(public=True)
+        self.assertEqual(26, len(expected))
+        shared = ("com.unibpm.engine", "unibpm-engine-mybatis", release.FORK_VERSION)
+        legacy = ("org.camunda.bpm", "camunda-engine-spring-6", release.FORK_VERSION)
+        boot4 = ("com.unibpm.engine", "unibpm-engine-spring-7", release.FORK_VERSION)
+        self.assertIn(shared, expected)
+        self.assertIn(boot4, expected)
+        self.assertNotIn(legacy, expected)
+        self.assertIn(legacy, verify_sbom.expected_runtime())
 
     def test_missing_spring7_is_rejected_as_propagating_dependency(self):
         rows = [r for r in release.read_allowlist() if r["artifact_id"] != "camunda-engine-spring-7"]

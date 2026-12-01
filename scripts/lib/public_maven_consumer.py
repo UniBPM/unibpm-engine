@@ -5,6 +5,7 @@ from pathlib import Path
 import re
 import shutil
 import subprocess
+from urllib.parse import quote, urlencode
 from xml.etree import ElementTree
 
 from check_maven_repository import sha256_file
@@ -13,6 +14,7 @@ from fork_release import FORK_VERSION, ROOT, verify_consumer_tomcat, verify_keyc
 
 GROUP = "com.unibpm.engine"
 PUBLIC_CACHE_PATH = Path("com/unibpm/engine")
+MODES = ("embedded", "boot4-bom", "boot4-parent")
 FIXTURES = ROOT / "scripts/tests/fixtures/public-maven"
 BOOT_TESTS = ROOT / "spring-boot-4-starter/starter-webapp/src/test/java/org/unibpm/verification"
 KEYCLOAK_TESTS = ROOT / "extensions/keycloak-spring-7/src/test/java/org/unibpm/verification"
@@ -105,10 +107,48 @@ def verify_resolution(tree: str, cache: Path, repository: Path, mode: str) -> No
                 raise ValueError(f"{mode} did not resolve {resolved.name} from the public ZIP")
 
 
+def runtime_inventory(reports: Path) -> dict:
+    components = {}
+    for mode in MODES:
+        tree = reports / mode / "dependency-tree.txt"
+        for line in tree.read_text(encoding="utf-8").splitlines()[1:]:
+            if not line.strip():
+                continue
+            fields = line.lstrip(" |+\\-").split(":")
+            if len(fields) not in (5, 6) or any(not field for field in fields):
+                raise ValueError(f"{mode} has an unrecognized Maven dependency tree entry")
+            group, artifact, kind, *identity = fields
+            version, scope = identity[-2:]
+            if scope in {"test", "provided", "system"}:
+                continue
+            if scope not in {"compile", "runtime"}:
+                raise ValueError(f"{mode} has an unsupported Maven dependency scope")
+            qualifiers = {}
+            if len(identity) == 3:
+                qualifiers["classifier"] = identity[0]
+            if kind != "jar":
+                qualifiers["type"] = kind
+            purl = f"pkg:maven/{quote(group)}/{quote(artifact)}@{quote(version)}"
+            if qualifiers:
+                purl += "?" + urlencode(qualifiers)
+            components[purl] = {
+                "type": "library", "group": group, "name": artifact, "version": version,
+                "purl": purl, "bom-ref": purl,
+            }
+    return {
+        "bomFormat": "CycloneDX", "specVersion": "1.6", "version": 1,
+        "metadata": {"component": {
+            "type": "application", "name": "UniBPM public Maven consumer inventory", "version": FORK_VERSION,
+        }},
+        "components": [components[key] for key in sorted(components)],
+        "dependencies": [],
+    }
+
+
 def verify(repository: Path, work: Path, reports: Path) -> None:
     repository = repository.resolve()
     cache = work / "maven-cache"
-    for mode in ("embedded", "boot4-bom", "boot4-parent"):
+    for mode in MODES:
         project = work / mode
         tests = project / "src/test/java/org/unibpm/verification"
         tests.mkdir(parents=True)

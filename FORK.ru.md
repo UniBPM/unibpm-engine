@@ -373,7 +373,8 @@ Read-only verification set после `pipeline:start`:
 - ручная job `release:maven-publish` — публикация по внутреннему allowlist.
 
 Pipeline защищённого тега `7.25.x` проверяет публичный ZIP и предоставляет
-ручную job публикации в Maven Central. [Процедура выпуска](docs/GITLAB-CI-RELEASE.md#publish-to-maven-central-from-gitlab).
+ручные jobs для публикации прошедшего аудит тега на GitHub, подписи
+артефактов и публикации в Maven Central. [Процедура выпуска](docs/GITLAB-CI-RELEASE.md#publish-to-maven-central-from-gitlab).
 
 ## 18. Dependency scanning
 
@@ -382,15 +383,13 @@ synthetic consumer graph, а не SBOM фактического UniBPM Jib image
 содержать все runtime-артефакты из allowlist с правильной версией и classifier. В том же job проверяются полнота license
 metadata и точное соответствие approved license labels.
 
-`fork:dependency-scan` использует OSV-Scanner `2.4.0`. Binary и официальный
-checksum input проверяются до запуска. Для первого релиза действует политика
-`REPORT_ONLY_FOR_FINDINGS`: корректно полученные findings сохраняются в отчёте,
-но сами по себе не делают job failed. Это не означает, что CVE исправлены или
-приняты навсегда.
-
-Ошибки скачивания, checksum, запуска scanner, сети/advisory service, пустой или
-повреждённый SBOM, malformed output и противоречивый result fail closed.
-Полный JSON и summary с уровнями severity сохраняются как CI artifacts.
+`fork:dependency-scan` сверяет контрольную сумму OSV-Scanner `2.4.0` до
+запуска. Для публичного выпуска он проверяет Maven-комплект с Boot 4, Run 4
+и Webapp. Critical, находки без известного уровня и ошибки сканирования
+блокируют выпуск. Для High требуется исправление или согласованное исключение
+для конкретной версии и advisory. Medium оформляются как дефекты, Low
+сохраняются в отчёте. Для внутреннего стека CI выпускает отдельный отчёт.
+[Политика и реестр исключений](docs/GITLAB-CI-RELEASE.md#sbom-and-dependency-scan-scope).
 
 ## 19. Как добавить ранее неподдерживаемый artifact
 

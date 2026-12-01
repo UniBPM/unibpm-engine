@@ -19,6 +19,7 @@ from urllib.parse import urlencode
 from uuid import UUID, uuid4
 from zipfile import BadZipFile, ZIP_DEFLATED, ZipFile
 import publication_input_bundle as build_inputs
+from merge_release_sboms import add_embedded_mybatis_libraries
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lib"))
 from fork_release import FORK_VERSION, ROOT  # noqa: E402
@@ -33,7 +34,7 @@ BUNDLE_DIR = ROOT / "target/public-maven"
 UNSIGNED_NAME = "unibpm-engine-public.zip"
 MANIFEST_NAME = "unibpm-engine-public.json"
 SIGNED_MANIFEST_NAME = "unibpm-engine-public-signed.json"
-SOURCE_RECEIPT = ROOT / "build/reports/public-source-mirrors.json"
+SOURCE_RECEIPT = ROOT / "build/reports/public-source-publication.json"
 RELEASE_CREDENTIALS = (
     "MAVEN_CENTRAL_USERNAME", "MAVEN_CENTRAL_PASSWORD", "GPG_PRIVATE_KEY",
     "GPG_KEY_FINGERPRINT", "MAVEN_GPG_PASSPHRASE",
@@ -72,10 +73,8 @@ def bundle_identity(commit: str) -> dict:
     return {"format": 2, "version": FORK_VERSION, "commit": commit, "pipelineId": pipeline_id}
 
 
-def github_project_url(*, required: bool = True) -> str:
+def github_project_url() -> str:
     url = os.environ.get("PUBLIC_SOURCE_GITHUB_URL", "")
-    if not url and not required:
-        return ""
     if (not re.fullmatch(r"https://github\.com/[A-Za-z0-9-]+/[A-Za-z0-9_.-]+", url)
             or url.rsplit("/", 1)[-1] in (".", "..") or url.endswith(".git")):
         raise ValueError("PUBLIC_SOURCE_GITHUB_URL must be the HTTPS GitHub project URL")
@@ -90,11 +89,15 @@ def release_identity(commit: str) -> dict:
 
 
 def check_source_receipt(commit: str) -> dict:
+    if not SOURCE_RECEIPT.is_file():
+        raise ValueError("the verified GitHub source receipt is required")
     receipt = json.loads(SOURCE_RECEIPT.read_text(encoding="utf-8"))
-    if any(receipt.get(key) != value for key, value in release_identity(commit).items()):
-        raise ValueError("source mirrors receipt does not match the protected release tag and pipeline")
+    if not isinstance(receipt, dict) or any(
+        receipt.get(key) != value for key, value in release_identity(commit).items()
+    ):
+        raise ValueError("source receipt does not match the protected release tag and pipeline")
     if receipt.get("github") != github_project_url():
-        raise ValueError("source mirrors receipt does not match the public GitHub project")
+        raise ValueError("source receipt does not match the public GitHub project")
     return receipt
 
 
@@ -108,8 +111,8 @@ def pack_repository(repository: Path, archive: Path) -> None:
 def prepare_bundle() -> None:
     for name in RELEASE_CREDENTIALS:
         os.environ.pop(name, None)
-    identity = bundle_identity(verify_release_ref())
-    source_url = github_project_url(required=False)
+    identity = release_identity(verify_release_ref())
+    source_url = github_project_url()
     build_inputs.verify_current_outputs()
     inputs_sha256 = sha256_file(build_inputs.MANIFEST)
     BUNDLE_DIR.mkdir(parents=True, exist_ok=True)
@@ -125,14 +128,14 @@ def prepare_bundle() -> None:
         subprocess.run([
             sys.executable, "scripts/prepare-public-maven-repository.py",
             "--effective-pom", str(effective_pom), "--output", str(repository), "--with-documentation",
-            *(["--project-url", source_url] if source_url else []),
+            "--project-url", source_url,
         ], cwd=ROOT, check=True)
         archive = work / UNSIGNED_NAME
         pack_repository(repository, archive)
         manifest = work / MANIFEST_NAME
         manifest.write_text(json.dumps({
             **identity, "sha256": sha256_file(archive), "inputsSha256": inputs_sha256,
-            **({"sourceUrl": source_url} if source_url else {}),
+            "sourceUrl": source_url,
         }, indent=2) + "\n", encoding="utf-8")
         archive.replace(BUNDLE_DIR / UNSIGNED_NAME)
         manifest.replace(BUNDLE_DIR / MANIFEST_NAME)
@@ -145,11 +148,10 @@ def checked_bundle(commit: str) -> tuple[Path, str]:
         raise ValueError("the public Maven bundle and its manifest are required")
     recorded = json.loads(manifest.read_text(encoding="utf-8"))
     inputs_sha256 = recorded.pop("inputsSha256", "") if isinstance(recorded, dict) else ""
-    source_url = recorded.pop("sourceUrl", "") if isinstance(recorded, dict) else ""
     if (not isinstance(inputs_sha256, str) or not re.fullmatch(r"[0-9a-f]{64}", inputs_sha256)
-            or recorded != {**bundle_identity(commit), "sha256": sha256_file(archive)}
-            or source_url != github_project_url(required=False)):
-        raise ValueError("public bundle does not match this release commit, pipeline or checksum")
+            or recorded != {**release_identity(commit), "sha256": sha256_file(archive),
+                            "sourceUrl": github_project_url()}):
+        raise ValueError("public bundle does not match this release tag, commit, pipeline or checksum")
     return archive, inputs_sha256
 
 
@@ -166,6 +168,18 @@ def public_consumer_marker(archive: Path) -> str:
     return f"Verified public Maven ZIP SHA-256: {sha256_file(archive)}"
 
 
+def write_public_maven_sbom(repository: Path, reports: Path, archive: Path) -> None:
+    inventory = public_maven_consumer.runtime_inventory(reports)
+    artifact = "unibpm-engine-mybatis"
+    jar = repository / "com/unibpm/engine" / artifact / FORK_VERSION / f"{artifact}-{FORK_VERSION}.jar"
+    add_embedded_mybatis_libraries(inventory, jar, group_id="com.unibpm.engine", artifact_id=artifact)
+    inventory["metadata"]["component"]["hashes"] = [{"alg": "SHA-256", "content": sha256_file(archive)}]
+    sbom = reports.parent / "unibpm-public-maven-sbom.cdx.json"
+    sbom.write_text(json.dumps(inventory, indent=2) + "\n", encoding="utf-8")
+    subprocess.run([sys.executable, "scripts/ci/verify_release_sbom.py", "--public", str(sbom)],
+                   cwd=ROOT, check=True)
+
+
 def verify_public_consumer() -> None:
     for name in RELEASE_CREDENTIALS:
         os.environ.pop(name, None)
@@ -177,7 +191,9 @@ def verify_public_consumer() -> None:
         work = Path(directory)
         repository = work / "repository"
         restore_bundle(commit, repository)
-        public_maven_consumer.verify(repository, work, build_inputs.REPORT_DIR / "public-maven-consumers")
+        reports = build_inputs.REPORT_DIR / "public-maven-consumers"
+        public_maven_consumer.verify(repository, work, reports)
+        write_public_maven_sbom(repository, reports, archive)
     with build_inputs.CONSUMER_REPORT.open("a", encoding="utf-8") as report:
         report.write(marker + "\n")
     print(f"PASS: {marker}")
@@ -187,7 +203,18 @@ def validate_prepared_bundle() -> None:
     archive, inputs_sha256 = checked_bundle(verify_release_ref())
     if public_consumer_marker(archive) not in checked_build_inputs(inputs_sha256):
         raise ValueError("fresh-consumer did not test this public Maven ZIP")
-    print("PASS: public Maven bundle matches the build and ZIP verified by fresh-consumer")
+    digest = sha256_file(archive)
+    for scope, directory in (("maven", ""), ("run4", "run-4-dependency-scan"),
+                             ("webapp", "webapp-dependency-scan")):
+        report = build_inputs.REPORT_DIR / directory / "fork-dependency-scan-triage.json"
+        if not report.is_file():
+            raise ValueError(f"the public Maven ZIP requires the {scope} dependency scan")
+        scan = json.loads(report.read_text(encoding="utf-8"))
+        if (not isinstance(scan, dict) or scan.get("publicZipSha256") != digest
+                or scan.get("scope") != scope or scan.get("blockingFindings") != 0
+                or scan.get("policyError") is not None):
+            raise ValueError(f"the {scope} dependency scan did not approve this public Maven ZIP")
+    print("PASS: the public Maven ZIP passed consumer verification and dependency scanning")
 
 
 def restore_bundle(commit: str, repository: Path) -> list[Path]:
@@ -248,6 +275,7 @@ def sign_verified_bundle() -> None:
         os.environ.pop(name, "") for name in RELEASE_CREDENTIALS[2:]
     )
     commit = verify_release_ref()
+    source = check_source_receipt(commit)
     if not private_key or not Path(private_key).is_file():
         raise ValueError("GPG_PRIVATE_KEY must be a GitLab File variable containing the signing key")
     if not re.fullmatch(r"[0-9A-Fa-f]{40}|[0-9A-Fa-f]{64}", fingerprint):
@@ -258,7 +286,7 @@ def sign_verified_bundle() -> None:
     signed = sign_bundle(commit, Path(private_key), fingerprint, passphrase)
     manifest = {
         **release_identity(commit),
-        "sourceUrl": github_project_url(required=False),
+        "sourceUrl": source["github"],
         "unsignedSha256": sha256_file(unsigned),
         "signedSha256": sha256_file(signed),
         "signingKeyFingerprint": fingerprint.upper(),
@@ -274,7 +302,7 @@ def checked_signed_bundle(commit: str) -> Path:
     manifest = json.loads((BUNDLE_DIR / SIGNED_MANIFEST_NAME).read_text(encoding="utf-8"))
     expected = {
         **release_identity(commit),
-        "sourceUrl": github_project_url(required=False),
+        "sourceUrl": github_project_url(),
         "signedSha256": sha256_file(signed),
     }
     if any(manifest.get(key) != value for key, value in expected.items()):
@@ -406,15 +434,15 @@ def main(status_only: bool = False) -> None:
     bundle = None
     if status_only and not resume_id:
         raise ValueError("MAVEN_CENTRAL_DEPLOYMENT_ID is required to check publication status")
+    if not status_only:
+        check_source_receipt(commit)
+        bundle = checked_signed_bundle(commit)
     if resume_id:
         try:
             deployment_id = str(UUID(resume_id))
         except ValueError:
             raise ValueError("MAVEN_CENTRAL_DEPLOYMENT_ID must be a Central deployment UUID") from None
-        if not status_only:
-            bundle = checked_signed_bundle(commit)
     else:
-        bundle = checked_signed_bundle(commit)
         deployment_id = upload_bundle(bundle, deployment_name, authorization)
         print(f"Maven Central deployment ID: {deployment_id}", flush=True)
         write_receipt(REPORT, deployment_id, commit, "UPLOADED")
