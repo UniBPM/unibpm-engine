@@ -53,92 +53,14 @@
   <build>
     <resources>
       <resource>
-        <directory>${project.basedir}/../../spring-boot-starter/starter-test/src/main/resources</directory>
-        <filtering>false</filtering>
-      </resource>
-      <resource>
         <directory>src/main/resources</directory>
         <filtering>false</filtering>
       </resource>
     </resources>
     <testResources>
       <testResource>
-        <directory>${project.basedir}/../../spring-boot-starter/starter-test/src/test/resources</directory>
-      </testResource>
-      <testResource>
         <directory>src/test/resources</directory>
       </testResource>
     </testResources>
-    <plugins>
-      <plugin>
-        <groupId>org.apache.maven.plugins</groupId>
-        <artifactId>maven-resources-plugin</artifactId>
-        <executions>
-          <execution>
-            <id>copy-shared-sources</id>
-            <phase>generate-sources</phase>
-            <goals>
-              <goal>copy-resources</goal>
-            </goals>
-            <configuration>
-              <outputDirectory>${project.build.directory}/generated-sources/shared</outputDirectory>
-              <resources>
-                <resource>
-                  <directory>${project.basedir}/../../spring-boot-starter/starter-test/src/main/java</directory>
-                  <filtering>false</filtering>
-                </resource>
-              </resources>
-            </configuration>
-          </execution>
-          <execution>
-            <id>copy-shared-test-sources</id>
-            <phase>generate-test-sources</phase>
-            <goals>
-              <goal>copy-resources</goal>
-            </goals>
-            <configuration>
-              <outputDirectory>${project.build.directory}/generated-test-sources/shared</outputDirectory>
-              <resources>
-                <resource>
-                  <directory>${project.basedir}/../../spring-boot-starter/starter-test/src/test/java</directory>
-                  <filtering>false</filtering>
-                </resource>
-              </resources>
-            </configuration>
-          </execution>
-        </executions>
-      </plugin>
-      <plugin>
-        <groupId>org.codehaus.mojo</groupId>
-        <artifactId>build-helper-maven-plugin</artifactId>
-        <version>3.2.0</version>
-        <executions>
-          <execution>
-            <id>add-shared-sources</id>
-            <phase>generate-sources</phase>
-            <goals>
-              <goal>add-source</goal>
-            </goals>
-            <configuration>
-              <sources>
-                <source>${project.build.directory}/generated-sources/shared</source>
-              </sources>
-            </configuration>
-          </execution>
-          <execution>
-            <id>add-shared-test-sources</id>
-            <phase>generate-test-sources</phase>
-            <goals>
-              <goal>add-test-source</goal>
-            </goals>
-            <configuration>
-              <sources>
-                <source>${project.build.directory}/generated-test-sources/shared</source>
-              </sources>
-            </configuration>
-          </execution>
-        </executions>
-      </plugin>
-    </plugins>
   </build>
 </project>

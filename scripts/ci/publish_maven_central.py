@@ -43,6 +43,9 @@ SELECTORS = ",".join((
     ":camunda-bom",
     ":camunda-bom-spring-boot-4",
     ":camunda-spring-boot-4-parent",
+    ":camunda-engine-plugin-connect",
+    ":camunda-connect-soap-http-client",
+    ":camunda-spin-dataformat-xml-dom-jakarta",
     ":camunda-bpm-run-4",
     ":camunda-platform-7-keycloak-spring-7",
 ))
@@ -96,8 +99,8 @@ def check_source_receipt(commit: str) -> dict:
         receipt.get(key) != value for key, value in release_identity(commit).items()
     ):
         raise ValueError("source receipt does not match the protected release tag and pipeline")
-    if receipt.get("github") != github_project_url():
-        raise ValueError("source receipt does not match the public GitHub project")
+    if receipt.get("github") != github_project_url() or receipt.get("mainCommit") != commit:
+        raise ValueError("source receipt does not match the public GitHub project and approved main commit")
     return receipt
 
 
@@ -106,6 +109,23 @@ def pack_repository(repository: Path, archive: Path) -> None:
         for file in sorted(repository.rglob("*")):
             if file.is_file():
                 output.write(file, file.relative_to(repository).as_posix())
+
+
+def stage_repository(work: Path, release_source_url: str | None = None) -> Path:
+    effective_pom = work / "effective-pom.xml"
+    profiles = ["-Ppublic-release-docs"] if release_source_url else []
+    subprocess.run([
+        "./mvnw", "-B", "-ntp", "-pl", SELECTORS, "-am", *profiles,
+        "org.apache.maven.plugins:maven-help-plugin:3.5.1:effective-pom",
+        f"-Doutput={effective_pom}",
+    ], cwd=ROOT, check=True)
+    repository = work / "repository"
+    documentation = ["--with-documentation", "--project-url", release_source_url] if release_source_url else []
+    subprocess.run([
+        sys.executable, "scripts/prepare-public-maven-repository.py",
+        "--effective-pom", str(effective_pom), "--output", str(repository), *documentation,
+    ], cwd=ROOT, check=True)
+    return repository
 
 
 def prepare_bundle() -> None:
@@ -118,18 +138,7 @@ def prepare_bundle() -> None:
     BUNDLE_DIR.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="prepare-", dir=BUNDLE_DIR) as directory:
         work = Path(directory)
-        effective_pom = work / "effective-pom.xml"
-        subprocess.run([
-            "./mvnw", "-B", "-ntp", "-pl", SELECTORS, "-am", "-Ppublic-release-docs",
-            "org.apache.maven.plugins:maven-help-plugin:3.5.1:effective-pom",
-            f"-Doutput={effective_pom}",
-        ], cwd=ROOT, check=True)
-        repository = work / "repository"
-        subprocess.run([
-            sys.executable, "scripts/prepare-public-maven-repository.py",
-            "--effective-pom", str(effective_pom), "--output", str(repository), "--with-documentation",
-            "--project-url", source_url,
-        ], cwd=ROOT, check=True)
+        repository = stage_repository(work, source_url)
         archive = work / UNSIGNED_NAME
         pack_repository(repository, archive)
         manifest = work / MANIFEST_NAME
@@ -199,21 +208,35 @@ def verify_public_consumer() -> None:
     print(f"PASS: {marker}")
 
 
+def verify_development_consumer() -> None:
+    for name in RELEASE_CREDENTIALS:
+        os.environ.pop(name, None)
+    build_inputs.verify_current_outputs()
+    with tempfile.TemporaryDirectory(prefix="unibpm-public-consumer-") as directory:
+        work = Path(directory)
+        repository = stage_repository(work)
+        public_maven_consumer.verify(repository, work, build_inputs.REPORT_DIR / "public-maven-consumers")
+
+
+def require_dependency_scan(scope: str, **evidence: str) -> None:
+    directories = {"maven": "", "run4": "run-4-dependency-scan", "webapp": "webapp-dependency-scan"}
+    report = build_inputs.REPORT_DIR / directories[scope] / "fork-dependency-scan-triage.json"
+    if not report.is_file():
+        raise ValueError(f"the {scope} dependency scan report is required")
+    scan = json.loads(report.read_text(encoding="utf-8"))
+    if (not isinstance(scan, dict) or scan.get("scope") != scope or scan.get("blockingFindings") != 0
+            or scan.get("policyError") is not None
+            or any(scan.get(key) != value for key, value in evidence.items())):
+        raise ValueError(f"the {scope} dependency scan did not approve these build outputs")
+
+
 def validate_prepared_bundle() -> None:
     archive, inputs_sha256 = checked_bundle(verify_release_ref())
     if public_consumer_marker(archive) not in checked_build_inputs(inputs_sha256):
         raise ValueError("fresh-consumer did not test this public Maven ZIP")
     digest = sha256_file(archive)
-    for scope, directory in (("maven", ""), ("run4", "run-4-dependency-scan"),
-                             ("webapp", "webapp-dependency-scan")):
-        report = build_inputs.REPORT_DIR / directory / "fork-dependency-scan-triage.json"
-        if not report.is_file():
-            raise ValueError(f"the public Maven ZIP requires the {scope} dependency scan")
-        scan = json.loads(report.read_text(encoding="utf-8"))
-        if (not isinstance(scan, dict) or scan.get("publicZipSha256") != digest
-                or scan.get("scope") != scope or scan.get("blockingFindings") != 0
-                or scan.get("policyError") is not None):
-            raise ValueError(f"the {scope} dependency scan did not approve this public Maven ZIP")
+    for scope in ("maven", "run4", "webapp"):
+        require_dependency_scan(scope, publicZipSha256=digest)
     print("PASS: the public Maven ZIP passed consumer verification and dependency scanning")
 
 
@@ -463,6 +486,7 @@ if __name__ == "__main__":
     operation = parser.add_mutually_exclusive_group()
     operation.add_argument("--prepare", action="store_true")
     operation.add_argument("--verify-consumer", action="store_true")
+    operation.add_argument("--verify-development-consumer", action="store_true")
     operation.add_argument("--validate-prepared", action="store_true")
     operation.add_argument("--sign", action="store_true")
     operation.add_argument("--status-only", action="store_true")
@@ -472,6 +496,8 @@ if __name__ == "__main__":
             prepare_bundle()
         elif arguments.verify_consumer:
             verify_public_consumer()
+        elif arguments.verify_development_consumer:
+            verify_development_consumer()
         elif arguments.validate_prepared:
             validate_prepared_bundle()
         elif arguments.sign:

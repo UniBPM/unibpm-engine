@@ -61,11 +61,10 @@ def smoke(major, home):
     if not match or int(match.group(1)) != major:
         raise RuntimeError(f"Expected Java {major} at {java}")
     env = dict(os.environ, JAVA_HOME=str(home), PATH=f"{home / 'bin'}:{os.environ['PATH']}")
-    for boot in ([3, 4] if major in (17, 21) else [4]):
-        print(f"Run {boot} on Java {major}", flush=True)
-        subprocess.run([sys.executable, "scripts/ci/smoke_camunda_run.py", "--boot", str(boot),
-                        "--reports", f"build/reports/camunda-run/boot-{boot}-java-{major}"],
-                       cwd=ROOT, env=env, check=True)
+    print(f"Run 4 on Java {major}", flush=True)
+    subprocess.run([sys.executable, "scripts/ci/smoke_camunda_run.py",
+                    "--reports", f"build/reports/camunda-run/boot-4-java-{major}"],
+                   cwd=ROOT, env=env, check=True)
 
 
 if __name__ == "__main__":

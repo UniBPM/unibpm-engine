@@ -668,7 +668,7 @@
       </activation>
 
       <properties>
-        <version.spring.framework>${version.spring.framework6}</version.spring.framework>
+        <version.spring.framework>${version.spring.framework7}</version.spring.framework>
       </properties>
 
       <dependencies>

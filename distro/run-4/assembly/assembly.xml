@@ -65,11 +65,11 @@
       <outputDirectory>configuration/</outputDirectory>
     </file>
     <file>
-      <source>../../run/assembly/resources/production.yml</source>
+      <source>resources/production.yml</source>
       <outputDirectory>configuration/</outputDirectory>
     </file>
     <file>
-      <source>../../run/assembly/resources/keystore.p12</source>
+      <source>resources/keystore.p12</source>
       <outputDirectory>configuration/keystore/</outputDirectory>
     </file>
     <file>
@@ -97,13 +97,13 @@
       <fileMode>0755</fileMode>
     </file>
     <file>
-      <source>../../run/assembly/resources/start.bat</source>
+      <source>resources/start.bat</source>
       <filtered>true</filtered>
       <outputDirectory />
       <fileMode>0755</fileMode>
     </file>
     <file>
-      <source>../../run/assembly/resources/shutdown.bat</source>
+      <source>resources/shutdown.bat</source>
       <filtered>true</filtered>
       <outputDirectory />
       <fileMode>0755</fileMode>
@@ -139,7 +139,7 @@
     </fileSet>
     <!-- create empty resource folder -->
     <fileSet>
-      <directory>../../run/assembly/resources/dummyResource</directory>
+      <directory>resources/dummyResource</directory>
       <outputDirectory>configuration/resources/</outputDirectory>
       <excludes>
         <exclude>*/**</exclude>

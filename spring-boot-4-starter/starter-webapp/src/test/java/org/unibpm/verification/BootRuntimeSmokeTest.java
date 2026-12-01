@@ -24,6 +24,7 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -42,7 +43,7 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.support.TransactionTemplate;
 
-/** Exercises the same application against separately published Boot 3 and Boot 4 starters. */
+/** Exercises an application against the published Boot 4 starter. */
 public class BootRuntimeSmokeTest {
 
   @SpringBootConfiguration
@@ -51,9 +52,11 @@ public class BootRuntimeSmokeTest {
 
   @Test
   public void publishedRuntimeWorks() throws Exception {
-    String major = System.getProperty("verification.boot.major", "4");
-    assertTrue(SpringBootVersion.getVersion().startsWith(major + "."));
-    assertTrue(SpringVersion.getVersion().startsWith(major.equals("4") ? "7." : "6."));
+    assertTrue(SpringBootVersion.getVersion().startsWith("4."));
+    assertTrue(SpringVersion.getVersion().startsWith("7."));
+    var jaxbProviders = getClass().getClassLoader()
+        .getResources("META-INF/services/jakarta.xml.bind.JAXBContextFactory");
+    assertEquals(1, Collections.list(jaxbProviders).size());
     SpringApplication application = new SpringApplication(Application.class);
     Map<String, Object> properties = new HashMap<>();
     properties.put("server.address", "127.0.0.1");

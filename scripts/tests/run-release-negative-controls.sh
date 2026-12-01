@@ -70,7 +70,7 @@ restore_path() {
   git -C "$audit_worktree" restore --source=HEAD --worktree -- "$1"
 }
 
-database_path="spring-boot-starter/starter/src/test/resources/db/sql/insert-history-data.sql"
+database_path="spring-boot-4-starter/starter/src/test/resources/db/sql/insert-history-data.sql"
 replace_once "$database_path" "values ('historyLevel', '3', 1);" "values ('historyLevel', '4', 1);"
 expect_failure "database resource mutation" "modified governed database resources" ./scripts/compatibility/verify-database-resources.sh
 restore_path "$database_path"

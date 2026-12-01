@@ -62,7 +62,6 @@
         <!-- This profile is run in the CI as the first step (platform-ASSEMBLY); It must not activate
           any modules that have a dependency to the webapps. See also the referenced POMs,
           they usually define which modules are covered by the distro profile -->
-        <module>spring-boot-starter</module>
         <module>spring-boot-4-starter</module>
 
         <module>qa</module>
@@ -101,7 +100,6 @@
 
         <module>distro/license-book</module>
         <module>distro/sql-script</module>
-        <module>distro/run</module>
         <module>distro/run-4</module>
 
         <module>clients/java</module>
@@ -121,11 +119,9 @@
       <modules>
         <!-- This profile is run in the CI after the webapps were built (platform-ASSEMBLY);
           It should activate any module that has a dependency to the webapps -->
-        <module>spring-boot-starter</module>
         <module>spring-boot-4-starter</module>
 
         <module>distro/license-book</module>
-        <module>distro/run</module>
         <module>distro/run-4</module>
       </modules>
     </profile>
@@ -200,7 +196,6 @@
         <activeByDefault>true</activeByDefault>
       </activation>
       <modules>
-        <module>distro/run</module>
         <module>distro/run-4</module>
       </modules>
     </profile>
@@ -211,7 +206,6 @@
           It can be removed if the distro job is merged with the assembly job and
           distro-ce is not used for building the spring boot starter -->
       <modules>
-        <module>spring-boot-starter</module>
         <module>spring-boot-4-starter</module>
       </modules>
     </profile>
@@ -245,7 +239,6 @@
     <profile>
       <id>central-sonatype-publish</id>
       <modules>
-        <module>spring-boot-starter</module>
         <module>spring-boot-4-starter</module>
         <module>model-api</module>
 

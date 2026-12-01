@@ -1,42 +1,6 @@
 {
   "artifacts": [
     {
-      "artifact_id": "camunda-bpm-spring-boot-starter-rest",
-      "classifier": "-",
-      "consumer_dependency_path": "UniBPM application direct dependency",
-      "expected_output": "spring-boot-starter/starter-rest/target/camunda-bpm-spring-boot-starter-rest-7.25.2.jar",
-      "group_id": "org.camunda.bpm.springboot",
-      "kind": "runtime",
-      "module_path": "spring-boot-starter/starter-rest",
-      "packaging": "jar",
-      "publication_reason": "Jakarta REST Spring Boot integration",
-      "version": "7.25.2"
-    },
-    {
-      "artifact_id": "camunda-bpm-spring-boot-starter",
-      "classifier": "-",
-      "consumer_dependency_path": "starter-rest and starter-webapp transitive dependency",
-      "expected_output": "spring-boot-starter/starter/target/camunda-bpm-spring-boot-starter-7.25.2.jar",
-      "group_id": "org.camunda.bpm.springboot",
-      "kind": "runtime",
-      "module_path": "spring-boot-starter/starter",
-      "packaging": "jar",
-      "publication_reason": "Core Spring Boot integration",
-      "version": "7.25.2"
-    },
-    {
-      "artifact_id": "camunda-engine-spring-6",
-      "classifier": "-",
-      "consumer_dependency_path": "Spring Boot starter transitive dependency",
-      "expected_output": "engine-spring/core-6/target/camunda-engine-spring-6-7.25.2.jar",
-      "group_id": "org.camunda.bpm",
-      "kind": "runtime",
-      "module_path": "engine-spring/core-6",
-      "packaging": "jar",
-      "publication_reason": "Spring Framework 6 engine integration",
-      "version": "7.25.2"
-    },
-    {
       "artifact_id": "camunda-engine",
       "classifier": "-",
       "consumer_dependency_path": "Spring engine integration transitive dependency",
@@ -217,30 +181,6 @@
       "version": "7.25.2"
     },
     {
-      "artifact_id": "camunda-bpm-spring-boot-starter-webapp",
-      "classifier": "-",
-      "consumer_dependency_path": "UniBPM application direct dependency",
-      "expected_output": "spring-boot-starter/starter-webapp/target/camunda-bpm-spring-boot-starter-webapp-7.25.2.jar",
-      "group_id": "org.camunda.bpm.springboot",
-      "kind": "runtime",
-      "module_path": "spring-boot-starter/starter-webapp",
-      "packaging": "jar",
-      "publication_reason": "Spring Boot Webapp integration",
-      "version": "7.25.2"
-    },
-    {
-      "artifact_id": "camunda-bpm-spring-boot-starter-webapp-core",
-      "classifier": "-",
-      "consumer_dependency_path": "starter-webapp transitive dependency",
-      "expected_output": "spring-boot-starter/starter-webapp-core/target/camunda-bpm-spring-boot-starter-webapp-core-7.25.2.jar",
-      "group_id": "org.camunda.bpm.springboot",
-      "kind": "runtime",
-      "module_path": "spring-boot-starter/starter-webapp-core",
-      "packaging": "jar",
-      "publication_reason": "Shared Spring Boot Webapp integration",
-      "version": "7.25.2"
-    },
-    {
       "artifact_id": "camunda-webapp-jakarta",
       "classifier": "classes",
       "consumer_dependency_path": "starter-webapp-core classifier dependency; main WAR excluded",
@@ -301,9 +241,69 @@
       "version": "7.25.2"
     },
     {
+      "artifact_id": "camunda-connect-core",
+      "classifier": "-",
+      "consumer_dependency_path": "Explicit dependency when used",
+      "expected_output": "connect/core/target/camunda-connect-core-7.25.2.jar",
+      "group_id": "org.camunda.connect",
+      "kind": "runtime",
+      "module_path": "connect/core",
+      "packaging": "jar",
+      "publication_reason": "Connect service provider API",
+      "version": "7.25.2"
+    },
+    {
+      "artifact_id": "camunda-connect-http-client",
+      "classifier": "-",
+      "consumer_dependency_path": "Explicit dependency when used",
+      "expected_output": "connect/http-client/target/camunda-connect-http-client-7.25.2.jar",
+      "group_id": "org.camunda.connect",
+      "kind": "runtime",
+      "module_path": "connect/http-client",
+      "packaging": "jar",
+      "publication_reason": "HTTP connector",
+      "version": "7.25.2"
+    },
+    {
+      "artifact_id": "camunda-connect-soap-http-client",
+      "classifier": "-",
+      "consumer_dependency_path": "Explicit dependency when used",
+      "expected_output": "connect/soap-http-client/target/camunda-connect-soap-http-client-7.25.2.jar",
+      "group_id": "org.camunda.connect",
+      "kind": "runtime",
+      "module_path": "connect/soap-http-client",
+      "packaging": "jar",
+      "publication_reason": "SOAP connector",
+      "version": "7.25.2"
+    },
+    {
+      "artifact_id": "camunda-engine-plugin-connect",
+      "classifier": "-",
+      "consumer_dependency_path": "Explicit dependency when used",
+      "expected_output": "engine-plugins/connect-plugin/target/camunda-engine-plugin-connect-7.25.2.jar",
+      "group_id": "org.camunda.bpm",
+      "kind": "runtime",
+      "module_path": "engine-plugins/connect-plugin",
+      "packaging": "jar",
+      "publication_reason": "Engine Connect plugin",
+      "version": "7.25.2"
+    },
+    {
+      "artifact_id": "camunda-spin-dataformat-xml-dom-jakarta",
+      "classifier": "-",
+      "consumer_dependency_path": "Explicit dependency when used",
+      "expected_output": "spin/dataformat-xml-dom-jakarta/target/camunda-spin-dataformat-xml-dom-jakarta-7.25.2.jar",
+      "group_id": "org.camunda.spin",
+      "kind": "runtime",
+      "module_path": "spin/dataformat-xml-dom-jakarta",
+      "packaging": "jar",
+      "publication_reason": "Spin Jakarta XML data format",
+      "version": "7.25.2"
+    },
+    {
       "artifact_id": "camunda-engine-spring-7",
       "classifier": "-",
-      "consumer_dependency_path": "Boot 4 consumer; separate classpath from Boot 3",
+      "consumer_dependency_path": "Spring Boot 4 consumer",
       "expected_output": "engine-spring/core-7/target/camunda-engine-spring-7-7.25.2.jar",
       "group_id": "org.camunda.bpm",
       "kind": "runtime",
@@ -315,7 +315,7 @@
     {
       "artifact_id": "camunda-bpm-spring-boot-starter-4",
       "classifier": "-",
-      "consumer_dependency_path": "Boot 4 consumer; separate classpath from Boot 3",
+      "consumer_dependency_path": "Spring Boot 4 consumer",
       "expected_output": "spring-boot-4-starter/starter/target/camunda-bpm-spring-boot-starter-4-7.25.2.jar",
       "group_id": "org.camunda.bpm.springboot",
       "kind": "runtime",
@@ -327,7 +327,7 @@
     {
       "artifact_id": "camunda-bpm-spring-boot-starter-4-rest",
       "classifier": "-",
-      "consumer_dependency_path": "Boot 4 consumer; separate classpath from Boot 3",
+      "consumer_dependency_path": "Spring Boot 4 consumer",
       "expected_output": "spring-boot-4-starter/starter-rest/target/camunda-bpm-spring-boot-starter-4-rest-7.25.2.jar",
       "group_id": "org.camunda.bpm.springboot",
       "kind": "runtime",
@@ -339,7 +339,7 @@
     {
       "artifact_id": "camunda-bpm-spring-boot-starter-4-webapp-core",
       "classifier": "-",
-      "consumer_dependency_path": "Boot 4 consumer; separate classpath from Boot 3",
+      "consumer_dependency_path": "Spring Boot 4 consumer",
       "expected_output": "spring-boot-4-starter/starter-webapp-core/target/camunda-bpm-spring-boot-starter-4-webapp-core-7.25.2.jar",
       "group_id": "org.camunda.bpm.springboot",
       "kind": "runtime",
@@ -351,7 +351,7 @@
     {
       "artifact_id": "camunda-bpm-spring-boot-starter-4-webapp",
       "classifier": "-",
-      "consumer_dependency_path": "Boot 4 consumer; separate classpath from Boot 3",
+      "consumer_dependency_path": "Spring Boot 4 consumer",
       "expected_output": "spring-boot-4-starter/starter-webapp/target/camunda-bpm-spring-boot-starter-4-webapp-7.25.2.jar",
       "group_id": "org.camunda.bpm.springboot",
       "kind": "runtime",
@@ -469,6 +469,18 @@
       "version": "7.25.2"
     },
     {
+      "artifact_id": "camunda-connect-root",
+      "classifier": "-",
+      "consumer_dependency_path": "Parent of the published Connect libraries",
+      "expected_output": "connect/pom.xml",
+      "group_id": "org.camunda.connect",
+      "kind": "supporting-pom",
+      "module_path": "connect",
+      "packaging": "pom",
+      "publication_reason": "Connect parent",
+      "version": "7.25.2"
+    },
+    {
       "artifact_id": "camunda-spin-root",
       "classifier": "-",
       "consumer_dependency_path": "Parent of Spin core and JSON artifacts",
@@ -478,18 +490,6 @@
       "module_path": "spin",
       "packaging": "pom",
       "publication_reason": "Spin parent",
-      "version": "7.25.2"
-    },
-    {
-      "artifact_id": "camunda-bpm-spring-boot-starter-root",
-      "classifier": "-",
-      "consumer_dependency_path": "Parent of REST core and Webapp starters",
-      "expected_output": "spring-boot-starter/pom.xml",
-      "group_id": "org.camunda.bpm.springboot.project",
-      "kind": "supporting-pom",
-      "module_path": "spring-boot-starter",
-      "packaging": "pom",
-      "publication_reason": "Spring Boot starter parent",
       "version": "7.25.2"
     },
     {

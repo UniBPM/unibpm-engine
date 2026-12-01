@@ -4,7 +4,6 @@
 from __future__ import annotations
 
 import argparse
-import copy
 import hashlib
 import json
 import re
@@ -21,7 +20,7 @@ FORK_VERSION = "7.25.2"
 NS = {"m": "http://maven.apache.org/POM/4.0.0"}
 ROOT = Path(__file__).resolve().parents[2]
 REMOVED_COMPONENT_DIRS = (
-    "quarkus-extension",
+    "quarkus-extension", "spring-boot-starter", "distro/run", "engine-spring/core-6",
     "distro/jboss", "distro/tomcat", "distro/wildfly", "distro/wildfly26",
     "qa/wildfly-runtime", "qa/wildfly26-runtime",
     "qa/tomcat-runtime", "qa/tomcat9-runtime", "qa/ensure-clean-db-plugin",
@@ -32,7 +31,7 @@ REMOVED_COMPONENT_DIRS = (
     "engine-rest/assembly-jakarta/src/main/runtime/wildfly",
 )
 REMOVED_VERSION_PROPERTIES = {
-    "version.quarkus", "version.db2", "version.db2-11.5", "version.mysql",
+    "version.quarkus", "version.spring-boot", "version.spring.framework6", "version.db2", "version.db2-11.5", "version.mysql",
     "version.oracle", "version.sqlserver", "version.tomcat9",
     "version.wildfly", "version.wildfly.core", "version.wildfly26",
     "version.wildfly26.core", "wildfly.container.adapter.version",
@@ -67,9 +66,6 @@ REMOVED_SOURCE_PATHS = {
 }
 
 RUNTIME_ARTIFACTS = [
-    ("org.camunda.bpm.springboot", "camunda-bpm-spring-boot-starter-rest", "jar", ""),
-    ("org.camunda.bpm.springboot", "camunda-bpm-spring-boot-starter", "jar", ""),
-    ("org.camunda.bpm", "camunda-engine-spring-6", "jar", ""),
     ("org.camunda.bpm", "camunda-engine", "jar", ""),
     ("org.camunda.bpm", "camunda-mybatis", "jar", ""),
     ("org.camunda.bpm.model", "camunda-bpmn-model", "jar", ""),
@@ -85,13 +81,16 @@ RUNTIME_ARTIFACTS = [
     ("org.camunda.commons", "camunda-commons-utils", "jar", ""),
     ("org.camunda.commons", "camunda-commons-typed-values", "jar", ""),
     ("org.camunda.bpm", "camunda-engine-rest-core-jakarta", "jar", ""),
-    ("org.camunda.bpm.springboot", "camunda-bpm-spring-boot-starter-webapp", "jar", ""),
-    ("org.camunda.bpm.springboot", "camunda-bpm-spring-boot-starter-webapp-core", "jar", ""),
     ("org.camunda.bpm.webapp", "camunda-webapp-jakarta", "jar", "classes"),
     ("org.camunda.bpm.webapp", "camunda-webapp-webjar", "jar", ""),
     ("org.camunda.spin", "camunda-spin-dataformat-json-jackson", "jar", ""),
     ("org.camunda.spin", "camunda-spin-core", "jar", ""),
     ("org.camunda.bpm", "camunda-engine-plugin-spin", "jar", ""),
+    ("org.camunda.connect", "camunda-connect-core", "jar", ""),
+    ("org.camunda.connect", "camunda-connect-http-client", "jar", ""),
+    ("org.camunda.connect", "camunda-connect-soap-http-client", "jar", ""),
+    ("org.camunda.bpm", "camunda-engine-plugin-connect", "jar", ""),
+    ("org.camunda.spin", "camunda-spin-dataformat-xml-dom-jakarta", "jar", ""),
     ("org.camunda.bpm", "camunda-engine-spring-7", "jar", ""),
     ("org.camunda.bpm.springboot", "camunda-bpm-spring-boot-starter-4", "jar", ""),
     ("org.camunda.bpm.springboot", "camunda-bpm-spring-boot-starter-4-rest", "jar", ""),
@@ -109,8 +108,8 @@ SUPPORTING_ARTIFACTS = [
     ("org.camunda.bpm.dmn", "camunda-engine-dmn-root", "pom", ""),
     ("org.camunda.bpm", "camunda-engine-plugins", "pom", ""),
     ("org.camunda.bpm", "camunda-engine-rest-root", "pom", ""),
+    ("org.camunda.connect", "camunda-connect-root", "pom", ""),
     ("org.camunda.spin", "camunda-spin-root", "pom", ""),
-    ("org.camunda.bpm.springboot.project", "camunda-bpm-spring-boot-starter-root", "pom", ""),
     ("org.camunda.bpm.webapp", "camunda-webapp-root", "pom", ""),
     ("org.camunda.bpm", "camunda-bom-root", "pom", ""),
     ("org.camunda.bpm", "camunda-bom", "pom", ""),
@@ -135,15 +134,8 @@ BOOT4_POMS = {
     )},
 }
 
-RUN3_TOMCAT_COORDINATES = {
-    *(('org.apache.tomcat', artifact) for artifact in (
-        'tomcat-annotations-api', 'tomcat-jdbc', 'tomcat-jsp-api')),
-    *(('org.apache.tomcat.embed', 'tomcat-embed-' + artifact) for artifact in (
-        'core', 'el', 'jasper', 'websocket')),
-}
-
 UNSUPPORTED_PATTERN = re.compile(
-    r"(?:connect|cdi|javaee|ejb|wildfly|jboss|tomcat|quarkus|camunda-run|"
+    r"(?:cdi|javaee|ejb|wildfly|jboss|tomcat|quarkus|camunda-run|"
     r"external-task-client|example|(?:^|[-/])qa(?:[-/]|$)|test-util|enterprise|"
     r"(?:^|[-/])camunda-webapp(?:-webjar)?(?:-ee)?$|(?:^|-)camunda-ee|[-.]ee$)",
     re.IGNORECASE,
@@ -361,39 +353,8 @@ def version_report() -> None:
     print(f"Wrote {output.relative_to(ROOT)}")
 
 
-def without_run3_tomcat_override(root: ET.Element) -> ET.Element:
-    """Remove only the exact, reviewed distribution-local Tomcat declarations."""
-    root = copy.deepcopy(root)
-    properties = root.find("m:properties", NS)
-    versions = root.findall("m:properties/m:version.tomcat-run3", NS)
-    if len(versions) != 1 or (versions[0].text or "").strip() != "10.1.60":
-        raise ValueError("Run 3 distribution Tomcat version must be exactly 10.1.60")
-    dependencies = root.find("m:dependencyManagement/m:dependencies", NS)
-    selected = [] if dependencies is None else [dep for dep in dependencies
-        if child_text(dep, "groupId") in {"org.apache.tomcat", "org.apache.tomcat.embed"}]
-    coordinates = [(child_text(dep, "groupId"), child_text(dep, "artifactId")) for dep in selected]
-    if len(coordinates) != len(RUN3_TOMCAT_COORDINATES) or set(coordinates) != RUN3_TOMCAT_COORDINATES:
-        raise ValueError("Run 3 distribution must manage exactly the seven approved Tomcat coordinates")
-    for dep, (group, artifact) in zip(selected, coordinates):
-        if dep.attrib or any(child.attrib or list(child) for child in dep) or [
-                (local_name(child.tag), (child.text or "").strip()) for child in dep] != [
-                ("groupId", group), ("artifactId", artifact), ("version", "${version.tomcat-run3}")]:
-            raise ValueError(f"unapproved Run 3 Tomcat override: {group}:{artifact}")
-        dependencies.remove(dep)
-    properties.remove(versions[0])
-    return root
-
-
 def third_party_snapshot(ref: str | None, exclude_paths: set[str] | None = None) -> tuple[dict[str, set[str]], dict[str, set[str]]]:
     roots = pom_roots(ref)
-    if ref is None:
-        # Keep every other dependency/property, including children and public
-        # starters, subject to the unchanged upstream comparison.
-        roots = dict(roots)
-        try:
-            roots["distro/run/pom.xml"] = without_run3_tomcat_override(roots["distro/run/pom.xml"])
-        except ValueError as error:
-            fail(str(error))
     internal = internal_coordinates(pom_roots(BASE_REF))
     properties: dict[str, set[str]] = defaultdict(set)
     coordinates: dict[str, set[str]] = defaultdict(set)
@@ -462,9 +423,9 @@ def third_party_snapshot(ref: str | None, exclude_paths: set[str] | None = None)
     return properties, coordinates
 
 
-def verify_consumer_tomcat(tree: str, boot_major: str) -> None:
+def verify_consumer_tomcat(tree: str) -> None:
     """Check selected versions, including optional Tomcat modules when present."""
-    expected = {"3": "10.1.55", "4": "11.0.29"}[boot_major]
+    expected = "11.0.29"
     resolved = set()
     for line in tree.splitlines():
         if "omitted for" in line:
@@ -473,7 +434,7 @@ def verify_consumer_tomcat(tree: str, boot_major: str) -> None:
         if match:
             group, artifact, version = match.groups()
             if version != expected:
-                raise ValueError(f"unexpected Boot {boot_major} Tomcat dependency: {line.strip()}; expected {expected}")
+                raise ValueError(f"unexpected Boot 4 Tomcat dependency: {line.strip()}; expected {expected}")
             resolved.add((group, artifact))
     required = {("org.apache.tomcat.embed", "tomcat-embed-" + name) for name in ("core", "el", "websocket")}
     if not required <= resolved:
@@ -503,31 +464,39 @@ def verify_third_party(write_report: bool = True) -> None:
     errors: list[str] = []
     if after_props.pop("version.spring-boot4", set()) != {"4.1.3"}:
         errors.append("the isolated Spring Boot 4 version must be exactly 4.1.3")
-    # MyBatis is now provided by the patched fork artifact. Review only the Boot 3 / Spring 6 updates here.
+    # MyBatis is provided by the patched fork artifact.
     before_coords.pop("dependency:org.mybatis:mybatis", None)
+    # The assertion tests no longer import a retired starter's dependency management.
+    before_coords.pop("dependency:org.springframework.boot:spring-boot-dependencies", None)
+    before_props["version.spring.framework7"] = {"7.0.11"}
+    before_coords.setdefault("dependency:org.assertj:assertj-core", set()).add("3.27.7")
+    before_coords.setdefault("dependency:org.junit:junit-bom", set()).add("5.12.2")
     approved_properties = {
         "version.jackson": {"2.15.2": "2.21.8"},
-        "version.spring-boot": {"3.5.5": "3.5.16"},
-        "version.spring.framework6": {"6.2.10": "6.2.19"},
+        "version.httpclient5": {"5.4.3": "5.6.5"},
+        "version.httpcore5": {"5.3.4": "5.4.4"},
+        "version.jakarta.xml.bind-api": {"4.0.2": "4.0.5"},
+        "jaxb-runtime.version": {"4.0.1": "4.0.9"},
     }
     approved_coordinates = {
         "dependency:com.fasterxml.jackson:jackson-bom": approved_properties["version.jackson"],
-        "dependency:org.springframework.boot:spring-boot-dependencies": approved_properties["version.spring-boot"],
-        "dependency:org.springframework.boot:spring-boot-starter-web": approved_properties["version.spring-boot"],
-        "plugin:org.springframework.boot:spring-boot-maven-plugin": approved_properties["version.spring-boot"],
-        "dependency:org.springframework:spring-beans": approved_properties["version.spring.framework6"],
-        "dependency:org.springframework:spring-framework-bom": approved_properties["version.spring.framework6"],
+        "dependency:org.apache.httpcomponents.client5:httpclient5": approved_properties["version.httpclient5"],
+        "dependency:org.apache.httpcomponents.core5:httpcore5": approved_properties["version.httpcore5"],
+        "dependency:org.apache.httpcomponents.core5:httpcore5-h2": approved_properties["version.httpcore5"],
+        "dependency:jakarta.xml.bind:jakarta.xml.bind-api": approved_properties["version.jakarta.xml.bind-api"],
+        "dependency:org.glassfish.jaxb:jaxb-runtime": approved_properties["jaxb-runtime.version"],
+        "dependency:org.springframework:spring-framework-bom": {"6.2.10": "7.0.11"},
     }
     for baseline, approved in ((before_props, approved_properties), (before_coords, approved_coordinates)):
         for key, versions in approved.items():
             if key in baseline:
                 baseline[key] = {versions.get(version, version) for version in baseline[key]}
-    before_coords.setdefault("dependency:org.apache.commons:commons-lang3", set()).add("3.20.0")
-    before_coords.setdefault("dependency:org.apache.logging.log4j:log4j-bom", set()).add("2.25.5")
     # The former REST WAR BOM supplied this same RESTEasy version to the client test server.
     before_coords.setdefault("dependency:org.jboss.resteasy:resteasy-core", set()).add("6.2.3.Final")
     # The retired standalone WAR copy in dev-e2e was its last 2.10 execution.
     before_coords.get("plugin:org.apache.maven.plugins:maven-dependency-plugin", set()).discard("2.10")
+    # Existing Jakarta assembly and backport modules already use this plugin version.
+    before_coords.setdefault("plugin:org.apache.maven.plugins:maven-dependency-plugin", set()).add("3.2.0")
     policy = json.loads((ROOT / "ci/spring-boot-4-dependencies.json").read_text(encoding="utf-8"))
     if set(policy) != BOOT4_POMS:
         errors.append("Boot 4 dependency policy must cover exactly the approved new modules")
@@ -557,10 +526,9 @@ def verify_third_party(write_report: bool = True) -> None:
             f"Compared version properties: {len(before_props)}\n"
             f"Compared explicitly versioned external coordinates: {len(before_coords)}\n"
             "Unapproved existing-module third-party version changes: 0\n"
-            "Run 3 distribution: seven Tomcat coordinates pinned to 10.1.60\n"
             "External Task Client: embedded Tomcat 10.1.60 in test scope\n"
             "Runtime MyBatis backport: camunda-mybatis\n"
-            "Reviewed upgrades: Spring Boot 3.5.16, Spring Framework 6.2.19, Jackson 2.21.8\n"
+            "Reviewed upgrades: Spring Framework 7.0.11, Jackson 2.21.8, HttpClient 5.6.5 and HttpCore 5.4.4\n"
             "Boot 4 modules: exact ci/spring-boot-4-dependencies.json policy verified\n",
             encoding="utf-8",
         )
@@ -939,14 +907,14 @@ def verify_supported_static() -> None:
         ":camunda-bom",
         ":camunda-bom-spring-boot-4",
         ":camunda-spring-boot-4-parent",
-        ":camunda-bpm-spring-boot-starter-rest",
-        ":camunda-bpm-spring-boot-starter-webapp",
         ":camunda-engine-plugin-spin",
         ":camunda-spin-dataformat-json-jackson",
+        ":camunda-spin-dataformat-xml-dom-jakarta",
+        ":camunda-engine-plugin-connect",
+        ":camunda-connect-soap-http-client",
         ":camunda-bpmn-model",
         ":camunda-bpm-spring-boot-starter-4-rest",
         ":camunda-bpm-spring-boot-starter-4-webapp",
-        ":camunda-bpm-run",
         ":camunda-bpm-run-4",
         ":camunda-platform-7-keycloak-spring-7",
         ":camunda-external-task-client",
@@ -959,37 +927,37 @@ def verify_supported_static() -> None:
 
     rows = read_allowlist()
     validate_allowlist(rows)
-    if any("connect" in f"{row['group_id']}:{row['artifact_id']}".lower() for row in rows):
-        errors.append("Connect entered the publication allowlist")
-
-    baseline_starter = parse_xml(read_at("spring-boot-starter/starter/pom.xml", BASE_REF), "baseline starter")
-    current_starter = parse_xml(read_at("spring-boot-starter/starter/pom.xml"), "current starter")
-    def connect_nodes(root: ET.Element) -> list[tuple[str, str, str, str]]:
+    def connect_dependencies(root: ET.Element) -> list[tuple[str, str, str, str]]:
         nodes = []
         for dependency in root.findall("m:dependencies/m:dependency", NS):
             group = child_text(dependency, "groupId")
             artifact = child_text(dependency, "artifactId")
-            if "connect" in f"{group}:{artifact}".lower():
-                nodes.append((group, artifact, child_text(dependency, "scope", "compile"), child_text(dependency, "optional", "false")))
+            scope = child_text(dependency, "scope", "compile")
+            if scope != "test" and "connect" in f"{group}:{artifact}".lower():
+                nodes.append((group, artifact, scope, child_text(dependency, "optional", "false")))
         return nodes
-    expected_connect = [("org.camunda.bpm", "camunda-engine-plugin-connect", "compile", "true")]
-    if connect_nodes(baseline_starter) != expected_connect or connect_nodes(current_starter) != expected_connect:
-        errors.append("the upstream optional Connect declaration in the core starter changed")
 
-    runtime_paths = [row["module_path"] for row in rows if row["kind"] == "runtime"]
-    for module_path in runtime_paths:
-        root = parse_xml((ROOT / module_path / "pom.xml").read_text(encoding="utf-8"), module_path)
-        for dependency in root.findall("m:dependencies/m:dependency", NS):
-            group = child_text(dependency, "groupId")
-            artifact = child_text(dependency, "artifactId")
-            if "connect" not in f"{group}:{artifact}".lower():
-                continue
-            allowed = module_path in {"spring-boot-starter/starter", "spring-boot-4-starter/starter"} and child_text(dependency, "optional", "false") == "true"
-            if not allowed:
-                errors.append(f"non-optional Connect dependency in supported runtime POM {module_path}: {group}:{artifact}")
+    optional_plugin = ("org.camunda.bpm", "camunda-engine-plugin-connect", "compile", "true")
+    core = ("org.camunda.connect", "camunda-connect-core", "compile", "false")
+    http = ("org.camunda.connect", "camunda-connect-http-client", "compile", "false")
+    expected = {
+        "spring-boot-4-starter/starter": [optional_plugin],
+        "connect/http-client": [core],
+        "connect/soap-http-client": [http],
+        "engine-plugins/connect-plugin": [core],
+    }
+    baseline_starter = parse_xml(read_at("spring-boot-starter/starter/pom.xml", BASE_REF), "baseline starter")
+    if connect_dependencies(baseline_starter) != [optional_plugin]:
+        errors.append("the baseline optional Connect declaration differs from the supported starter contract")
+    for row in rows:
+        if row["kind"] == "runtime":
+            module_path = row["module_path"]
+            root = parse_xml(read_at(f"{module_path}/pom.xml"), module_path)
+            if connect_dependencies(root) != expected.get(module_path, []):
+                errors.append(f"unexpected Connect dependencies in supported runtime POM {module_path}")
     if errors:
         fail(errors)
-    print("PASS: supported roots are exact and Connect remains optional, absent from the BOM, and absent from publication")
+    print("PASS: supported roots and published Connect modules match the approved scope")
 
 
 def files_at(ref: str | None, suffix: str | None = None) -> list[str]:
@@ -1009,6 +977,18 @@ RETIRED_SQL_PATH = re.compile(
     rf"db/liquibase/baseline/liquibase\.{RETIRED_DIALECT}\.[^/]+\.sql)\Z"
 )
 RETIRED_STATEMENT_ID = re.compile(rf"_(?:{RETIRED_DIALECT}|oracleDb2)\Z")
+RELOCATED_DATABASE_RESOURCES = {
+    f"spring-boot-4-starter/starter/src/test/resources/{resource}":
+        f"spring-boot-starter/starter/src/test/resources/{resource}"
+    for resource in (
+        "db/sql/insert-history-data.sql",
+        "org/camunda/bpm/spring/boot/starter/configuration/impl/createSchema.sql",
+    )
+}
+RETIRED_DATABASE_TEST_RESOURCES = {
+    f"spring-boot-starter/starter-qa/integration-test-liquibase/src/test/resources/{resource}"
+    for resource in ("application.properties", "logback-test.xml")
+}
 
 
 def read_blobs_at_ref(ref: str, paths: list[str]) -> dict[str, str]:
@@ -1124,8 +1104,11 @@ def write_database_scope_report(inventory: dict[str, str]) -> None:
 def verify_database_resources() -> None:
     before_inventory = database_resource_inventory(BASE_REF)
     before_inventory = {path: category for path, category in before_inventory.items()
-                        if not (path.startswith(ENGINE_RESOURCES)
-                                and RETIRED_SQL_PATH.fullmatch(path.removeprefix(ENGINE_RESOURCES)))}
+                        if path not in RETIRED_DATABASE_TEST_RESOURCES
+                        and not (path.startswith(ENGINE_RESOURCES)
+                                 and RETIRED_SQL_PATH.fullmatch(path.removeprefix(ENGINE_RESOURCES)))}
+    for destination, source in RELOCATED_DATABASE_RESOURCES.items():
+        before_inventory[destination] = before_inventory.pop(source)
     after_inventory = database_resource_inventory(None)
     before = set(before_inventory)
     after = set(after_inventory)
@@ -1134,7 +1117,11 @@ def verify_database_resources() -> None:
     removed = sorted(before - after)
     changed = []
     for path in sorted(before & after):
-        if path == ENGINE_RESOURCES + "db/liquibase/camunda-changelog.xml":
+        if path in RELOCATED_DATABASE_RESOURCES:
+            baseline = read_at(RELOCATED_DATABASE_RESOURCES[path], BASE_REF)
+            if read_at(path) != baseline:
+                changed.append(path)
+        elif path == ENGINE_RESOURCES + "db/liquibase/camunda-changelog.xml":
             baseline = read_at(path, BASE_REF)
             expected = re.sub(rf'^  <property name="db\.name" value="{RETIRED_DIALECT}" dbms="{RETIRED_DIALECT}"/>\n',
                               "", baseline, flags=re.M)
@@ -1242,6 +1229,19 @@ def compare_git_grep(label: str, pattern: str, pathspecs: list[str], extractor, 
     print(f"PASS: {label} unchanged relative to {BASE_REF}")
 
 
+def original_java_path(path: str) -> str:
+    relocations = {
+        "spring-boot-4-starter/": "spring-boot-starter/",
+        "distro/run-4/core/": "distro/run/core/",
+        "distro/run-4/modules/example/": "distro/run/modules/example/",
+        "distro/run-4/security/": "spring-boot-starter/starter-security/",
+    }
+    for current, original in relocations.items():
+        if path.startswith(current):
+            return original + path.removeprefix(current)
+    return path
+
+
 def verify_java_packages() -> None:
     package = re.compile(r"(?m)^\s*package\s+([A-Za-z_][\w.]*)\s*;")
     baseline = set(files_at(BASE_REF, ".java"))
@@ -1253,28 +1253,17 @@ def verify_java_packages() -> None:
     )
     errors = []
     for path in sorted(set(files_at(None, ".java")) - baseline):
-        original = path.replace("spring-boot-4-starter/", "spring-boot-starter/", 1)
-        if path.startswith("spring-boot-4-starter/") and original in baseline:
-            expected = package.findall(read_at(original, BASE_REF))
-        elif path.startswith("distro/run-4/core/"):
-            original = path.replace("distro/run-4/core/", "distro/run/core/", 1)
-            if original not in baseline:
-                errors.append(f"Run 4 override has no baseline source: {path}")
-                continue
+        original = original_java_path(path)
+        if original != path and original in baseline:
             expected = package.findall(read_at(original, BASE_REF))
         elif path == ("distro/run-4/security/src/test/java/org/camunda/bpm/spring/boot/starter/"
                       "security/oauth2/CamundaOauth2FilterChainsTest.java"):
             expected = ["org.camunda.bpm.spring.boot.starter.security.oauth2"]
-        elif path.startswith("distro/run-4/security/"):
-            original = path.replace("distro/run-4/security/", "spring-boot-starter/starter-security/", 1)
-            if original not in baseline:
-                errors.append(f"Run 4 security override has no baseline source: {path}")
-                continue
-            expected = package.findall(read_at(original, BASE_REF))
         elif path in {
             "qa/test-db-instance-migration/unibpm-724-smoke/MigrationSeed.java",
             "qa/test-db-instance-migration/unibpm-724-smoke/LegacyUpgradeDelegate.java",
             "scripts/tests/fixtures/public-maven/EmbeddedEngineSmokeTest.java",
+            "scripts/tests/fixtures/public-maven/EmbeddedExtensionsSmokeTest.java",
             "mybatis/src/test/java/org/unibpm/verification/MyBatisBackportTest.java",
             "spring-boot-4-starter/starter-webapp/src/test/java/org/unibpm/verification/BootRuntimeSmokeTest.java",
             "spring-boot-4-starter/starter-webapp/src/test/java/org/unibpm/verification/CoreRuntimeSmokeTest.java",

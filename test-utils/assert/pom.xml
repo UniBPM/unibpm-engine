@@ -18,10 +18,6 @@
 
   <dependencyManagement>
     <dependencies>
-      <!-- spring-framework-bom as first element in the list
-           ensures to be chosen over spring-boot-dependencies
-           to load spring-beans with Spring 5.
-           Can be removed if camunda-engine supports Spring 6 -->
       <dependency>
         <groupId>org.springframework</groupId>
         <artifactId>spring-framework-bom</artifactId>
@@ -29,12 +25,15 @@
         <scope>import</scope>
         <type>pom</type>
       </dependency>
-      <!-- spring-boot-dependencies as second element in the list
-           ensures to be chosen over internal-dependencies for assertj -->
       <dependency>
-        <groupId>org.springframework.boot</groupId>
-        <artifactId>spring-boot-dependencies</artifactId>
-        <version>${version.spring-boot}</version>
+        <groupId>org.assertj</groupId>
+        <artifactId>assertj-core</artifactId>
+        <version>3.27.7</version>
+      </dependency>
+      <dependency>
+        <groupId>org.junit</groupId>
+        <artifactId>junit-bom</artifactId>
+        <version>5.12.2</version>
         <scope>import</scope>
         <type>pom</type>
       </dependency>

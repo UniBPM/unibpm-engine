@@ -31,8 +31,12 @@ Liquibase resources, and one other database resource. The deterministic
 aggregate evidence is written to
 `build/reports/database-compatibility-scope.txt` without absolute paths.
 
+The guard compares the two relocated starter SQL fixtures with their original
+paths in the baseline. The former starter's dedicated Liquibase test
+configuration is retired with that test suite.
+
 The permanent negative controls include both
-`spring-boot-starter/starter/src/test/resources/db/sql/insert-history-data.sql`,
+`spring-boot-4-starter/starter/src/test/resources/db/sql/insert-history-data.sql`,
 which was outside the earlier two-path implementation, and an `ACT_HI_ATTACHMENT`
 mutation in the real `Attachment.xml` MyBatis mapping.
 

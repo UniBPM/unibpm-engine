@@ -180,7 +180,13 @@ class ForkReleaseValidationTest(unittest.TestCase):
         for job in (sign_job, publish_job):
             self.assertIn("job: release:public-sources\n      artifacts: true", job)
         self.assertNotIn("release:russian-maven-publish:", pipeline)
-        self.assertNotIn("release:public-run:", pipeline)
+        run_job = ci_job(pipeline, "release:public-run")
+        self.assertIn("extends: .public-tag-publish", run_job)
+        for dependency in ("fork:maven-verify", "fork:camunda-run", "fork:dependency-scan", "release:public-sources"):
+            self.assertIn(f"job: {dependency}\n      artifacts: true", run_job)
+        self.assertIn("publish_public_release.py run", run_job)
+        self.assertNotIn("optional: true", run_job)
+        self.assertIn("publish_maven_central.py --verify-development-consumer", consumer_job)
         self.assertIn("    name: maven-central", publish_job)
         self.assertIn("      when: manual", status_job)
         self.assertIn("      allow_failure: true", status_job)
@@ -289,7 +295,7 @@ class ForkReleaseValidationTest(unittest.TestCase):
     def test_database_inventory_contains_previous_blind_spot(self) -> None:
         inventory = FORK_RELEASE.database_resource_paths(None)
         self.assertIn(
-            "spring-boot-starter/starter/src/test/resources/db/sql/insert-history-data.sql",
+            "spring-boot-4-starter/starter/src/test/resources/db/sql/insert-history-data.sql",
             inventory,
         )
 

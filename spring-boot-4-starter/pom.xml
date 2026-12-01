@@ -11,7 +11,7 @@
   <name>UniBPM - Spring Boot 4 Starter - Root Pom</name>
   <inceptionYear>2015</inceptionYear>
   <packaging>pom</packaging>
-  <description>Separate Spring Boot 4 integration; Boot 3 starters remain available.</description>
+  <description>UniBPM Engine integration for Spring Boot 4.</description>
   <properties>
     <maven.compiler.release>17</maven.compiler.release>
   </properties>

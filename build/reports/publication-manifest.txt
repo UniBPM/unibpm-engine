@@ -5,156 +5,156 @@ Supporting POM artifacts: 16
 Total artifacts: 47
 Publication executed: NO
 
-01. runtime org.camunda.bpm.springboot:camunda-bpm-spring-boot-starter-rest:jar:-:7.25.2
-    module: spring-boot-starter/starter-rest
-    output: spring-boot-starter/starter-rest/target/camunda-bpm-spring-boot-starter-rest-7.25.2.jar
-    reason: Jakarta REST Spring Boot integration
-    consumer path: UniBPM application direct dependency
-02. runtime org.camunda.bpm.springboot:camunda-bpm-spring-boot-starter:jar:-:7.25.2
-    module: spring-boot-starter/starter
-    output: spring-boot-starter/starter/target/camunda-bpm-spring-boot-starter-7.25.2.jar
-    reason: Core Spring Boot integration
-    consumer path: starter-rest and starter-webapp transitive dependency
-03. runtime org.camunda.bpm:camunda-engine-spring-6:jar:-:7.25.2
-    module: engine-spring/core-6
-    output: engine-spring/core-6/target/camunda-engine-spring-6-7.25.2.jar
-    reason: Spring Framework 6 engine integration
-    consumer path: Spring Boot starter transitive dependency
-04. runtime org.camunda.bpm:camunda-engine:jar:-:7.25.2
+01. runtime org.camunda.bpm:camunda-engine:jar:-:7.25.2
     module: engine
     output: engine/target/camunda-engine-7.25.2.jar
     reason: Process engine runtime
     consumer path: Spring engine integration transitive dependency
-05. runtime org.camunda.bpm:camunda-mybatis:jar:-:7.25.2
+02. runtime org.camunda.bpm:camunda-mybatis:jar:-:7.25.2
     module: mybatis
     output: mybatis/target/camunda-mybatis-7.25.2.jar
     reason: Patched MyBatis runtime
     consumer path: Process engine transitive dependency
-06. runtime org.camunda.bpm.model:camunda-bpmn-model:jar:-:7.25.2
+03. runtime org.camunda.bpm.model:camunda-bpmn-model:jar:-:7.25.2
     module: model-api/bpmn-model
     output: model-api/bpmn-model/target/camunda-bpmn-model-7.25.2.jar
     reason: BPMN model API
     consumer path: Engine transitive dependency
-07. runtime org.camunda.bpm.model:camunda-xml-model:jar:-:7.25.2
+04. runtime org.camunda.bpm.model:camunda-xml-model:jar:-:7.25.2
     module: model-api/xml-model
     output: model-api/xml-model/target/camunda-xml-model-7.25.2.jar
     reason: XML model foundation
     consumer path: BPMN CMMN and DMN model transitive dependency
-08. runtime org.camunda.bpm.model:camunda-cmmn-model:jar:-:7.25.2
+05. runtime org.camunda.bpm.model:camunda-cmmn-model:jar:-:7.25.2
     module: model-api/cmmn-model
     output: model-api/cmmn-model/target/camunda-cmmn-model-7.25.2.jar
     reason: CMMN model API used by engine
     consumer path: Engine transitive dependency
-09. runtime org.camunda.bpm.juel:camunda-juel:jar:-:7.25.2
+06. runtime org.camunda.bpm.juel:camunda-juel:jar:-:7.25.2
     module: juel
     output: juel/target/camunda-juel-7.25.2.jar
     reason: Expression language implementation
     consumer path: Engine transitive dependency
-10. runtime org.camunda.bpm.dmn:camunda-engine-dmn:jar:-:7.25.2
+07. runtime org.camunda.bpm.dmn:camunda-engine-dmn:jar:-:7.25.2
     module: engine-dmn/engine
     output: engine-dmn/engine/target/camunda-engine-dmn-7.25.2.jar
     reason: DMN evaluation engine
     consumer path: Process engine transitive dependency
-11. runtime org.camunda.bpm.model:camunda-dmn-model:jar:-:7.25.2
+08. runtime org.camunda.bpm.model:camunda-dmn-model:jar:-:7.25.2
     module: model-api/dmn-model
     output: model-api/dmn-model/target/camunda-dmn-model-7.25.2.jar
     reason: DMN model API
     consumer path: DMN engine transitive dependency
-12. runtime org.camunda.bpm.dmn:camunda-engine-feel-api:jar:-:7.25.2
+09. runtime org.camunda.bpm.dmn:camunda-engine-feel-api:jar:-:7.25.2
     module: engine-dmn/feel-api
     output: engine-dmn/feel-api/target/camunda-engine-feel-api-7.25.2.jar
     reason: FEEL integration API
     consumer path: DMN engine transitive dependency
-13. runtime org.camunda.bpm.dmn:camunda-engine-feel-juel:jar:-:7.25.2
+10. runtime org.camunda.bpm.dmn:camunda-engine-feel-juel:jar:-:7.25.2
     module: engine-dmn/feel-juel
     output: engine-dmn/feel-juel/target/camunda-engine-feel-juel-7.25.2.jar
     reason: JUEL FEEL implementation
     consumer path: DMN engine transitive dependency
-14. runtime org.camunda.bpm.dmn:camunda-engine-feel-scala:jar:-:7.25.2
+11. runtime org.camunda.bpm.dmn:camunda-engine-feel-scala:jar:-:7.25.2
     module: engine-dmn/feel-scala
     output: engine-dmn/feel-scala/target/camunda-engine-feel-scala-7.25.2.jar
     reason: Scala FEEL implementation
     consumer path: DMN engine and Spin plugin dependency path
-15. runtime org.camunda.commons:camunda-commons-logging:jar:-:7.25.2
+12. runtime org.camunda.commons:camunda-commons-logging:jar:-:7.25.2
     module: commons/logging
     output: commons/logging/target/camunda-commons-logging-7.25.2.jar
     reason: Camunda logging API
     consumer path: Engine and Webapp transitive dependency
-16. runtime org.camunda.commons:camunda-commons-utils:jar:-:7.25.2
+13. runtime org.camunda.commons:camunda-commons-utils:jar:-:7.25.2
     module: commons/utils
     output: commons/utils/target/camunda-commons-utils-7.25.2.jar
     reason: Camunda shared utilities
     consumer path: Runtime transitive dependency
-17. runtime org.camunda.commons:camunda-commons-typed-values:jar:-:7.25.2
+14. runtime org.camunda.commons:camunda-commons-typed-values:jar:-:7.25.2
     module: commons/typed-values
     output: commons/typed-values/target/camunda-commons-typed-values-7.25.2.jar
     reason: Typed value API
     consumer path: Engine and Spin transitive dependency
-18. runtime org.camunda.bpm:camunda-engine-rest-core-jakarta:jar:-:7.25.2
+15. runtime org.camunda.bpm:camunda-engine-rest-core-jakarta:jar:-:7.25.2
     module: engine-rest/engine-rest-jakarta
     output: engine-rest/engine-rest-jakarta/target/camunda-engine-rest-core-jakarta-7.25.2.jar
     reason: Jakarta REST implementation
     consumer path: starter-rest transitive dependency
-19. runtime org.camunda.bpm.springboot:camunda-bpm-spring-boot-starter-webapp:jar:-:7.25.2
-    module: spring-boot-starter/starter-webapp
-    output: spring-boot-starter/starter-webapp/target/camunda-bpm-spring-boot-starter-webapp-7.25.2.jar
-    reason: Spring Boot Webapp integration
-    consumer path: UniBPM application direct dependency
-20. runtime org.camunda.bpm.springboot:camunda-bpm-spring-boot-starter-webapp-core:jar:-:7.25.2
-    module: spring-boot-starter/starter-webapp-core
-    output: spring-boot-starter/starter-webapp-core/target/camunda-bpm-spring-boot-starter-webapp-core-7.25.2.jar
-    reason: Shared Spring Boot Webapp integration
-    consumer path: starter-webapp transitive dependency
-21. runtime org.camunda.bpm.webapp:camunda-webapp-jakarta:jar:classes:7.25.2
+16. runtime org.camunda.bpm.webapp:camunda-webapp-jakarta:jar:classes:7.25.2
     module: webapps/assembly-jakarta
     output: webapps/assembly-jakarta/target/camunda-webapp-jakarta-classes.jar
     reason: Jakarta Cockpit Admin and combined Tasklist classes/resources
     consumer path: starter-webapp-core classifier dependency; main WAR excluded
-22. runtime org.camunda.bpm.webapp:camunda-webapp-webjar:jar:-:7.25.2
+17. runtime org.camunda.bpm.webapp:camunda-webapp-webjar:jar:-:7.25.2
     module: distro/webjar
     output: distro/webjar/target/camunda-webapp-webjar-7.25.2.jar
     reason: Embedded Camunda Webapp static resources
     consumer path: starter-webapp required compile dependency; Jakarta WAR is build-only
-23. runtime org.camunda.spin:camunda-spin-dataformat-json-jackson:jar:-:7.25.2
+18. runtime org.camunda.spin:camunda-spin-dataformat-json-jackson:jar:-:7.25.2
     module: spin/dataformat-json-jackson
     output: spin/dataformat-json-jackson/target/camunda-spin-dataformat-json-jackson-7.25.2.jar
     reason: JSON object-variable serialization
     consumer path: UniBPM application direct dependency
-24. runtime org.camunda.spin:camunda-spin-core:jar:-:7.25.2
+19. runtime org.camunda.spin:camunda-spin-core:jar:-:7.25.2
     module: spin/core
     output: spin/core/target/camunda-spin-core-7.25.2.jar
     reason: Spin serialization core
     consumer path: Spin JSON transitive dependency
-25. runtime org.camunda.bpm:camunda-engine-plugin-spin:jar:-:7.25.2
+20. runtime org.camunda.bpm:camunda-engine-plugin-spin:jar:-:7.25.2
     module: engine-plugins/spin-plugin
     output: engine-plugins/spin-plugin/target/camunda-engine-plugin-spin-7.25.2.jar
     reason: Registers Spin with the process engine
     consumer path: UniBPM application direct dependency
+21. runtime org.camunda.connect:camunda-connect-core:jar:-:7.25.2
+    module: connect/core
+    output: connect/core/target/camunda-connect-core-7.25.2.jar
+    reason: Connect service provider API
+    consumer path: Explicit dependency when used
+22. runtime org.camunda.connect:camunda-connect-http-client:jar:-:7.25.2
+    module: connect/http-client
+    output: connect/http-client/target/camunda-connect-http-client-7.25.2.jar
+    reason: HTTP connector
+    consumer path: Explicit dependency when used
+23. runtime org.camunda.connect:camunda-connect-soap-http-client:jar:-:7.25.2
+    module: connect/soap-http-client
+    output: connect/soap-http-client/target/camunda-connect-soap-http-client-7.25.2.jar
+    reason: SOAP connector
+    consumer path: Explicit dependency when used
+24. runtime org.camunda.bpm:camunda-engine-plugin-connect:jar:-:7.25.2
+    module: engine-plugins/connect-plugin
+    output: engine-plugins/connect-plugin/target/camunda-engine-plugin-connect-7.25.2.jar
+    reason: Engine Connect plugin
+    consumer path: Explicit dependency when used
+25. runtime org.camunda.spin:camunda-spin-dataformat-xml-dom-jakarta:jar:-:7.25.2
+    module: spin/dataformat-xml-dom-jakarta
+    output: spin/dataformat-xml-dom-jakarta/target/camunda-spin-dataformat-xml-dom-jakarta-7.25.2.jar
+    reason: Spin Jakarta XML data format
+    consumer path: Explicit dependency when used
 26. runtime org.camunda.bpm:camunda-engine-spring-7:jar:-:7.25.2
     module: engine-spring/core-7
     output: engine-spring/core-7/target/camunda-engine-spring-7-7.25.2.jar
     reason: Spring Boot 4 integration
-    consumer path: Boot 4 consumer; separate classpath from Boot 3
+    consumer path: Spring Boot 4 consumer
 27. runtime org.camunda.bpm.springboot:camunda-bpm-spring-boot-starter-4:jar:-:7.25.2
     module: spring-boot-4-starter/starter
     output: spring-boot-4-starter/starter/target/camunda-bpm-spring-boot-starter-4-7.25.2.jar
     reason: Spring Boot 4 integration
-    consumer path: Boot 4 consumer; separate classpath from Boot 3
+    consumer path: Spring Boot 4 consumer
 28. runtime org.camunda.bpm.springboot:camunda-bpm-spring-boot-starter-4-rest:jar:-:7.25.2
     module: spring-boot-4-starter/starter-rest
     output: spring-boot-4-starter/starter-rest/target/camunda-bpm-spring-boot-starter-4-rest-7.25.2.jar
     reason: Spring Boot 4 integration
-    consumer path: Boot 4 consumer; separate classpath from Boot 3
+    consumer path: Spring Boot 4 consumer
 29. runtime org.camunda.bpm.springboot:camunda-bpm-spring-boot-starter-4-webapp-core:jar:-:7.25.2
     module: spring-boot-4-starter/starter-webapp-core
     output: spring-boot-4-starter/starter-webapp-core/target/camunda-bpm-spring-boot-starter-4-webapp-core-7.25.2.jar
     reason: Spring Boot 4 integration
-    consumer path: Boot 4 consumer; separate classpath from Boot 3
+    consumer path: Spring Boot 4 consumer
 30. runtime org.camunda.bpm.springboot:camunda-bpm-spring-boot-starter-4-webapp:jar:-:7.25.2
     module: spring-boot-4-starter/starter-webapp
     output: spring-boot-4-starter/starter-webapp/target/camunda-bpm-spring-boot-starter-4-webapp-7.25.2.jar
     reason: Spring Boot 4 integration
-    consumer path: Boot 4 consumer; separate classpath from Boot 3
+    consumer path: Spring Boot 4 consumer
 31. runtime org.camunda.bpm.extension:camunda-platform-7-keycloak-spring-7:jar:-:7.25.2
     module: extensions/keycloak-spring-7
     output: extensions/keycloak-spring-7/target/camunda-platform-7-keycloak-spring-7-7.25.2.jar
@@ -200,16 +200,16 @@ Publication executed: NO
     output: engine-rest/pom.xml
     reason: REST parent
     consumer path: Parent of Jakarta REST runtime artifact
-40. supporting-pom org.camunda.spin:camunda-spin-root:pom:-:7.25.2
+40. supporting-pom org.camunda.connect:camunda-connect-root:pom:-:7.25.2
+    module: connect
+    output: connect/pom.xml
+    reason: Connect parent
+    consumer path: Parent of the published Connect libraries
+41. supporting-pom org.camunda.spin:camunda-spin-root:pom:-:7.25.2
     module: spin
     output: spin/pom.xml
     reason: Spin parent
     consumer path: Parent of Spin core and JSON artifacts
-41. supporting-pom org.camunda.bpm.springboot.project:camunda-bpm-spring-boot-starter-root:pom:-:7.25.2
-    module: spring-boot-starter
-    output: spring-boot-starter/pom.xml
-    reason: Spring Boot starter parent
-    consumer path: Parent of REST core and Webapp starters
 42. supporting-pom org.camunda.bpm.webapp:camunda-webapp-root:pom:-:7.25.2
     module: webapps
     output: webapps/pom.xml

@@ -162,8 +162,6 @@ fork:maven-verify:
         - '**/target/failsafe-reports/*.xml'
     paths:
       - build/reports/**
-      - distro/run/distro/target/*.zip
-      - distro/run/distro/target/*.tar.gz
       - distro/run-4/distro/target/*.zip
       - distro/run-4/distro/target/*.tar.gz
       - target/public-maven/unibpm-engine-public.zip
@@ -186,6 +184,8 @@ fork:fresh-consumer:
     - |
       if [ "${PREPARE_PUBLIC_MAVEN:-}" = true ]; then
         python3 scripts/ci/publish_maven_central.py --verify-consumer
+      else
+        python3 scripts/ci/publish_maven_central.py --verify-development-consumer
       fi
   artifacts:
     when: always
@@ -201,7 +201,6 @@ fork:fresh-consumer:
       - build/reports/publication-consumer-smoke.txt
       - target/public-maven/unibpm-engine-public.zip
       - target/public-maven/unibpm-engine-public.json
-      - build/reports/publication-consumer-3/
       - build/reports/publication-consumer-4/
       - build/reports/publication-consumer-4-parent/
       - build/reports/public-maven-consumers/
@@ -272,7 +271,6 @@ fork:sbom:
     paths:
       - build/reports/unibpm-release-sbom.cdx.json
       - build/reports/unibpm-release-sbom.cdx.json.sha256
-      - build/reports/unibpm-release-sbom-boot3.cdx.json
       - build/reports/unibpm-release-sbom-boot4.cdx.json
       - build/reports/sbom-publication-inputs.sha256
       - build/reports/unibpm-run-4-sbom.cdx.json
@@ -477,6 +475,28 @@ release:public-sources:
     expire_in: 1 year
     paths:
       - build/reports/public-source-publication.json
+
+release:public-run:
+  extends: .public-tag-publish
+  resource_group: unibpm-public-run
+  environment:
+    name: public-sources
+  needs:
+    - job: fork:maven-verify
+      artifacts: true
+    - job: fork:camunda-run
+      artifacts: true
+    - job: fork:dependency-scan
+      artifacts: true
+    - job: release:public-sources
+      artifacts: true
+  script:
+    - ./scripts/ci/install-ci-tools.sh
+    - python3 scripts/ci/publish_public_release.py run
+  artifacts:
+    expire_in: 1 year
+    paths:
+      - build/reports/public-run-publication.json
 
 release:public-maven-sign:
   extends: .public-tag-publish

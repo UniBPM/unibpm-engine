@@ -12,7 +12,7 @@ The Jakarta Webapp is classifier-sensitive. The only approved coordinate is:
 org.camunda.bpm.webapp:camunda-webapp-jakarta:jar:classes:7.25.2
 ```
 
-The module's main WAR is not approved and must not be uploaded. The Webjar produced from that WAR at build time is independently approved because it is a required compile dependency of `camunda-bpm-spring-boot-starter-webapp`:
+The module's main WAR is not approved and must not be uploaded. The Webjar produced from that WAR at build time is independently approved because it is a required compile dependency of `camunda-bpm-spring-boot-starter-4-webapp`:
 
 ```text
 org.camunda.bpm.webapp:camunda-webapp-webjar:jar:7.25.2
@@ -24,7 +24,6 @@ Building an artifact, installing it into a local Maven repository, or seeing it 
 
 ## Standalone Run distribution
 
-UniBPM Engine Run for Boot 3 and Boot 4 is built separately as ZIP/TAR.GZ. The
-verification roots `:camunda-bpm-run` and `:camunda-bpm-run-4` do not add Maven
-publication coordinates or BOM entries. Its core, security and optional module artifacts are internal
-assembly inputs. See [BUILDING.md](BUILDING.md).
+The `:camunda-bpm-run-4` verification root builds ZIP and TAR.GZ archives
+for GitHub Releases. The core, security and optional Run modules are internal
+assembly inputs. [Build and launch guide](BUILDING.md).

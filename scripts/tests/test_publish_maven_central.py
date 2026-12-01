@@ -40,8 +40,19 @@ class CentralPublicationTest(unittest.TestCase):
 
     def write_source_receipt(self):
         publisher.SOURCE_RECEIPT.write_text(json.dumps({
-            **publisher.release_identity(COMMIT), "github": GITHUB,
+            **publisher.release_identity(COMMIT), "github": GITHUB, "mainCommit": COMMIT,
         }), encoding="utf-8")
+
+    def test_source_receipt_requires_main_at_the_approved_commit(self):
+        with tempfile.TemporaryDirectory() as directory, patch.dict(
+            os.environ, self.release_environment(), clear=True,
+        ), patch.object(publisher, "SOURCE_RECEIPT", Path(directory) / "sources.json"):
+            self.write_source_receipt()
+            receipt = json.loads(publisher.SOURCE_RECEIPT.read_text(encoding="utf-8"))
+            receipt["mainCommit"] = "e" * 40
+            publisher.SOURCE_RECEIPT.write_text(json.dumps(receipt), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "approved main commit"):
+                publisher.check_source_receipt(COMMIT)
 
     def test_runtime_inventory_includes_embedded_and_both_boot4_modes(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -294,7 +305,7 @@ class CentralPublicationTest(unittest.TestCase):
                 check.assert_called_once()
                 sbom.assert_called_once()
             original = publisher.sha256_file(archive)
-            with self.assertRaisesRegex(ValueError, "requires the maven dependency scan"):
+            with self.assertRaisesRegex(ValueError, "maven dependency scan report is required"):
                 publisher.validate_prepared_bundle()
             for scope, subdir in (("maven", ""), ("run4", "run-4-dependency-scan"),
                                   ("webapp", "webapp-dependency-scan")):

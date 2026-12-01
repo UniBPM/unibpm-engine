@@ -531,7 +531,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--offline-ecosystem", choices=("maven", "npm"),
                         help="match packages against the ecosystem's public offline advisory database")
     parser.add_argument("--internal-inventory", action="store_true",
-                        help="report findings for the internal Boot 3 and Boot 4 inventory")
+                        help="report findings for the internal Maven inventory")
     parser.add_argument(
         "--scanner",
         type=Path,

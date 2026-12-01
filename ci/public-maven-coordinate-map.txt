@@ -1,8 +1,5 @@
 # Planned UniBPM coordinates. This mapping does not enable publication.
 source_group_id|source_artifact_id|source_classifier|target_group_id|target_artifact_id|target_classifier|scope
-org.camunda.bpm.springboot|camunda-bpm-spring-boot-starter-rest|-|com.unibpm.engine.springboot|unibpm-engine-spring-boot-starter-rest|-|boot3
-org.camunda.bpm.springboot|camunda-bpm-spring-boot-starter|-|com.unibpm.engine.springboot|unibpm-engine-spring-boot-starter|-|boot3
-org.camunda.bpm|camunda-engine-spring-6|-|com.unibpm.engine|unibpm-engine-spring-6|-|boot3
 org.camunda.bpm|camunda-engine|-|com.unibpm.engine|unibpm-engine|-|shared
 org.camunda.bpm|camunda-mybatis|-|com.unibpm.engine|unibpm-engine-mybatis|-|shared
 org.camunda.bpm.model|camunda-bpmn-model|-|com.unibpm.engine.model|unibpm-engine-bpmn-model|-|shared
@@ -18,13 +15,16 @@ org.camunda.commons|camunda-commons-logging|-|com.unibpm.engine.commons|unibpm-e
 org.camunda.commons|camunda-commons-utils|-|com.unibpm.engine.commons|unibpm-engine-commons-utils|-|shared
 org.camunda.commons|camunda-commons-typed-values|-|com.unibpm.engine.commons|unibpm-engine-commons-typed-values|-|shared
 org.camunda.bpm|camunda-engine-rest-core-jakarta|-|com.unibpm.engine|unibpm-engine-rest-core-jakarta|-|shared
-org.camunda.bpm.springboot|camunda-bpm-spring-boot-starter-webapp|-|com.unibpm.engine.springboot|unibpm-engine-spring-boot-starter-webapp|-|boot3
-org.camunda.bpm.springboot|camunda-bpm-spring-boot-starter-webapp-core|-|com.unibpm.engine.springboot|unibpm-engine-spring-boot-starter-webapp-core|-|boot3
 org.camunda.bpm.webapp|camunda-webapp-jakarta|classes|com.unibpm.engine.webapp|unibpm-engine-webapp-jakarta-classes|-|shared
 org.camunda.bpm.webapp|camunda-webapp-webjar|-|com.unibpm.engine.webapp|unibpm-engine-webapp-webjar|-|shared
 org.camunda.spin|camunda-spin-dataformat-json-jackson|-|com.unibpm.engine.spin|unibpm-engine-spin-dataformat-json-jackson|-|shared
 org.camunda.spin|camunda-spin-core|-|com.unibpm.engine.spin|unibpm-engine-spin-core|-|shared
 org.camunda.bpm|camunda-engine-plugin-spin|-|com.unibpm.engine|unibpm-engine-plugin-spin|-|shared
+org.camunda.connect|camunda-connect-core|-|com.unibpm.engine.connect|unibpm-engine-connect-core|-|shared
+org.camunda.connect|camunda-connect-http-client|-|com.unibpm.engine.connect|unibpm-engine-connect-http-client|-|shared
+org.camunda.connect|camunda-connect-soap-http-client|-|com.unibpm.engine.connect|unibpm-engine-connect-soap-http-client|-|shared
+org.camunda.bpm|camunda-engine-plugin-connect|-|com.unibpm.engine|unibpm-engine-plugin-connect|-|shared
+org.camunda.spin|camunda-spin-dataformat-xml-dom-jakarta|-|com.unibpm.engine.spin|unibpm-engine-spin-dataformat-xml-dom-jakarta|-|shared
 org.camunda.bpm|camunda-engine-spring-7|-|com.unibpm.engine|unibpm-engine-spring-7|-|boot4
 org.camunda.bpm.springboot|camunda-bpm-spring-boot-starter-4|-|com.unibpm.engine.springboot|unibpm-engine-spring-boot-starter-4|-|boot4
 org.camunda.bpm.springboot|camunda-bpm-spring-boot-starter-4-rest|-|com.unibpm.engine.springboot|unibpm-engine-spring-boot-starter-4-rest|-|boot4
@@ -39,8 +39,8 @@ org.camunda.commons|camunda-commons-root|-|com.unibpm.engine.commons|unibpm-engi
 org.camunda.bpm.dmn|camunda-engine-dmn-root|-|com.unibpm.engine.dmn|unibpm-engine-dmn-root|-|shared
 org.camunda.bpm|camunda-engine-plugins|-|com.unibpm.engine|unibpm-engine-plugins|-|shared
 org.camunda.bpm|camunda-engine-rest-root|-|com.unibpm.engine|unibpm-engine-rest-root|-|shared
+org.camunda.connect|camunda-connect-root|-|com.unibpm.engine.connect|unibpm-engine-connect-root|-|shared
 org.camunda.spin|camunda-spin-root|-|com.unibpm.engine.spin|unibpm-engine-spin-root|-|shared
-org.camunda.bpm.springboot.project|camunda-bpm-spring-boot-starter-root|-|com.unibpm.engine.springboot.project|unibpm-engine-spring-boot-starter-root|-|boot3
 org.camunda.bpm.webapp|camunda-webapp-root|-|com.unibpm.engine.webapp|unibpm-engine-webapp-root|-|shared
 org.camunda.bpm|camunda-bom-root|-|com.unibpm.engine|unibpm-engine-bom-root|-|shared
 org.camunda.bpm|camunda-bom|-|com.unibpm.engine|unibpm-engine-bom|-|shared

@@ -6,7 +6,7 @@ fork, границы поддержки и правила безопасного
 runbook и ADR остаются нормативными источниками для конкретных процедур.
 
 Переход на Boot 4 описан в [инструкции](docs/SPRING-BOOT-4-MIGRATION.md) и
-[новом ADR](docs/ADR-SPRING-BOOT-4.md). Boot 3 сохраняется отдельной линией.
+[архитектурном решении](docs/ADR-SPRING-BOOT-4.md).
 
 ## 1. Назначение
 
@@ -19,7 +19,7 @@ UniBPM Engine — сопровождаемый командой UniBPM fork Camu
 
 - upstream baseline: Camunda Platform `7.24.0`;
 - commit baseline: `2d8b7ed86ba912991613a99eea25ce7c486604d9`;
-- сборка: JDK 17, запуск готового Run 4: JDK 17–27, запуск Run 3: JDK 17 и 21;
+- сборка: JDK 17, запуск готового Run 4: JDK 17–27;
 - целевая СУБД для обязательной интеграционной проверки: PostgreSQL 16.
 
 Исходный код ведётся в корпоративном GitLab-проекте
@@ -29,7 +29,7 @@ Registry являются внешними настройками GitLab и не
 
 ## 2. Upstream baseline
 
-В репозитории сохранены импортированная Git-история и исходное дерево Camunda.
+В репозитории сохранена импортированная Git-история Camunda.
 Ветка совместимости `upstream/7.24` закреплена на неизменяемом commit baseline.
 Скрипт [`scripts/ci/prepare-baseline.sh`](scripts/ci/prepare-baseline.sh)
 проверяет наличие этого commit, точное положение baseline ref и то, что текущий
@@ -50,8 +50,8 @@ security backport, проверки совместимости и аудита �
 - runtime использует Cockpit, Admin, объединённые ресурсы Tasklist и Spin JSON;
 - образ приложения собирается в consumer-репозитории с помощью Jib.
 
-Для других проектов собирается автономный UniBPM Engine Run на Boot 3 и Boot 4
-в ZIP/TAR.GZ. По умолчанию используется Boot 4. [Сборка и запуск](docs/BUILDING.md).
+Для автономного запуска CI собирает UniBPM Engine Run 4 в ZIP и TAR.GZ
+для публикации в GitHub Releases. [Сборка и запуск](docs/BUILDING.md).
 Maven-пакеты для встраивания описаны в разделе [Maven Registry и consumer model](#15-maven-registry-и-consumer-model).
 Репозиторий не собирает
 production-образ и не задаёт standalone runtime для Tomcat, WildFly или
@@ -60,7 +60,7 @@ JBoss. Проверка реального Jib-образа, Compose/Helm и о�
 
 ## 4. Стратегия module scope
 
-Из исходного дерева и сборки исключены Quarkus, WildFly, JBoss и standalone Tomcat.
+Из исходного дерева и сборки исключены Quarkus, WildFly, JBoss, standalone Tomcat и прежняя линия Spring.
 [`scripts/compatibility/verify-no-module-removal.sh`](scripts/compatibility/verify-no-module-removal.sh)
 проверяет сохранность остальных модулей относительно `upstream/7.24`.
 
@@ -82,13 +82,6 @@ JBoss. Проверка реального Jib-образа, Compose/Helm и о�
 Состав внутренней публикации задают строки `runtime` в allowlist. Внутренний
 BOM управляет теми же координатами. [Allowlist](ci/maven-publication-allowlist.txt).
 
-### Spring Boot
-
-- `org.camunda.bpm.springboot:camunda-bpm-spring-boot-starter-rest`
-- `org.camunda.bpm.springboot:camunda-bpm-spring-boot-starter`
-- `org.camunda.bpm.springboot:camunda-bpm-spring-boot-starter-webapp`
-- `org.camunda.bpm.springboot:camunda-bpm-spring-boot-starter-webapp-core`
-
 ### Spring Boot 4
 
 - `org.camunda.bpm.springboot:camunda-bpm-spring-boot-starter-4`
@@ -99,7 +92,6 @@ BOM управляет теми же координатами. [Allowlist](ci/ma
 
 ### Engine и интеграция
 
-- `org.camunda.bpm:camunda-engine-spring-6`
 - `org.camunda.bpm:camunda-engine`
 - `org.camunda.bpm:camunda-mybatis`
 - `org.camunda.bpm:camunda-engine-rest-core-jakarta`
@@ -137,8 +129,16 @@ BOM управляет теми же координатами. [Allowlist](ci/ma
 ### Spin
 
 - `org.camunda.spin:camunda-spin-dataformat-json-jackson`
+- `org.camunda.spin:camunda-spin-dataformat-xml-dom-jakarta`
 - `org.camunda.spin:camunda-spin-core`
 - `org.camunda.bpm:camunda-engine-plugin-spin`
+
+### Connect
+
+- `org.camunda.connect:camunda-connect-core`
+- `org.camunda.connect:camunda-connect-http-client`
+- `org.camunda.connect:camunda-connect-soap-http-client`
+- `org.camunda.bpm:camunda-engine-plugin-connect`
 
 Тип и classifier входят в идентичность coordinate; особенно
 важен classifier `classes` у `camunda-webapp-jakarta`.
@@ -156,7 +156,7 @@ BOM управляет теми же координатами. [Allowlist](ci/ma
 - `org.camunda.bpm:camunda-engine-plugins`
 - `org.camunda.bpm:camunda-engine-rest-root`
 - `org.camunda.spin:camunda-spin-root`
-- `org.camunda.bpm.springboot.project:camunda-bpm-spring-boot-starter-root`
+- `org.camunda.connect:camunda-connect-root`
 - `org.camunda.bpm.springboot.project:camunda-bpm-spring-boot-4-starter-root`
 - `org.camunda.bpm.webapp:camunda-webapp-root`
 - `org.camunda.bpm:camunda-bom-root`
@@ -173,18 +173,17 @@ runtime surface:
 
 ## 7. Компоненты вне публикации Maven
 
-Run 4 поддерживается отдельным дистрибутивом; включённые в него Connect, LDAP,
-Spin XML и OAuth2 проверяются в составе Run, без публикации как отдельных библиотек.
+Run 4 проверяет встроенные Connect, LDAP, Spin XML и OAuth2.
+Публичный Maven-комплект включает Connect и Spin Jakarta XML.
 
 Следующие семейства сохранены в исходном дереве, но не входят в supported BOM и
 publication allowlist:
 
-- Connect;
 - CDI;
 - Java EE/EJB;
 - legacy Javax REST/Webapps;
 - официальные standalone External Task clients;
-- Spin XML и all-formats;
+- Spin XML для Javax и Spin all-formats;
 - examples, QA projects и test utilities;
 - Enterprise Edition artifacts.
 
@@ -195,15 +194,10 @@ Publication allowlist работает по принципу deny-by-default.
 
 ## 8. Spin и Connect
 
-Spin сохранён намеренно. Архитектурный аудит consumer подтвердил прямое
-использование Spin JSON/Jackson и engine plugin, а также сериализацию object
-variables. Поэтому `camunda-spin-dataformat-json-jackson`, `camunda-spin-core` и
-`camunda-engine-plugin-spin` входят в supported runtime closure.
-
-Connect напрямую consumer не объявляет. В upstream Spring Boot starter остаётся
-неизменённая optional-зависимость на Connect plugin, но Maven optional dependency
-не распространяется downstream. Поэтому Connect может собираться в verification
-reactor, однако отсутствует в BOM и allowlist.
+В Maven-комплект входят форматы Spin JSON и Jakarta XML, общий Spin API и
+плагин движка. HTTP и SOAP Connect доступны как отдельные зависимости.
+Плагин Connect в базовом стартере объявлен как optional. Приложение с
+коннекторами указывает нужные модули явно. [Подключение в Maven](docs/INTEGRATION.md).
 
 ## 9. Два разных Tomcat
 
@@ -248,7 +242,7 @@ Webapp starter. Публичная карта преобразует `classes` �
 `database,postgresql`. Production database не используется.
 
 Основная СУБД — PostgreSQL. H2 используется в тестах и локальном Run.
-Поддержка редакций Postgres Pro требует отдельного тестирования. Сборка исключает
+Сборка исключает
 Oracle, Db2, SQL Server, MySQL и MariaDB. Проверка совместимости
 сравнивает сохранённые SQL-файлы PostgreSQL и H2, правила MyBatis и Liquibase
 с `upstream/7.24`. Идентификаторы миграций и схема `ACT_*` сохранены.
@@ -294,10 +288,10 @@ org.camunda.bpm:camunda-bom:7.25.2
 
 Внутренний GitLab Maven Registry получает 47 координат под `org.camunda.*`
 по [allowlist](ci/maven-publication-allowlist.txt). Проверка потребителя с пустым
-кешем покрывает Boot 3 и Boot 4. Настройка реестра и политика доступа описаны в
+кешем покрывает встроенный движок и Spring Boot 4. Настройка реестра и политика доступа описаны в
 [инструкции мейнтейнера](docs/GITLAB-CI-RELEASE.md).
 
-Публичный комплект Maven Central содержит 29 координат под `com.unibpm.engine`
+Публичный комплект Maven Central использует `com.unibpm.engine`
 и его подгруппами. Правила переименования и состав комплекта задаёт
 [карта координат](ci/public-maven-coordinate-map.txt). В комплект входят общие
 runtime-библиотеки, артефакты Spring Boot 4, два BOM и родительский POM Boot 4.

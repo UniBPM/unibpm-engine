@@ -1,28 +1,26 @@
 # UniBPM Engine 7.25.2
 
-Статус — кандидат на публичный выпуск.
-
 ## Что входит в выпуск
 
-- Публичный Maven-комплект использует пространство `com.unibpm.engine` и
-  имена `unibpm-engine-*`. Основная библиотека — `unibpm-engine`.
-  Доступные способы подключения описаны в [руководстве](../../INTEGRATION.md).
-- UniBPM Engine Run включает REST API, Cockpit, Tasklist и Admin.
-  Публичная линия на Spring Boot 4.1 запускается на JDK 17–27.
-  [Установка и запуск](../../BUILDING.md).
-- Поддерживаемая сборка использует встроенный Tomcat. PostgreSQL остаётся
-  основной СУБД, H2 используется для тестов и демонстрации.
-  [Матрица технологий](../../SUPPORT.md).
+- Публичные Maven-артефакты используют группы `com.unibpm.engine`. В комплект
+  входят встроенный движок, Connect HTTP и SOAP, Spin JSON и Jakarta XML,
+  стартеры Spring Boot 4.1 и плагин Keycloak для Spring Framework 7.
+  [Руководство по встраиванию](https://github.com/UniBPM/unibpm-engine/blob/7.25.2/docs/INTEGRATION.md).
+- UniBPM Engine Run 4 включает REST API, Cockpit, Tasklist, Admin и пример
+  Invoice. Готовые архивы запускаются на JDK 17–27.
+  [Установка и запуск](https://github.com/UniBPM/unibpm-engine/blob/7.25.2/docs/BUILDING.md).
+- PostgreSQL — основная СУБД. H2 используется для тестов и демонстрации.
+  [Матрица технологий](https://github.com/UniBPM/unibpm-engine/blob/7.25.2/docs/SUPPORT.md).
 
 ## Переход с Camunda 7
 
-База совместимости — Camunda Platform 7.24.0 Community Edition.
-Для встроенного движка обновите Maven-координаты. Для существующей установки
-проверьте конфигурацию и миграцию на копии PostgreSQL до переключения.
-[Руководство по миграции](../../MIGRATION.md).
+База совместимости — Camunda Platform 7.24.0 Community Edition. Для
+встроенного движка обновите Maven-координаты и проверьте дерево зависимостей.
+Для существующей установки проверьте конфигурацию и миграцию на копии PostgreSQL.
+[Руководство по миграции](https://github.com/UniBPM/unibpm-engine/blob/7.25.2/docs/MIGRATION.md).
 
-## Артефакты выпуска
+## Архивы Run
 
-Ссылки на Maven, архивы Run и контрольные суммы добавляются после проверки
-доступности опубликованных файлов. Статус контейнерной поставки фиксируется
-по результатам её проверок.
+Выберите `unibpm-engine-run-boot4-7.25.2.zip` или
+`unibpm-engine-run-boot4-7.25.2.tar.gz` в разделе Assets этого релиза.
+Сверьте SHA-256 архива с `SHA256SUMS` перед распаковкой.

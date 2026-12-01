@@ -34,9 +34,10 @@ Importing our BOM underneath the original Boot parent does not override its
 inherited management. With a custom parent, select the platform BOM at the level
 where Boot is managed and remove conflicting entries. Verify the resolved tree.
 
-Boot 3 keeps its existing Boot BOM plus `camunda-bom` setup.
+UniBPM Engine 7.25.2 uses Spring Boot 4.1 and Spring Framework 7.
+For applications updating from an earlier starter, change the coordinates as follows.
 
-| Boot 3 dependency | Boot 4 dependency |
+| Earlier artifact | Current artifact |
 | --- | --- |
 | `camunda-bpm-spring-boot-starter` | `camunda-bpm-spring-boot-starter-4` |
 | `camunda-bpm-spring-boot-starter-rest` | `camunda-bpm-spring-boot-starter-4-rest` |
@@ -45,7 +46,7 @@ Boot 3 keeps its existing Boot BOM plus `camunda-bom` setup.
 | `camunda-engine-spring-6` | `camunda-engine-spring-7` |
 
 Starter groupId remains `org.camunda.bpm.springboot`; Spring engine groupId
-remains `org.camunda.bpm`. Keep one line per application classpath. Shared
+remains `org.camunda.bpm`. Replace the legacy artifacts in the application classpath. Shared
 engine, model, REST, Webjar and Spin artifacts keep their coordinates.
 
 The Boot 4 starter includes JDBC autoconfiguration. JPA, Actuator and web
@@ -77,16 +78,13 @@ the previous application image before production rollout.
 
 ## Repository checks
 
-`scripts/verify-supported-scope.sh` builds both lines with tests.
-`scripts/test-publication-consumer.sh` checks fresh consumers against staged
-allowlisted artifacts and executes the runtime test for each Boot version.
-`scripts/ci/run-postgresql16-tests.sh` performs PostgreSQL checks against the
-ephemeral CI service. `UNIBPM_GENERATE_SBOM=true` additionally produces separate
-Boot 3/4 SBOMs and the combined release inventory.
+`scripts/verify-supported-scope.sh` builds the product with tests.
+`scripts/test-publication-consumer.sh` checks fresh Boot 4 consumers against staged
+allowlisted artifacts. `UNIBPM_GENERATE_SBOM=true` adds a runtime SBOM.
+`scripts/ci/run-postgresql16-tests.sh` checks the ephemeral PostgreSQL 16 service.
 
 The [architecture decision](ADR-SPRING-BOOT-4.md) describes the implementation.
-The [verification report](SPRING-BOOT-4-IMPLEMENTATION.md) records local results
-and the remaining CI and consumer acceptance work.
+The [CI runbook](GITLAB-CI-RELEASE.md) describes the evidence to collect on the candidate.
 
 ## Keycloak identity provider
 

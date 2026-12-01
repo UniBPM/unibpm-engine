@@ -34,14 +34,16 @@ class Boot4ReleaseTest(unittest.TestCase):
 
     def test_public_sbom_uses_shared_and_boot4_runtime_coordinates(self):
         expected = verify_sbom.expected_runtime(public=True)
-        self.assertEqual(26, len(expected))
+        self.assertEqual(31, len(expected))
         shared = ("com.unibpm.engine", "unibpm-engine-mybatis", release.FORK_VERSION)
         legacy = ("org.camunda.bpm", "camunda-engine-spring-6", release.FORK_VERSION)
         boot4 = ("com.unibpm.engine", "unibpm-engine-spring-7", release.FORK_VERSION)
         self.assertIn(shared, expected)
         self.assertIn(boot4, expected)
         self.assertNotIn(legacy, expected)
-        self.assertIn(legacy, verify_sbom.expected_runtime())
+        self.assertNotIn(legacy, verify_sbom.expected_runtime())
+        self.assertIn(("com.unibpm.engine.connect", "unibpm-engine-connect-soap-http-client", release.FORK_VERSION), expected)
+        self.assertIn(("com.unibpm.engine.spin", "unibpm-engine-spin-dataformat-xml-dom-jakarta", release.FORK_VERSION), expected)
 
     def test_missing_spring7_is_rejected_as_propagating_dependency(self):
         rows = [r for r in release.read_allowlist() if r["artifact_id"] != "camunda-engine-spring-7"]
@@ -50,9 +52,9 @@ class Boot4ReleaseTest(unittest.TestCase):
             release.validate_allowlist(rows)
         self.assertIn("requires non-allowlisted fork dependency org.camunda.bpm:camunda-engine-spring-7", errors.getvalue())
 
-    def test_boot3_upgrade_is_still_rejected(self):
+    def test_retired_boot_version_property_is_rejected(self):
         snapshots = [
-            ({"version.spring-boot": {"3.5.5"}}, {}),
+            ({}, {}),
             ({"version.spring-boot": {"4.1.3"}, "version.spring-boot4": {"4.1.3"}}, {}),
         ]
         errors = io.StringIO()
@@ -92,31 +94,6 @@ class Boot4ReleaseTest(unittest.TestCase):
                         contextlib.redirect_stderr(errors), self.assertRaises(SystemExit):
                     release.verify_third_party(write_report=False)
                 self.assertIn("unapproved Boot 4 dependency declarations", errors.getvalue())
-
-    def test_run3_tomcat_exception_rejects_missing_mixed_or_extra_pins(self):
-        for mutation in ("remove", "downgrade", "mixed", "extra", "scope", "relocate"):
-            with self.subTest(mutation=mutation):
-                root = copy.deepcopy(self.roots["distro/run/pom.xml"])
-                deps = root.find("m:dependencyManagement/m:dependencies", release.NS)
-                dep = next(d for d in deps if d.findtext("m:artifactId", namespaces=release.NS) == "tomcat-jdbc")
-                if mutation == "remove":
-                    deps.remove(dep)
-                elif mutation == "downgrade":
-                    root.find("m:properties/m:version.tomcat-run3", release.NS).text = "10.1.44"
-                elif mutation == "mixed":
-                    dep.find("m:version", release.NS).text = "10.1.44"
-                elif mutation == "extra":
-                    extra = copy.deepcopy(dep)
-                    extra.find("m:artifactId", release.NS).text = "tomcat-catalina"
-                    deps.append(extra)
-                elif mutation == "scope":
-                    release.ET.SubElement(dep, "{" + release.NS["m"] + "}scope").text = "test"
-                else:
-                    deps.remove(dep)
-                    direct = release.ET.SubElement(root, "{" + release.NS["m"] + "}dependencies")
-                    direct.append(dep)
-                with self.assertRaisesRegex(ValueError, "Run 3"):
-                    release.without_run3_tomcat_override(root)
 
     def test_public_platform_bom_http_pins_cannot_be_removed_or_downgraded(self):
         for artifact, previous in (("httpclient5", "5.5.2"), ("httpcore5", "5.3.6"),
@@ -161,36 +138,26 @@ class Boot4ReleaseTest(unittest.TestCase):
                     release.verify_third_party(write_report=False)
                 self.assertIn("unapproved Boot 4 dependency declarations", errors.getvalue())
 
-    def test_run3_exception_does_not_hide_changes_outside_approved_entries(self):
+    def test_third_party_check_rejects_unreviewed_tomcat_override(self):
         baseline = release.pom_roots(release.BASE_REF)
-        for path in ("spring-boot-starter/pom.xml", "parent/pom.xml",
-                     "distro/run/core/pom.xml", "distro/run/pom.xml"):
-            with self.subTest(path=path):
-                roots = copy.deepcopy(self.roots)
-                root = roots[path]
-                deps = root.find("m:dependencyManagement/m:dependencies", release.NS)
-                if deps is None:
-                    management = release.ET.SubElement(root, "{" + release.NS["m"] + "}dependencyManagement")
-                    deps = release.ET.SubElement(management, "{" + release.NS["m"] + "}dependencies")
-                dep = release.ET.SubElement(deps, "{" + release.NS["m"] + "}dependency")
-                # A sibling/ancestor/child Tomcat override must not be exempted.
-                # An unrelated Run-root upgrade must still be compared as well.
-                coordinate = ("org.example", "unapproved", "1.0") if path == "distro/run/pom.xml" else (
-                    "org.apache.tomcat.embed", "tomcat-embed-core", "10.1.60")
-                for name, value in zip(("groupId", "artifactId", "version"), coordinate):
-                    release.ET.SubElement(dep, "{" + release.NS["m"] + "}" + name).text = value
-                errors = io.StringIO()
-                with mock.patch.object(release, "pom_roots", side_effect=lambda ref=None: baseline if ref else roots), \
-                        contextlib.redirect_stderr(errors), self.assertRaises(SystemExit):
-                    release.verify_third_party(write_report=False)
-                self.assertIn("third-party version changes detected", errors.getvalue())
+        roots = copy.deepcopy(self.roots)
+        deps = roots["parent/pom.xml"].find("m:dependencyManagement/m:dependencies", release.NS)
+        ns = "{" + release.NS["m"] + "}"
+        dep = release.ET.SubElement(deps, f"{ns}dependency")
+        for name, value in (("groupId", "org.apache.tomcat.embed"),
+                            ("artifactId", "tomcat-embed-core"), ("version", "11.0.26")):
+            release.ET.SubElement(dep, f"{ns}{name}").text = value
+        errors = io.StringIO()
+        with mock.patch.object(release, "pom_roots", side_effect=lambda ref=None: baseline if ref else roots), \
+                contextlib.redirect_stderr(errors), self.assertRaises(SystemExit):
+            release.verify_third_party(write_report=False)
+        self.assertIn("tomcat-embed-core", errors.getvalue())
 
-    def test_consumer_tomcat_versions_preserve_each_line_and_ignore_omitted(self):
-        for major, version in (("3", "10.1.55"), ("4", "11.0.29")):
-            tree = "\n".join(f"+- org.apache.tomcat.embed:tomcat-embed-{a}:jar:{version}:compile"
-                             for a in ("core", "el", "websocket"))
-            tree += "\n+- (org.apache.tomcat.embed:tomcat-embed-core:jar:11.0.24:compile - omitted for conflict with 11.0.29)"
-            release.verify_consumer_tomcat(tree, major)
+    def test_consumer_tomcat_matches_boot4_and_ignores_omitted(self):
+        tree = "\n".join(f"+- org.apache.tomcat.embed:tomcat-embed-{a}:jar:11.0.29:compile"
+                         for a in ("core", "el", "websocket"))
+        tree += "\n+- (org.apache.tomcat.embed:tomcat-embed-core:jar:11.0.24:compile - omitted for conflict with 11.0.29)"
+        release.verify_consumer_tomcat(tree)
 
     def test_consumer_tomcat_downgrade_or_mixed_optional_module_is_rejected(self):
         tree = "\n".join(f"+- org.apache.tomcat.embed:tomcat-embed-{a}:jar:11.0.29:compile"
@@ -202,11 +169,11 @@ class Boot4ReleaseTest(unittest.TestCase):
                                     ("org.apache.tomcat", "tomcat-juli")):
                 with self.subTest(artifact=artifact, version=version), \
                         self.assertRaisesRegex(ValueError, "unexpected Boot 4 Tomcat"):
-                    release.verify_consumer_tomcat(tree + f"\n+- {group}:{artifact}:jar:{version}:runtime", "4")
+                    release.verify_consumer_tomcat(tree + f"\n+- {group}:{artifact}:jar:{version}:runtime")
 
     def test_consumer_tomcat_missing_server_is_rejected(self):
         with self.assertRaisesRegex(ValueError, "missing"):
-            release.verify_consumer_tomcat("", "4")
+            release.verify_consumer_tomcat("")
 
     def test_keycloak_http_versions_reject_consumer_bom_downgrades(self):
         tree = ("org.apache.httpcomponents.client5:httpclient5:jar:5.6.5:compile\n"
@@ -250,15 +217,15 @@ class ReleaseSbomMergeTest(unittest.TestCase):
         return {"bomFormat": "CycloneDX", "specVersion": "1.6", "metadata": {"component": root},
                 "components": [component], "dependencies": [{"ref": name, "dependsOn": [component["bom-ref"]]}]}
 
-    def test_keeps_both_framework_versions_for_dependency_scanning(self):
-        merged = sboms.merge([self.document("boot3", "6.2.10"), self.document("boot4", "7.0.11")])
+    def test_preserves_consumer_framework_version(self):
+        merged = sboms.merge([self.document("boot4", "7.0.11")])
         versions = {c["version"] for c in merged["components"] if c["name"] == "spring-core"}
-        self.assertEqual({"6.2.10", "7.0.11"}, versions)
+        self.assertEqual({"7.0.11"}, versions)
 
     def test_conflicting_component_ref_is_rejected(self):
-        first = self.document("boot3", "6.2.10")
-        second = self.document("boot4", "6.2.10")
-        second["components"][0]["version"] = "7.0.11"
+        first = self.document("bom", "7.0.11")
+        second = self.document("parent", "7.0.11")
+        second["components"][0]["version"] = "7.0.10"
         with self.assertRaisesRegex(ValueError, "conflicting"):
             sboms.merge([first, second])
 

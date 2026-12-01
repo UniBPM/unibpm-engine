@@ -40,19 +40,15 @@ class RunLauncherTest(unittest.TestCase):
         builder.write_text('''#!/usr/bin/env python3
 import json, os, pathlib, shutil, sys
 root = pathlib.Path(__file__).resolve().parents[1]
-boot = sys.argv[sys.argv.index("--boot") + 1]
 with (root / "build-calls").open("a") as log:
     log.write(json.dumps(sys.argv[1:]) + "\\n")
 if os.environ.get("BUILD_EXIT") != "0":
     sys.exit(int(os.environ["BUILD_EXIT"]))
-suffix = "" if boot == "3" else "-4"
-artifact = "camunda-bpm-run" if boot == "3" else "unibpm-engine-run-boot4"
-target = root / f"distro/run{suffix}/distro/target/{artifact}-7.25.2.zip"
+target = root / "distro/run-4/distro/target/unibpm-engine-run-boot4-7.25.2.zip"
 target.parent.mkdir(parents=True, exist_ok=True)
-shutil.copyfile(root / f"fixture-{boot}.zip", target)
+shutil.copyfile(root / "fixture-4.zip", target)
 ''')
         builder.chmod(0o755)
-        self.fixture("3")
         self.fixture("4")
 
     def fixture(self, boot, content="original"):
@@ -83,19 +79,18 @@ exit "$RUN_EXIT"
     def test_first_start_builds_default_boot4_and_repeat_reuses_archive(self):
         self.assert_success()
         received = json.loads((self.root / "build-calls").read_text())
-        self.assertEqual(["--boot", "4", "-DskipTests"], received)
+        self.assertEqual(["-DskipTests"], received)
         started = json.loads((self.home() / "started.json").read_text())
         self.assertEqual(str(self.home()), started["cwd"])
         self.assertEqual(["--webapps", "--rest", "--example"], started["args"])
         self.assert_success()
         self.assertEqual(1, len((self.root / "build-calls").read_text().splitlines()))
 
-    def test_boot3_uses_a_separate_database_and_configuration_directory(self):
-        self.assert_success()
-        (self.home() / "camunda-h2-default").mkdir()
-        self.assert_success("--boot", "3")
-        self.assertTrue((self.home("3") / "started.json").is_file())
-        self.assertFalse((self.home("3") / "camunda-h2-default").exists())
+    def test_retired_boot_option_is_rejected_before_start(self):
+        result = self.launch("--boot", "3")
+        self.assertEqual(2, result.returncode)
+        self.assertFalse((self.root / "build-calls").exists())
+        self.assertFalse(self.home().exists())
 
     def test_rebuild_updates_binaries_preserving_configuration_and_database(self):
         self.assert_success()
@@ -152,35 +147,28 @@ exit "$RUN_EXIT"
                 self.assertFalse(self.home().exists())
 
     def test_cached_distribution_cannot_bypass_java_check(self):
-        for boot in ("3", "4"):
-            with self.subTest(boot=boot):
-                self.env["FAKE_JAVA_VERSION"] = "17"
-                self.assert_success("--boot", boot)
-                (self.home(boot) / "started.json").unlink()
-                rejected = "23" if boot == "3" else "28"
-                self.env["FAKE_JAVA_VERSION"] = rejected
-                result = self.launch("--boot", boot)
-                self.assertEqual(1, result.returncode)
-                self.assertIn(f"selected Java {rejected}", result.stderr)
-                self.assertFalse((self.home(boot) / "started.json").exists())
+        self.assert_success()
+        (self.home() / "started.json").unlink()
+        self.env["FAKE_JAVA_VERSION"] = "28"
+        result = self.launch()
+        self.assertEqual(1, result.returncode)
+        self.assertIn("selected Java 28", result.stderr)
+        self.assertFalse((self.home() / "started.json").exists())
 
     def test_boot4_can_launch_a_cached_distribution_on_java_27(self):
         self.assert_success("--boot", "4")
         self.env["FAKE_JAVA_VERSION"] = "27"
         self.assert_success("--boot", "4")
 
-    def test_java21_starts_prebuilt_distributions_without_rebuilding(self):
-        for boot in ("3", "4"):
-            with self.subTest(boot=boot):
-                self.env["FAKE_JAVA_VERSION"] = "17"
-                self.assert_success("--boot", boot)
-                build_calls = (self.root / "build-calls").read_text()
-                (self.home(boot) / "started.json").unlink()
-                self.env["FAKE_JAVA_VERSION"] = "21"
-                result = self.assert_success("--boot", boot)
-                self.assertIn("Using JDK 21:", result.stdout)
-                self.assertTrue((self.home(boot) / "started.json").is_file())
-                self.assertEqual(build_calls, (self.root / "build-calls").read_text())
+    def test_java21_starts_prebuilt_distribution_without_rebuilding(self):
+        self.assert_success()
+        build_calls = (self.root / "build-calls").read_text()
+        (self.home() / "started.json").unlink()
+        self.env["FAKE_JAVA_VERSION"] = "21"
+        result = self.assert_success()
+        self.assertIn("Using JDK 21:", result.stdout)
+        self.assertTrue((self.home() / "started.json").is_file())
+        self.assertEqual(build_calls, (self.root / "build-calls").read_text())
 
     def test_explicit_java_override_is_checked_instead_of_java_home(self):
         override = self.root / "java override"
@@ -200,7 +188,7 @@ exit "$RUN_EXIT"
         (self.root / ".camunda-run").mkdir()
         with (self.root / ".camunda-run/.build.lock").open("a") as lock:
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-            result = self.launch("--boot", "3")
+            result = self.launch()
             self.assertEqual(1, result.returncode)
             self.assertIn("Another Run launcher is building", result.stderr)
             self.assertFalse((self.root / "build-calls").exists())

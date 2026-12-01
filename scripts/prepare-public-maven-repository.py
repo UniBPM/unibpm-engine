@@ -34,7 +34,6 @@ PUBLIC_GROUP = "com.unibpm.engine"
 PUBLIC_PROJECT_URL = "https://github.com/UniBPM/unibpm-engine"
 PUBLIC_SCOPES = {"shared", "boot4"}
 CONSUMER_POMS = {"camunda-bom", "camunda-bom-spring-boot-4", "camunda-spring-boot-4-parent"}
-OPTIONAL_CONNECT = ("org.camunda.bpm", "camunda-engine-plugin-connect")
 MAVEN_NS = NS["m"]
 ET.register_namespace("", MAVEN_NS)
 
@@ -57,7 +56,7 @@ def coordinate(element: ET.Element) -> tuple[str, str]:
 def public_group_id(source_group_id: str) -> str:
     if source_group_id == "org.camunda.bpm" or source_group_id.startswith("org.camunda.bpm."):
         return PUBLIC_GROUP + source_group_id.removeprefix("org.camunda.bpm")
-    if source_group_id in {"org.camunda.commons", "org.camunda.spin"}:
+    if source_group_id in {"org.camunda.commons", "org.camunda.connect", "org.camunda.spin"}:
         return PUBLIC_GROUP + source_group_id.removeprefix("org.camunda")
     raise ValueError(f"no public group for {source_group_id}")
 
@@ -78,7 +77,7 @@ def read_coordinate_map(rows: list[dict[str, str]]) -> dict[tuple[str, str], dic
         if (row["target_group_id"] != public_group_id(key[0]) or not valid_name
                 or not all(part.isalnum() for part in name.split("-"))
                 or row["target_classifier"] != "-" or row["source_classifier"] != expected[key]
-                or row["scope"] not in PUBLIC_SCOPES | {"boot3"}):
+                or row["scope"] not in PUBLIC_SCOPES):
             raise ValueError(f"invalid public coordinate for {key}")
     return source
 
@@ -99,7 +98,7 @@ def write_dependencies(
             continue
         if scope == "system":
             raise ValueError(f"system dependency cannot be staged: {key}")
-        # The upstream Spring 6 build manages inactive Mule test modules.
+        # Ignore dependency management for inactive Mule test modules.
         if management and child_text(dependency, "version") == "${mule.version}":
             continue
         if key in owned:
@@ -107,7 +106,7 @@ def write_dependencies(
             classifier = child_text(dependency, "classifier")
             expected_classifier = mapped["source_classifier"] if mapped else "-"
             if mapped is None or (classifier or "-") != expected_classifier:
-                if management or (key == OPTIONAL_CONNECT and child_text(dependency, "optional") == "true"):
+                if management:
                     continue
                 raise ValueError(f"dependency outside the public Maven artifacts: {key}:{classifier}")
             set_value(dependency, "groupId", mapped["target_group_id"])

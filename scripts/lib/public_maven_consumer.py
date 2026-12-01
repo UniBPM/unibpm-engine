@@ -1,4 +1,4 @@
-"""Exercise the public embedded engine and both Spring Boot 4 integration paths."""
+"""Exercise the public engine, its integrations and consumer dependency rules."""
 
 from html import escape
 from pathlib import Path
@@ -9,12 +9,19 @@ from urllib.parse import quote, urlencode
 from xml.etree import ElementTree
 
 from check_maven_repository import sha256_file
-from fork_release import FORK_VERSION, ROOT, verify_consumer_tomcat, verify_keycloak_http_components
+from fork_release import BASE_VERSION, FORK_VERSION, ROOT, verify_consumer_tomcat, verify_keycloak_http_components
 
 
 GROUP = "com.unibpm.engine"
 PUBLIC_CACHE_PATH = Path("com/unibpm/engine")
 MODES = ("embedded", "boot4-bom", "boot4-parent")
+EXTENSION_MODE = "embedded-extensions"
+CONFLICT_MODE = "transitive-conflict"
+UPSTREAM_SPRING = "org.camunda.bpm", "camunda-engine-spring-6", BASE_VERSION
+UPSTREAM_KEYCLOAK = "org.camunda.bpm.extension", "camunda-platform-7-keycloak", "7.24.0"
+PROCESS_COVERAGE = (
+    "org.camunda.community.process_test_coverage", "camunda-process-test-coverage-junit5-platform-7", "3.0.0",
+)
 FIXTURES = ROOT / "scripts/tests/fixtures/public-maven"
 BOOT_TESTS = ROOT / "spring-boot-4-starter/starter-webapp/src/test/java/org/unibpm/verification"
 KEYCLOAK_TESTS = ROOT / "extensions/keycloak-spring-7/src/test/java/org/unibpm/verification"
@@ -32,12 +39,30 @@ def write_pom(target: Path, repository: Path, mode: str) -> None:
     management = ""
     version = f"<version>{FORK_VERSION}</version>"
     dependencies = [dependency("junit", "junit", "<version>4.13.2</version><scope>test</scope>")]
-    if mode == "embedded":
+    if mode in {"embedded", EXTENSION_MODE, CONFLICT_MODE}:
         bom = "unibpm-engine-bom"
         dependencies.extend((
             dependency(GROUP, "unibpm-engine"),
             dependency("com.h2database", "h2", "<version>2.4.240</version><scope>test</scope>"),
         ))
+        if mode == "embedded":
+            dependencies.extend((
+                dependency(GROUP, "unibpm-engine-plugin-spin"),
+                dependency(f"{GROUP}.spin", "unibpm-engine-spin-dataformat-xml-dom-jakarta"),
+                dependency(GROUP, "unibpm-engine-plugin-connect"),
+                dependency(f"{GROUP}.connect", "unibpm-engine-connect-http-client"),
+                dependency(f"{GROUP}.connect", "unibpm-engine-connect-soap-http-client"),
+            ))
+        elif mode == EXTENSION_MODE:
+            dependencies.extend((
+                dependency(*UPSTREAM_KEYCLOAK[:2], f"<version>{UPSTREAM_KEYCLOAK[2]}</version>"
+                           "<exclusions><exclusion><groupId>org.camunda.commons</groupId>"
+                           "<artifactId>camunda-commons-logging</artifactId></exclusion></exclusions>"),
+                dependency("org.springframework", "spring-web", "<version>7.0.11</version>"),
+                dependency(*PROCESS_COVERAGE[:2], f"<version>{PROCESS_COVERAGE[2]}</version><scope>test</scope>"),
+            ))
+        else:
+            dependencies.append(dependency(*UPSTREAM_SPRING[:2], f"<version>{UPSTREAM_SPRING[2]}</version>"))
     else:
         bom = "unibpm-engine-bom-spring-boot-4"
         dependencies.extend((
@@ -59,6 +84,7 @@ def write_pom(target: Path, repository: Path, mode: str) -> None:
     else:
         imported = dependency(GROUP, bom, version + "<type>pom</type><scope>import</scope>")
         management = f"<dependencyManagement><dependencies>{imported}</dependencies></dependencyManagement>"
+    enforcer = (FIXTURES / "maven-enforcer-plugin.xml").read_text(encoding="utf-8").strip()
     target.write_text(f'''<project xmlns="http://maven.apache.org/POM/4.0.0">
   <modelVersion>4.0.0</modelVersion>
   {parent}
@@ -78,6 +104,7 @@ def write_pom(target: Path, repository: Path, mode: str) -> None:
   {management}
   <dependencies>{''.join(dependencies)}</dependencies>
   <build><plugins>
+    {enforcer}
     <plugin><artifactId>maven-compiler-plugin</artifactId><version>3.14.1</version></plugin>
     <plugin><artifactId>maven-surefire-plugin</artifactId><version>3.5.6</version>
       <configuration><failIfNoTests>true</failIfNoTests></configuration>
@@ -88,13 +115,21 @@ def write_pom(target: Path, repository: Path, mode: str) -> None:
 
 
 def verify_resolution(tree: str, cache: Path, repository: Path, mode: str) -> None:
-    engine = f"{GROUP}:unibpm-engine:jar:{FORK_VERSION}:"
-    if tree.count(engine) != 1 or re.search(r"\borg\.camunda\.(?:bpm|commons|spin)[.:]", tree):
+    entries = [line.lstrip(" |+\\-") for line in tree.splitlines()[1:]]
+    if mode == EXTENSION_MODE:
+        for (group, artifact, version), scope in ((UPSTREAM_KEYCLOAK, "compile"), (PROCESS_COVERAGE, "test")):
+            expected = f"{group}:{artifact}:jar:{version}:{scope}"
+            if entries.count(expected) != 1:
+                raise ValueError(f"{mode} did not resolve exactly one {expected}")
+            entries.remove(expected)
+    engine = f"{GROUP}:unibpm-engine:jar:{FORK_VERSION}:compile"
+    if entries.count(engine) != 1 or any(re.match(r"org\.camunda\.(?:bpm|commons|spin|connect)[.:]", entry)
+                                         for entry in entries):
         raise ValueError(f"{mode} must resolve one UniBPM engine and no Camunda fork dependencies")
     if "org.mybatis:mybatis:" in tree:
         raise ValueError(f"{mode} resolved upstream MyBatis alongside the fork")
-    if mode != "embedded":
-        verify_consumer_tomcat(tree, "4")
+    if mode in {"boot4-bom", "boot4-parent"}:
+        verify_consumer_tomcat(tree)
         verify_keycloak_http_components(tree)
     public_cache = cache / PUBLIC_CACHE_PATH
     engine_jar = public_cache / "unibpm-engine" / FORK_VERSION / f"unibpm-engine-{FORK_VERSION}.jar"
@@ -105,6 +140,47 @@ def verify_resolution(tree: str, cache: Path, repository: Path, mode: str) -> No
             candidate = repository / resolved.relative_to(cache)
             if not candidate.is_file() or sha256_file(resolved) != sha256_file(candidate):
                 raise ValueError(f"{mode} did not resolve {resolved.name} from the public ZIP")
+
+
+def maven_command(pom: Path, cache: Path) -> list[str]:
+    return ["./mvnw", "-B", "-ntp", "-f", str(pom), f"-Dmaven.repo.local={cache}"]
+
+
+def dependency_tree(tree: Path) -> list[str]:
+    return ["org.apache.maven.plugins:maven-dependency-plugin:3.9.0:tree", f"-DoutputFile={tree}"]
+
+
+def verify_transitive_conflict(repository: Path, work: Path, cache: Path, reports: Path) -> None:
+    project = work / CONFLICT_MODE
+    project.mkdir()
+    pom = project / "pom.xml"
+    write_pom(pom, repository, CONFLICT_MODE)
+    maven = maven_command(pom, cache)
+    tree = project / "dependency-tree.txt"
+    subprocess.run(maven + dependency_tree(tree), cwd=ROOT, check=True)
+    spring_group, spring_artifact, spring_version = UPSTREAM_SPRING
+    original_engine = f"org.camunda.bpm:camunda-engine:jar:{BASE_VERSION}"
+    dependencies = tree.read_text(encoding="utf-8")
+    if not all(re.search(pattern, dependencies, re.MULTILINE) for pattern in (
+        rf"^[+\\]- {re.escape(f'{spring_group}:{spring_artifact}:jar:{spring_version}')}:compile$",
+        rf"^[ |]{{3}}[+\\]- {re.escape(original_engine)}:compile$",
+        r"^[ |]{6}[+\\]- org\.mybatis:mybatis:jar:[^:]+:compile$",
+    )):
+        raise ValueError(f"{CONFLICT_MODE} did not resolve the expected transitive engine and MyBatis")
+
+    check = subprocess.run(maven + ["validate"], cwd=ROOT, stdout=subprocess.PIPE,
+                           stderr=subprocess.STDOUT, text=True)
+    destination = reports / CONFLICT_MODE
+    destination.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(tree, destination / tree.name)
+    (destination / "enforcer.log").write_text(check.stdout, encoding="utf-8")
+    # Enforcer stops at the first banned ancestor, so its finding names the engine.
+    if check.returncode == 0 or "BannedDependencies failed" not in check.stdout or (
+        f"{original_engine} <---" not in check.stdout
+    ):
+        print(check.stdout, end="")
+        raise ValueError(f"{CONFLICT_MODE} did not fail the Enforcer rule for the original engine")
+    print(f"PASS: Maven Enforcer rejected transitive {original_engine}")
 
 
 def runtime_inventory(reports: Path) -> dict:
@@ -148,7 +224,7 @@ def runtime_inventory(reports: Path) -> dict:
 def verify(repository: Path, work: Path, reports: Path) -> None:
     repository = repository.resolve()
     cache = work / "maven-cache"
-    for mode in MODES:
+    for mode in (*MODES, EXTENSION_MODE):
         project = work / mode
         tests = project / "src/test/java/org/unibpm/verification"
         tests.mkdir(parents=True)
@@ -157,20 +233,21 @@ def verify(repository: Path, work: Path, reports: Path) -> None:
             resources = project / "src/test/resources"
             resources.mkdir()
             shutil.copyfile(DMN_FIXTURE, resources / DMN_FIXTURE.name)
+            smoke = "EmbeddedEngineSmokeTest"
+        elif mode == EXTENSION_MODE:
+            smoke = "EmbeddedExtensionsSmokeTest"
+            shutil.copyfile(FIXTURES / f"{smoke}.java", tests / f"{smoke}.java")
         else:
             shutil.copyfile(BOOT_TESTS / "BootRuntimeSmokeTest.java", tests / "BootRuntimeSmokeTest.java")
             for source in KEYCLOAK_TESTS.glob("*.java"):
                 shutil.copyfile(source, tests / source.name)
+            smoke = "BootRuntimeSmokeTest"
         pom = project / "pom.xml"
         write_pom(pom, repository, mode)
         tree = project / "dependency-tree.txt"
-        subprocess.run([
-            "./mvnw", "-B", "-ntp", "-f", str(pom), f"-Dmaven.repo.local={cache}",
-            "org.apache.maven.plugins:maven-dependency-plugin:3.9.0:tree", f"-DoutputFile={tree}", "test",
-        ], cwd=ROOT, check=True)
+        subprocess.run(maven_command(pom, cache) + dependency_tree(tree) + ["test"], cwd=ROOT, check=True)
         verify_resolution(tree.read_text(encoding="utf-8"), cache, repository, mode)
         results = project / "target/surefire-reports"
-        smoke = "EmbeddedEngineSmokeTest" if mode == "embedded" else "BootRuntimeSmokeTest"
         result = ElementTree.parse(results / f"TEST-org.unibpm.verification.{smoke}.xml").getroot()
         if int(result.get("tests", "0")) <= int(result.get("skipped", "0")):
             raise ValueError(f"{mode} did not execute its runtime smoke test")
@@ -179,3 +256,4 @@ def verify(repository: Path, work: Path, reports: Path) -> None:
         shutil.copyfile(tree, destination / tree.name)
         for report in results.glob("TEST-*.xml"):
             shutil.copyfile(report, destination / report.name)
+    verify_transitive_conflict(repository, work, cache, reports)

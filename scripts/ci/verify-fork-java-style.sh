@@ -37,15 +37,22 @@ import xml.etree.ElementTree as ET
 
 work, source = (Path(argument).resolve() for argument in sys.argv[1:3])
 ref, *files = sys.argv[3:]
+sys.path.insert(0, str(source / "scripts/lib"))
+from fork_release import original_java_path
+
 baseline = work / "upstream"
 upstream_paths = set(subprocess.check_output(
     ["git", "ls-tree", "-r", "--name-only", ref], text=True
 ).splitlines())
-baseline_files = [path for path in files if path in upstream_paths]
-for path in baseline_files:
+baseline_files = []
+for path in files:
+    original = path if path in upstream_paths else original_java_path(path)
+    if original not in upstream_paths:
+        continue
+    baseline_files.append(path)
     target = baseline / path
     target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_bytes(subprocess.check_output(["git", "show", f"{ref}:{path}"]))
+    target.write_bytes(subprocess.check_output(["git", "show", f"{ref}:{original}"]))
 
 ns = "http://maven.apache.org/POM/4.0.0"
 ET.register_namespace("", ns)

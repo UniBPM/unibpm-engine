@@ -82,7 +82,6 @@ class Client:
 
 
 class PackagedRunTest(unittest.TestCase):
-    boot_major: str
     core_jar: str
     archive: Path
     reports: Path
@@ -164,34 +163,20 @@ class PackagedRunTest(unittest.TestCase):
             with zipfile.ZipFile(io.BytesIO(core.read(mybatis[0]))) as runtime:
                 ognl = runtime.read("META-INF/maven/ognl/ognl/pom.properties")
                 self.assertIn(b"version=3.4.16", ognl.splitlines())
-            if self.boot_major == "3":
-                spin_all, = [entry for entry in core.namelist()
-                             if entry.startswith("BOOT-INF/lib/camunda-spin-dataformat-all-")
-                             and entry.endswith(".jar")]
-                with zipfile.ZipFile(io.BytesIO(core.read(spin_all))) as spin:
-                    for artifact in ("jackson-core", "jackson-databind"):
-                        metadata = spin.read(
-                            f"META-INF/maven/com.fasterxml.jackson.core/{artifact}/pom.properties"
-                        )
-                        self.assertIn(b"version=2.21.8", metadata.splitlines())
         self.assertFalse(any(name.startswith("mybatis-") for name in names + core_names))
         self.assertEqual([], sorted(set(names) & set(core_names)), "Duplicate core libraries")
         self.assertEqual(len(names), len(set(names)), "Libraries duplicated across optional modules")
         names += core_names
-        expected = {
-            "3": ("3.5.16", "6.2.19", "10.1.60"),
-            "4": ("4.1.3", "7.0.11", "11.0.29"),
-        }[self.boot_major]
+        jaxb = sorted(name for name in names if name.startswith(("jaxb-runtime-", "jaxb-impl-")))
+        self.assertEqual(["jaxb-runtime-4.0.9.jar"], jaxb, "Expected one JAXB runtime provider")
+        expected = ("4.1.3", "7.0.11", "11.0.29")
         for artifact, version in zip(("spring-boot", "spring-core", "tomcat-embed-core"), expected):
             self.assertIn(f"{artifact}-{version}.jar", names)
-        if self.boot_major == "4":
-            self.assertIn(f"spring-boot-starter-security-oauth2-client-{expected[0]}.jar", names)
-            self.assertNotIn(f"spring-boot-starter-oauth2-client-{expected[0]}.jar", names)
-            self.assertEqual(["js-scriptengine-25.0.5.1.jar"],
-                             sorted(name for name in names if name.startswith("js-scriptengine-")))
-            self.assertIn("js-language-25.0.5.1.jar", names)
-        else:
-            self.assertIn(f"spring-boot-starter-oauth2-client-{expected[0]}.jar", names)
+        self.assertIn(f"spring-boot-starter-security-oauth2-client-{expected[0]}.jar", names)
+        self.assertNotIn(f"spring-boot-starter-oauth2-client-{expected[0]}.jar", names)
+        self.assertEqual(["js-scriptengine-25.0.5.1.jar"],
+                         sorted(name for name in names if name.startswith("js-scriptengine-")))
+        self.assertIn("js-language-25.0.5.1.jar", names)
         for library in ("jackson-core-2.21.8", "jackson-databind-2.21.8",
                         "commons-lang3-3.20.0", "log4j-api-2.25.5", "log4j-to-slf4j-2.25.5"):
             self.assertIn(f"{library}.jar", names)
@@ -215,7 +200,7 @@ class PackagedRunTest(unittest.TestCase):
     def test_rejects_unsupported_java_before_application_start(self):
         # Simulate the first incompatible JVM at the executable boundary to
         # exercise the actual packaged scripts, including their version parsing.
-        version, requirement = (22, "JDK 17 or JDK 21") if self.boot_major == "3" else (28, "JDK 17 through 27")
+        version, requirement = (28, "JDK 17 through 27")
         fake_java = Path(self.temp.name) / "unsupported java"
         fake_java.write_text(f'''#!/bin/bash
 if [[ "$*" == *-version* ]]; then
@@ -324,17 +309,15 @@ exit 93
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--boot", choices=("3", "4"), default="4")
+    parser.add_argument("--boot", choices=("4",), default="4")
     parser.add_argument("--archive", type=Path)
     parser.add_argument("--reports", type=Path)
     args = parser.parse_args()
-    run_directory = "run" if args.boot == "3" else "run-4"
-    artifact_id = "camunda-bpm-run" if args.boot == "3" else "unibpm-engine-run-boot4"
+    artifact_id = "unibpm-engine-run-boot4"
     args.reports = args.reports or ROOT / "build/reports/camunda-run" / f"boot-{args.boot}"
-    archives = sorted((ROOT / "distro" / run_directory / "distro/target").glob(f"{artifact_id}-*.zip"))
+    archives = sorted((ROOT / "distro/run-4/distro/target").glob(f"{artifact_id}-*.zip"))
     if args.archive is None and len(archives) != 1:
         parser.error("build one Run ZIP first, or specify --archive")
-    PackagedRunTest.boot_major = args.boot
     PackagedRunTest.core_jar = f"{artifact_id}-core.jar"
     PackagedRunTest.archive = (args.archive or archives[0]).resolve()
     PackagedRunTest.reports = args.reports.resolve()

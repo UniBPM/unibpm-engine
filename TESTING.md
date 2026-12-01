@@ -45,7 +45,7 @@ PostgreSQL migration and the Java External Task Client.
 
 # Testing a Given Database
 
-UniBPM Engine supports PostgreSQL as the primary database and uses H2 for tests and demos. The engine requires `READ_COMMITTED` isolation. See the [database scope](docs/MODULE-SCOPE.md#субд) for the Postgres Pro qualification criteria.
+UniBPM Engine supports PostgreSQL as the primary database and uses H2 for tests and demos. The engine requires `READ_COMMITTED` isolation. See the [database scope](docs/MODULE-SCOPE.md#субд) for the supported configurations.
 
 # No Maven? No problem!
 

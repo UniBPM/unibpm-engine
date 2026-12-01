@@ -140,3 +140,36 @@ Tasklist и Admin — `unibpm-engine-spring-boot-starter-4-webapp`. У обои�
 В итоговом `mvn dependency:tree` проверьте версию Spring Boot и наличие
 единственного JAR движка. При переходе с Camunda следуйте
 [руководству по миграции](MIGRATION.md).
+
+## Spin XML и Connect
+
+Подключите `com.unibpm.engine.spin:unibpm-engine-spin-dataformat-xml-dom-jakarta`
+и `com.unibpm.engine:unibpm-engine-plugin-spin` для XML-переменных.
+Для коннекторов подключите `com.unibpm.engine:unibpm-engine-plugin-connect`
+и один или оба провайдера из группы `com.unibpm.engine.connect`.
+
+- `unibpm-engine-connect-http-client` для HTTP
+- `unibpm-engine-connect-soap-http-client` для SOAP
+
+В приложении без Spring зарегистрируйте `SpinProcessEnginePlugin` и
+`ConnectProcessEnginePlugin` в конфигурации движка по мере использования.
+Версии определяет импортированный BOM UniBPM.
+
+## Защита от конфликтующих Maven-зависимостей
+
+Скопируйте [готовую конфигурацию Maven Enforcer](../scripts/tests/fixtures/public-maven/maven-enforcer-plugin.xml)
+в `<build><plugins>` приложения. После этого `mvn validate` остановит
+сборку при появлении `org.camunda.bpm:camunda-engine` или
+`org.mybatis:mybatis` даже через транзитивные зависимости. Найдите ветку
+конфликта командой `mvn dependency:tree -Dincludes=org.camunda.bpm:camunda-engine,org.mybatis:mybatis`
+и исключите обнаруженные артефакты из зависимости, которая их подключает.
+
+В отдельном embedded-приложении проверяются запуск движка с
+`org.camunda.bpm.extension:camunda-platform-7-keycloak:7.24.0` и
+инициализация сборщика покрытия, подключённого через тестовую зависимость
+`org.camunda.community.process_test_coverage:camunda-process-test-coverage-junit5-platform-7:3.0.0`.
+Для этого варианта Keycloak исключите `org.camunda.commons:camunda-commons-logging`
+из зависимости на плагин и задайте `org.springframework:spring-web:7.0.11`,
+чтобы согласовать Spring Web с версией Spring Framework движка.
+Для Spring Boot 4 используйте
+`com.unibpm.engine.extension:unibpm-engine-keycloak-spring-7`.

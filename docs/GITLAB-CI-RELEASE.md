@@ -2,7 +2,7 @@
 
 This runbook applies to releases of `reunico/unibpm-engine`.
 The pipeline verifies the accepted 31-runtime-artifact, 16-supporting-
-POM, 47-coordinate Maven surface and the separate Boot 3 and Boot 4 Run distributions.
+POM, 47-coordinate internal Maven surface and the Run 4 distribution.
 Run does not broaden the public Maven surface; retained modules outside these
 explicit boundaries remain unsupported.
 
@@ -105,7 +105,7 @@ every digest before restoring it.
 repositories created by `scripts/test-publication-consumer.sh`. Its cache is
 disabled, so the shared runner cache cannot provide any fork artifact. The
 temporary consumer verifies all 47 publication coordinates, the complete
-31-coordinate runtime inventory across separate Boot 3 and Boot 4 applications, the Webjar-to-Jakarta-classes path, and the absence
+31-coordinate runtime inventory for the Boot 4 application, the Webjar-to-Jakarta-classes path, and the absence
 of excluded fork modules or upstream fork versions.
 
 On protected `development`, `release:maven-publish` receives the archive and
@@ -149,7 +149,7 @@ role needs permission to create the two temporary test databases.
 ## SBOM and dependency-scan scope
 
 `fork:sbom` generates CycloneDX 1.6 JSON with the CycloneDX Maven plugin from
-the separately resolved Boot 3 and Boot 4 consumer graphs. Their merged SBOM is a release inventory, not one application classpath. It validates that all 31 supported fork
+the Boot 4 consumer graph and adds the libraries embedded in MyBatis. It validates that all 31 supported fork
 runtime coordinates are present at the version selected by the manifest, the Jakarta Webapp entry
 is the `classes` classifier, and no extra or forbidden fork module appears.
 The SBOM and its SHA-256 are retained as job artifacts and are not uploaded.
@@ -190,7 +190,7 @@ under `build/reports/run-4-dependency-scan/` and
 versions against the backports applied to the Webapp bundle when reviewing
 findings. [OSV-Scanner offline mode](https://google.github.io/osv-scanner/usage/offline-mode/).
 
-On branch pipelines the merged Boot 3 and Boot 4 inventory is scanned separately
+On branch pipelines the internal Maven inventory is scanned
 for internal diagnostics under `build/reports/internal-dependency-scan/`.
 Operational errors in that scan fail the job. Its findings remain visible in
 the report. The internal inventory mode is disabled on public release tags.
@@ -349,7 +349,7 @@ expansion for credentials and keep debug tracing disabled.
 | Scope | Variable | Value |
 | --- | --- | --- |
 | `*` | `PUBLIC_SOURCE_GITHUB_URL` | Public HTTPS project URL without `.git`, used in generated Maven POMs |
-| `public-sources` | `PUBLIC_SOURCE_APPROVED_TAG_OBJECT` | Full output of `git rev-parse refs/tags/<version>` after reviewing the tag and its reachable history |
+| `public-sources` | `PUBLIC_SOURCE_APPROVED_TAG_OBJECT` | Full output of `git rev-parse refs/tags/<version>` after reviewing the tag, its commit for GitHub `main`, and the reachable history |
 | `public-sources` | `PUBLIC_SOURCE_GITHUB_TOKEN` | Masked GitHub token scoped to the public repository, with Contents write access and Workflows write access when publishing workflow files |
 | `public-maven-signing` | `GPG_PRIVATE_KEY` | File variable containing the exported secret signing key |
 | `public-maven-signing` | `GPG_KEY_FINGERPRINT`, `MAVEN_GPG_PASSPHRASE` | Full fingerprint and masked passphrase for an encrypted key |
@@ -367,6 +367,11 @@ classpath. After verification and security checks pass, `release:central-prepare
 checks the build and ZIP digests against the successful consumer report
 and retains the verified ZIP.
 
+Merge request pipelines stage the same public runtime coordinates locally and
+run the consumer tests, the extension probes and the Enforcer negative
+control. The protected tag adds the documentation JARs and binds the test
+results to the release ZIP checksum.
+
 1. Review the tagged tree, its entire reachable Git history and the verified
    ZIP for public disclosure. Include deleted files, commit and tag messages,
    source JARs and generated POMs. The POMs use the public GitHub project URL
@@ -374,16 +379,26 @@ and retains the verified ZIP.
    disclosure, prepare a candidate based on public upstream history and run
    the release checks against that candidate's exact commit.
 2. Record the approved tag object in `PUBLIC_SOURCE_APPROVED_TAG_OBJECT`.
-   Play `release:public-sources`. It pushes the exact tag to GitHub and verifies
-   the tag object and commit anonymously. Keep the publication receipt.
+   Play `release:public-sources`. It pushes the exact tag object and advances
+   GitHub `main` to the same commit using an atomic, fast-forward push.
+   GitHub must allow that branch update. The job verifies both refs
+   anonymously and retains `public-source-publication.json`.
 3. Play `release:public-maven-sign` after public access to the tag is verified.
    Keep its manifest and ZIP together in GitLab.
 4. Play `release:central-publish` to submit the signed ZIP for automatic
    publication. After Central Portal reports `PUBLISHED`, the job verifies the
    public JARs, POMs and signatures against the ZIP. Keep the receipt with the
    deployment ID and signed ZIP hash.
+5. After `release:public-sources`, play `release:public-run`. The job checks
+   both ZIP and TAR.GZ against the successful Java 17–27 smoke reports and
+   matches the Run ZIP and Webapp inventories with the dependency scan evidence.
+   It uploads the archives, `SHA256SUMS` and the tagged release notes to
+   GitHub Releases, and verifies all four downloads anonymously.
+   Retain `public-run-publication.json`. A retry can complete a draft
+   with matching notes and asset checksums. It retries an expected empty asset
+   left in the draft by an interrupted upload.
 
-If a job stops after uploading, check Central Portal for the existing deployment.
+If a Central job stops after uploading, check Central Portal for the existing deployment.
 Pass its ID as `MAVEN_CENTRAL_DEPLOYMENT_ID` to `release:central-publish` on the
 same pipeline to resume polling and complete the anonymous verification. Use
 `release:central-status` for status checks after the preparation artifacts
@@ -433,16 +448,11 @@ The release maintainer performs steps 3–13.
 
 ## Standalone Run build and verification
 
-`fork:maven-verify` also builds `:camunda-bpm-run` and `:camunda-bpm-run-4` with
-tests enabled and retains their ZIP/TAR.GZ in `distro/run/distro/target` and
-`distro/run-4/distro/target` as pipeline artifacts for seven days.
-The Boot 3 security module also runs its OAuth2 integration tests during normal
-`verify`; the upstream profile that skips unit tests is not required.
-`fork:camunda-run` consumes those exact archives with its Maven cache disabled.
-It runs the packaged smoke on Java 17 and 21 for Run 3 and on Java 17 through 27
-for Run 4. The job uses the image's JDK 17 and verifies the SHA-256 of the
-Temurin GA runtimes it downloads for the other Java versions. Reports are in
-`build/reports/camunda-run/boot-<line>-java-<major>/`. The smoke checks archive layout,
+`fork:maven-verify` builds `:camunda-bpm-run-4` with tests enabled and
+retains its ZIP and TAR.GZ under `distro/run-4/distro/target` for seven days.
+`fork:camunda-run` exercises both archives on Java 17–27. The job uses the
+image's JDK 17 and verifies the SHA-256 of downloaded Temurin GA runtimes.
+Reports are in `build/reports/camunda-run/boot-4-java-<major>/`. The smoke checks archive layout,
 Boot/Framework/Tomcat versions, Webapp login, REST
 process/task operations, a JavaScript task using a Java class, JSON/XML variables,
 H2 restart persistence, Basic auth,
@@ -450,11 +460,10 @@ REST-only with unconfigured OAuth2, the login redirect with a registered OAuth2
 client, and Webapps with the Invoice example.
 JUnit, server logs, library inventory and archive checksum are retained for
 14 days. Both Maven release jobs require this gate. Configure the GitLab artifact
-size limit for the runtime publication inputs, all four Run archives (ZIP and
-TAR.GZ for each Boot line), and the extra public Maven ZIP on protected release tags.
+size limit for the runtime publication inputs, both Run archives and the
+public Maven ZIP on protected release tags.
 
-The Maven publication SBOM remains scoped to its 47 coordinates; it must not be
-presented as a complete Run distribution SBOM. Run adds LDAP, Connect, XML,
-scripting and optional OAuth2 libraries. Archive verification inventories the
+The Run distribution has its own SBOM for packaged components, including
+LDAP, Connect, Spin XML, scripting and optional OAuth2 libraries. Archive verification inventories the
 packaged JARs; project release acceptance must scan the selected Run deployment,
 including JDBC drivers and any userlib extensions. See [BUILDING.md](BUILDING.md).

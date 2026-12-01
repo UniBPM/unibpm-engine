@@ -6,16 +6,15 @@ The UniBPM fork preserves Camunda Platform 7.24.0
 compatibility for the Maven artifacts, APIs, REST contracts, Webapps,
 serialization formats and database schema used by the UniBPM runtime.
 
-The fork retains the complete imported source tree and Git history. Support and publication are narrower than source retention: only the 30 runtime artifacts and 16 supporting POMs in [`ci/maven-publication-allowlist.txt`](ci/maven-publication-allowlist.txt), 46 coordinates total, may be published to the Maven registry. App-server distributions and other excluded modules remain available as source donors but are neither supported nor publishable by this release.
+The fork retains the imported Git history. The [internal allowlist](ci/maven-publication-allowlist.txt)
+and [public coordinate map](ci/public-maven-coordinate-map.txt) define the Maven publication
+scope. See the [module scope](docs/MODULE-SCOPE.md) for the supported build.
 
 The UniBPM runtime is a custom Spring Boot application built in the consumer repository. It embeds the process engine, Spring Boot integration, Jakarta REST, Jakarta Webapps, Cockpit, Admin, combined Tasklist resources, and Spin JSON serialization. The supported publication surface includes both the Jakarta Webapp classes JAR and the Webjar required by the upstream Spring Boot Webapp starter. Camunda Run is not the production runtime.
 
-Camunda BPM Run for Boot 3 and Boot 4 is additionally built as standalone
-ZIP/TAR.GZ distributions from `distro/run` and `distro/run-4`. Boot 4 is the
-default; `--boot 3` selects Boot 3. Both reuse the shared Run sources and provide
-REST, Webapps, optional OAuth2 and the Invoice example. Their internal modules
-are not added to the Maven publication allowlist. See the
-[build and local launch guide](docs/BUILDING.md).
+UniBPM Engine Run 4 provides REST, Webapps, optional OAuth2 and Invoice as
+ZIP and TAR.GZ archives. GitHub Releases receives the archives tested by CI.
+[Build and local launch guide](docs/BUILDING.md).
 
 See:
 
@@ -37,7 +36,7 @@ not evidence.
 The Connect HTTP and SOAP WireMock tests use WireMock 1.58 dynamic HTTP ports instead of the upstream fixed port `51234`. Test request URLs read the port selected by the running `WireMockRule`. This test-only isolation avoids collisions with other processes or concurrent test runs and does not change Connect production behavior or the publication surface.
 
 The future protected-`development` publication job requires GitLab server-side
-Maven duplicate rejection for the complete 46-coordinate publication surface.
+Maven duplicate rejection for all packages in the internal allowlist.
 For the shared `reunico` group, the required setting is **Allow duplicates ON**
 with the exception `7\.24\.0-unibpm\.[0-9]+|7\.25\.[0-9]+`; GitLab then rejects duplicates
 for the UniBPM release family while preserving duplicate behavior for unrelated
@@ -46,14 +45,12 @@ GraphQL immediately before upload and fails closed for unsafe, partial,
 ambiguous, or unknown policies. Publication is still a multi-file, non-atomic
 client operation; authenticated preflight, checksums, readback, receipt, and
 resume controls are defence-in-depth around the mandatory server policy. The
-later final tag points to the receipt SHA and its pipeline performs no Maven
-write.
+later final tag points to the approved release commit and runs the public release checks.
 
-`fork:dependency-scan` scans the **FORK PUBLICATION DEPENDENCY-EXPOSURE SBOM**
-with pinned OSV-Scanner 2.4.0. Valid findings are reported without inventing a
-first-release severity threshold; scanner/integrity/input/network failures fail
-closed. This SBOM is not the deployed UniBPM image. The actual runtime is the
-custom consumer Spring Boot application assembled with Jib, so Jib image,
-Compose/Helm, dev, and stage validation remain pending consumer-stage work.
+`fork:dependency-scan` scans the dependency inventory with pinned OSV-Scanner
+2.4.0. Protected public release tags enforce the policy for Maven, Run 4 and
+Webapps. The [maintainer runbook](docs/GITLAB-CI-RELEASE.md) describes the
+scan gates and the public release jobs.
 
-Spring Boot 4 is a separate starter line; see [migration instructions](docs/SPRING-BOOT-4-MIGRATION.md) and [the architecture decision](docs/ADR-SPRING-BOOT-4.md). Boot 3 dependency versions remain unchanged.
+See the [migration guide](docs/SPRING-BOOT-4-MIGRATION.md) and
+[architecture decision](docs/ADR-SPRING-BOOT-4.md) for the supported Spring stack.

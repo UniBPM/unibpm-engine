@@ -46,13 +46,13 @@ class RunBuildSelectionTest(unittest.TestCase):
     def test_explicit_boot4(self):
         self.assert_selection(":camunda-bpm-run-4", "--boot", "4")
 
-    def test_boot3_preserves_maven_arguments_with_spaces(self):
-        received = self.assert_selection(":camunda-bpm-run", "-s", "/tmp/settings with spaces.xml",
-                                         "--boot", "3", "-DskipTests")
+    def test_preserves_maven_arguments_with_spaces(self):
+        received = self.assert_selection(":camunda-bpm-run-4", "-s", "/tmp/settings with spaces.xml",
+                                         "--boot", "4", "-DskipTests")
         self.assertEqual(["-s", "/tmp/settings with spaces.xml", "-DskipTests"], received[-3:])
 
     def test_invalid_or_missing_boot_fails_before_maven(self):
-        for args in (("--boot",), ("--boot", "5"), ("--boot", "-DskipTests")):
+        for args in (("--boot",), ("--boot", "3"), ("--boot", "5"), ("--boot", "-DskipTests")):
             with self.subTest(args=args):
                 self.assertEqual(2, self.run_command(*args).returncode)
                 self.assertFalse((self.home / "maven-args").exists())
@@ -60,7 +60,7 @@ class RunBuildSelectionTest(unittest.TestCase):
     def test_help_does_not_build(self):
         result = self.run_command("--help")
         self.assertEqual(0, result.returncode)
-        self.assertIn("--boot 3|4", result.stdout)
+        self.assertIn("--boot 4", result.stdout)
         self.assertFalse((self.home / "maven-args").exists())
 
 

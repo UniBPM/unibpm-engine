@@ -14,7 +14,7 @@ ROOT = Path(__file__).resolve().parents[2]
 ALLOWLIST = ROOT / "ci/maven-publication-allowlist.txt"
 PUBLIC_MAP = ROOT / "ci/public-maven-coordinate-map.txt"
 FORBIDDEN = re.compile(
-    r"(?:connect|(?:^|-)cdi(?:-|$)|javaee|ejb|wildfly|jboss|quarkus|"
+    r"(?:(?:^|-)cdi(?:-|$)|javaee|ejb|wildfly|jboss|quarkus|"
     r"camunda-bpm-run|external-task-client|enterprise)",
     re.IGNORECASE,
 )
@@ -24,7 +24,7 @@ def fork_owned(group: str) -> bool:
     return (
         group == "org.camunda.bpm"
         or group.startswith("org.camunda.bpm.")
-        or group in {"org.camunda.commons", "org.camunda.spin"}
+        or group in {"org.camunda.commons", "org.camunda.connect", "org.camunda.spin"}
     )
 
 

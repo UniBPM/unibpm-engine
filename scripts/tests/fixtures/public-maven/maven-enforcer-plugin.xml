@@ -1,0 +1,26 @@
+<plugin>
+  <groupId>org.apache.maven.plugins</groupId>
+  <artifactId>maven-enforcer-plugin</artifactId>
+  <version>3.5.0</version>
+  <executions>
+    <execution>
+      <id>ban-conflicting-engine-dependencies</id>
+      <phase>validate</phase>
+      <goals>
+        <goal>enforce</goal>
+      </goals>
+      <configuration>
+        <rules>
+          <bannedDependencies>
+            <searchTransitive>true</searchTransitive>
+            <excludes>
+              <exclude>org.camunda.bpm:camunda-engine</exclude>
+              <exclude>org.mybatis:mybatis</exclude>
+            </excludes>
+          </bannedDependencies>
+        </rules>
+        <fail>true</fail>
+      </configuration>
+    </execution>
+  </executions>
+</plugin>
