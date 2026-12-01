@@ -248,7 +248,6 @@ def sign_verified_bundle() -> None:
         os.environ.pop(name, "") for name in RELEASE_CREDENTIALS[2:]
     )
     commit = verify_release_ref()
-    github_project_url()
     if not private_key or not Path(private_key).is_file():
         raise ValueError("GPG_PRIVATE_KEY must be a GitLab File variable containing the signing key")
     if not re.fullmatch(r"[0-9A-Fa-f]{40}|[0-9A-Fa-f]{64}", fingerprint):
@@ -259,7 +258,7 @@ def sign_verified_bundle() -> None:
     signed = sign_bundle(commit, Path(private_key), fingerprint, passphrase)
     manifest = {
         **release_identity(commit),
-        "sourceUrl": github_project_url(),
+        "sourceUrl": github_project_url(required=False),
         "unsignedSha256": sha256_file(unsigned),
         "signedSha256": sha256_file(signed),
         "signingKeyFingerprint": fingerprint.upper(),
@@ -267,14 +266,16 @@ def sign_verified_bundle() -> None:
     (BUNDLE_DIR / SIGNED_MANIFEST_NAME).write_text(
         json.dumps(manifest, indent=2) + "\n", encoding="utf-8",
     )
-    print("PASS: signed the verified Maven files once for both public repositories")
+    print("PASS: signed the verified public Maven files")
 
 
 def checked_signed_bundle(commit: str) -> Path:
     signed = BUNDLE_DIR / f"unibpm-engine-central-{FORK_VERSION}.zip"
     manifest = json.loads((BUNDLE_DIR / SIGNED_MANIFEST_NAME).read_text(encoding="utf-8"))
     expected = {
-        **release_identity(commit), "sourceUrl": github_project_url(), "signedSha256": sha256_file(signed),
+        **release_identity(commit),
+        "sourceUrl": github_project_url(required=False),
+        "signedSha256": sha256_file(signed),
     }
     if any(manifest.get(key) != value for key, value in expected.items()):
         raise ValueError("signed Maven ZIP does not match the release tag, pipeline or checksum")
@@ -411,10 +412,8 @@ def main(status_only: bool = False) -> None:
         except ValueError:
             raise ValueError("MAVEN_CENTRAL_DEPLOYMENT_ID must be a Central deployment UUID") from None
         if not status_only:
-            check_source_receipt(commit)
             bundle = checked_signed_bundle(commit)
     else:
-        check_source_receipt(commit)
         bundle = checked_signed_bundle(commit)
         deployment_id = upload_bundle(bundle, deployment_name, authorization)
         print(f"Maven Central deployment ID: {deployment_id}", flush=True)

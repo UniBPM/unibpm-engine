@@ -436,8 +436,16 @@ release:central-prepare:
     - set +x
     - unset MAVEN_CONFIG
 
-release:public-sources:
+.public-mirror-tag-publish:
   extends: .public-tag-publish
+  rules:
+    - if: '$CI_COMMIT_TAG =~ /^7\.25\.[0-9]+$/ && $CI_COMMIT_REF_PROTECTED == "true" && $PUBLIC_SOURCE_GITHUB_URL'
+      when: manual
+      allow_failure: false
+    - when: never
+
+release:public-sources:
+  extends: .public-mirror-tag-publish
   resource_group: unibpm-public-sources
   environment:
     name: public-sources
@@ -476,8 +484,6 @@ release:central-publish:
     name: maven-central
     url: https://central.sonatype.com/publishing/deployments
   needs:
-    - job: release:public-sources
-      artifacts: true
     - job: release:public-maven-sign
       artifacts: true
   script:
@@ -490,7 +496,7 @@ release:central-publish:
       - build/reports/maven-central-publication.json
 
 release:russian-maven-publish:
-  extends: .public-tag-publish
+  extends: .public-mirror-tag-publish
   resource_group: unibpm-public-russian-maven
   environment:
     name: public-russian-maven
@@ -510,7 +516,7 @@ release:russian-maven-publish:
       - build/reports/russian-maven-publication.json
 
 release:public-run:
-  extends: .public-tag-publish
+  extends: .public-mirror-tag-publish
   resource_group: unibpm-public-run
   environment:
     name: public-run

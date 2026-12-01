@@ -28,7 +28,8 @@
 | Supported stack | [Module scope](MODULE-SCOPE.md) matches the release. CI verifies each supported Java release and the packaged Run distribution. PostgreSQL is primary, H2 serves tests and demos, and Postgres Pro requires qualification. |
 | Compatibility | The checks in [Compatibility guards](COMPATIBILITY-GUARDS.md), a fresh Maven consumer, and a PostgreSQL migration of an active Camunda process with history pass for the candidate. |
 | Release pipeline | Verify that release jobs reuse files from a single build of the candidate commit. Keep the test results, Sources and Javadoc JARs, signatures, dependency scan, SBOM, license audit and checksums with its SHA. |
-| Public channels | Audit the candidate source and its proposed Git history. Check unauthenticated access to the source on GitHub and GitFlic, Maven coordinates in Central and a Russian repository, and Run archives from the same release. |
+| Maven Central | Review the source JARs and generated POMs. Verify unauthenticated access to the published Maven coordinates. |
+| Additional public channels | Review the Git history before opening the source mirrors. For each enabled channel, verify anonymous access to the source tag, the Maven files or the Run archives from the release. |
 | Documentation and community | Publish the Russian documentation linked from the [README](../README.md) and verify the UniBPM Engine forum section. |
 | Review and acceptance | Record independent review and acceptance, fixes and unresolved limits in the MR. For the AI First pilot, record the effort, time, available AI costs and iterations. |
 
@@ -97,15 +98,15 @@ The local Maven repository contains 26 runtime JARs, both BOMs and the Spring Bo
 
 The engine brings `unibpm-engine-mybatis` transitively. It retains the MyBatis 3.5.15 SQL mapper and carries updated OGNL and Javassist. Consumers that also declare `org.mybatis:mybatis` need to exclude the extra JAR to keep one implementation on the classpath.
 
-Use the generated path as a `file:` Maven repository for compatibility tests. The output directory must be new. The protected release jobs record the public GitHub URL and the Git tag matching the Maven version in the POMs. To set the same metadata in a local candidate, pass the HTTPS web URL with `--project-url` and the release tag with `--scm-tag`.
+Use the generated path as a `file:` Maven repository for compatibility tests. The output directory must be new. The POMs record the Reunico GitLab project URL and the Git tag matching the Maven version. If a public GitHub mirror is configured for the release, the jobs use its URL in the POMs. To set the metadata in a local candidate, pass the HTTPS web URL with `--project-url` and the release tag with `--scm-tag`.
 
 ## Release jobs
 
-The protected release tag identifies the source on GitHub and GitFlic. The
-channel jobs publish the same signed Maven files to Central and the Russian
-Maven repository. Run archives, SHA-256 checksums and release notes are published
-to GitHub Releases and Yandex Object Storage. The jobs verify public downloads
-without credentials. [Maintainer runbook](GITLAB-CI-RELEASE.md#publish-to-maven-central-from-gitlab).
+The protected GitLab release tag identifies the version published to Maven
+Central. The signing job signs the consumer-verified Maven bundle and the
+publication job checks the public files by anonymous HTTPS. Source mirrors,
+the Russian Maven repository and Run downloads have their own publication jobs.
+[Maintainer runbook](GITLAB-CI-RELEASE.md#publish-to-maven-central-from-gitlab).
 
 ## Run distribution
 
@@ -120,7 +121,7 @@ The Boot 4 build produces `distro/run-4/distro/target/unibpm-engine-run-boot4-<v
 ## Release preparation
 
 1. Stage the runtime JARs and consumer POMs under the public Maven coordinates. Verify that published dependency trees resolve the UniBPM artifacts. Verify the Run archives from the same build.
-2. Confirm source scope and provenance for every shipped module. Preserve `LICENSE`, `NOTICE`, upstream attribution and third-party notices. Review the sources included in the artifacts and verify that recipients can access the project and SCM URLs in the staged POMs. Tag the release revision in Reunico GitLab and record the build revision it identifies.
+2. Confirm source scope and provenance for every shipped module. Preserve `LICENSE`, `NOTICE`, upstream attribution and third-party notices. Review the source JARs and generated POMs for public disclosure. Verify that the SCM metadata identifies the repository and release tag. Tag the release revision in Reunico GitLab and record the build revision it identifies.
 3. Build a candidate from the tagged source with access to public dependencies only. Resolve Maven consumers using an empty local repository. Verify the catalogue without Spring Boot, the Boot 4 BOM and parent, and the actual UniBPM application. Verify any third-party modules requested by pilot consumers before declaring them supported.
 4. Build SBOMs from the final dependency graph and Run distribution. Scan Java and bundled JavaScript dependencies. Update affected dependencies and backport supported fixes. Confirm the use and applicability of findings without an upstream patch before describing the release as fixed. Run REST, Webapp, Keycloak, scripting, async execution and PostgreSQL migration smoke tests. Use the container and deployment checks in the maintainer runbook for that delivery.
 5. Verify `com.unibpm.engine` or its parent namespace `com.unibpm` in [Sonatype Central Portal](https://central.sonatype.org/register/namespace/) and confirm the [publishing tier](https://central.sonatype.org/publish/maven-central-publishing-limits/#company-or-commercial-publishing). Run the publication jobs on the verified tag and retain their receipts.

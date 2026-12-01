@@ -123,38 +123,49 @@ class CentralPublicationTest(unittest.TestCase):
                 publisher.main(status_only=True)
             upload.assert_not_called()
 
-    def test_publishes_pre_signed_zip_and_records_anonymous_verification(self):
-        variables = {
-            **self.release_environment(), "MAVEN_CENTRAL_USERNAME": "example-user",
-            "MAVEN_CENTRAL_PASSWORD": "example-password",
-        }
-        with tempfile.TemporaryDirectory() as directory:
-            bundle = Path(directory) / "signed.zip"
-            bundle.write_bytes(b"synthetic signed bundle")
-            report = Path(directory) / "receipt.json"
-            with patch.dict(os.environ, variables, clear=True), patch.multiple(
-                publisher, REPORT=report, verify_release_ref=lambda: COMMIT,
-                release_identity=lambda _: {"pipelineId": "123", "tagObject": "b" * 40},
-            ), patch.object(
-                publisher, "check_source_receipt",
-            ), patch.object(
-                publisher, "checked_signed_bundle", return_value=bundle,
-            ), patch.object(
-                publisher, "upload_bundle", return_value=DEPLOYMENT_ID,
-            ) as upload, patch.object(
-                publisher, "wait_for_publication",
-            ), patch.object(
-                publisher, "verify_central_downloads", return_value=11,
-            ) as verify_downloads:
-                publisher.main()
-                self.assertEqual(bundle, upload.call_args.args[0])
-                verify_downloads.assert_called_once_with(bundle)
-                self.assertEqual({
-                    "deploymentId": DEPLOYMENT_ID, "deploymentState": "PUBLISHED",
-                    "gitCommitSha": COMMIT, "forkVersion": publisher.FORK_VERSION,
-                    "pipelineId": "123", "tagObject": "b" * 40,
-                    "signedSha256": publisher.sha256_file(bundle), "anonymousFilesVerified": 11,
-                }, json.loads(report.read_text()))
+    def test_upload_and_resume_verify_signed_zip_without_source_mirrors(self):
+        tag_object = "b" * 40
+        for resume in (False, True):
+            with self.subTest(resume=resume), tempfile.TemporaryDirectory() as directory:
+                work = Path(directory)
+                bundle = work / f"unibpm-engine-central-{publisher.FORK_VERSION}.zip"
+                bundle.write_bytes(b"synthetic signed bundle")
+                digest = publisher.sha256_file(bundle)
+                report = work / "receipt.json"
+                variables = {
+                    **self.release_environment(), "MAVEN_CENTRAL_USERNAME": "example-user",
+                    "MAVEN_CENTRAL_PASSWORD": "example-password",
+                }
+                if resume:
+                    variables["MAVEN_CENTRAL_DEPLOYMENT_ID"] = DEPLOYMENT_ID
+                with patch.dict(os.environ, variables, clear=True), patch.multiple(
+                    publisher, BUNDLE_DIR=work, REPORT=report, SOURCE_RECEIPT=work / "source-mirrors.json",
+                ), patch.object(
+                    publisher.subprocess, "check_output", side_effect=[COMMIT, COMMIT, tag_object, tag_object],
+                ), patch.object(
+                    publisher, "upload_bundle", return_value=DEPLOYMENT_ID,
+                ) as upload, patch.object(
+                    publisher, "wait_for_publication",
+                ) as wait, patch.object(
+                    publisher, "verify_central_downloads", return_value=11,
+                ) as verify_downloads:
+                    (work / publisher.SIGNED_MANIFEST_NAME).write_text(json.dumps({
+                        **publisher.bundle_identity(COMMIT), "tagObject": tag_object,
+                        "sourceUrl": "", "signedSha256": digest,
+                    }))
+                    publisher.main()
+                    if resume:
+                        upload.assert_not_called()
+                    else:
+                        self.assertEqual((bundle, DEPLOYMENT_NAME), upload.call_args.args[:2])
+                    self.assertEqual((DEPLOYMENT_ID, DEPLOYMENT_NAME, COMMIT), wait.call_args.args[:3])
+                    verify_downloads.assert_called_once_with(bundle)
+                    self.assertEqual({
+                        "deploymentId": DEPLOYMENT_ID, "deploymentState": "PUBLISHED",
+                        "gitCommitSha": COMMIT, "forkVersion": publisher.FORK_VERSION,
+                        "pipelineId": "123", "tagObject": tag_object,
+                        "signedSha256": digest, "anonymousFilesVerified": 11,
+                    }, json.loads(report.read_text()))
 
     def fixture_repository(self, repository: Path) -> dict[str, bytes]:
         prefix = f"com/unibpm/engine/unibpm-engine/{publisher.FORK_VERSION}/unibpm-engine-{publisher.FORK_VERSION}"
@@ -200,6 +211,7 @@ class CentralPublicationTest(unittest.TestCase):
             self.assertNotIn("verify", maven)
             self.assertNotIn("clean", maven)
             self.assertIn("--with-documentation", staging)
+            self.assertNotIn("--project-url", staging)
             self.assertNotIn("--signing-key", run.call_args.args[0])
             restored = publisher.restore_bundle(COMMIT, Path(directory) / "restored")
             self.assertEqual([b"<project/>"], [file.read_bytes() for file in restored])
@@ -296,7 +308,14 @@ class CentralPublicationTest(unittest.TestCase):
                     Path(args[args.index("--output") + 1]).write_bytes(b"synthetic detached signature")
 
             run.side_effect = command
-            signed = publisher.sign_bundle(COMMIT, directory / "key.asc", "A" * 40, "synthetic-passphrase")
+            private_key = directory / "key.asc"
+            private_key.write_text("synthetic signing key")
+            with patch.dict(os.environ, {
+                "GPG_PRIVATE_KEY": str(private_key), "GPG_KEY_FINGERPRINT": "A" * 40,
+                "MAVEN_GPG_PASSPHRASE": "synthetic-passphrase",
+            }), patch.object(publisher.subprocess, "check_output", return_value=COMMIT):
+                publisher.sign_verified_bundle()
+                signed = publisher.checked_signed_bundle(COMMIT)
             with ZipFile(signed) as archive:
                 signature = next(name + ".asc" for name in files if name.endswith(".pom"))
                 self.assertEqual(set(files) | {signature}, set(archive.namelist()))

@@ -295,27 +295,23 @@ because it would introduce a long-lived same-project credential.
 
 ## Publish to Maven Central from GitLab
 
-Create the protected release environments and restrict who can play their
-manual jobs. Add the following protected project variables with the indicated
-environment scopes. Disable expansion for credentials and keep debug tracing
-disabled.
+Maven Central can be the first public channel. Verify the
+`com.unibpm.engine` namespace or its parent in
+[Central Portal](https://central.sonatype.org/register/namespace/).
+Restrict the release environments to authorized maintainers. Scope new
+protected variables to the jobs' environments as shown below. Existing
+protected variables in the default `*` scope are also available. Disable
+expansion for credentials and keep debug tracing disabled.
 
 | Scope | Variable | Value |
 | --- | --- | --- |
-| `*` | `PUBLIC_SOURCE_GITHUB_URL` | Public HTTPS web URL of the GitHub project without `.git`. It is also recorded in generated Maven POMs |
-| `public-sources` | `PUBLIC_SOURCE_GITFLIC_URL` | Public GitFlic project URL in web form without `.git` |
-| `public-sources` | `PUBLIC_SOURCE_APPROVED_TAG_OBJECT` | Full output of `git rev-parse refs/tags/<version>` after reviewing the tag object and its reachable source history |
-| `public-sources` | `PUBLIC_SOURCE_GITHUB_TOKEN` | Masked GitHub repository token with Contents write access |
-| `public-sources` | `PUBLIC_SOURCE_GITFLIC_USERNAME`, `PUBLIC_SOURCE_GITFLIC_TOKEN` | GitFlic deploy-token owner alias and masked token with repository write access |
 | `public-maven-signing` | `GPG_PRIVATE_KEY` | File variable containing the exported secret signing key |
 | `public-maven-signing` | `GPG_KEY_FINGERPRINT`, `MAVEN_GPG_PASSPHRASE` | Full fingerprint and masked passphrase for an encrypted key |
 | `maven-central` | `MAVEN_CENTRAL_USERNAME`, `MAVEN_CENTRAL_PASSWORD` | Masked Central Portal user token pair |
-| `public-russian-maven` | `PUBLIC_MAVEN_S3_BUCKET` | Public Object Storage bucket for the Maven repository under `/maven/` |
-| `public-run` | `PUBLIC_RUN_S3_BUCKET`, `PUBLIC_RUN_GITHUB_TOKEN` | Public Object Storage bucket for Run and masked GitHub Contents-write token |
-| `public-russian-maven`, `public-run` | `YANDEX_STORAGE_ACCESS_KEY_ID`, `YANDEX_STORAGE_SECRET_ACCESS_KEY` | Masked static key pair limited to the destination bucket and release prefixes |
 
-After GitLab Maven publication and dev/stage smoke tests, tag the release commit.
-On a protected `7.25.x` tag, play `pipeline:start`. `fork:maven-verify` builds
+After GitLab Maven publication and dev/stage smoke tests, protect the release
+tag matching the Maven version before tagging the release commit. On the
+protected `7.25.x` tag, play `pipeline:start`. `fork:maven-verify` builds
 the candidate and stages the unsigned public Maven ZIP with Sources and Javadoc.
 Its manifest identifies the version, commit, pipeline and SHA-256 of the ZIP and
 of the build inputs. `fork:fresh-consumer` uses that ZIP as a Maven repository for
@@ -324,28 +320,15 @@ consumers resolve UniBPM JARs and POMs from the ZIP with one engine on the
 classpath. `release:central-prepare` checks the build and ZIP digests against
 the successful consumer report and retains the verified ZIP.
 
-1. Play `release:public-sources` after reviewing the tag and all its reachable
-   history for public disclosure. The job copies the exact release tag to both
-   public projects and verifies the tag object and commit anonymously. Keep the
-   mirror projects writable only by authorized maintainers. [GitFlic deploy tokens](https://docs.gitflic.ru/latest/project/deployment_token/).
-2. Play `release:public-maven-sign` to sign the verified ZIP once. Keep its
-   manifest and ZIP together in GitLab.
-3. Play `release:central-publish` to send that ZIP to Central Portal. After
-   Portal reports `PUBLISHED`, the job verifies the public JARs, POMs and
-   signatures against the signed ZIP. The receipt includes the deployment ID
-   and hash of the verified signed ZIP.
-4. Play `release:russian-maven-publish` to publish the same signed files to
-   Object Storage. Yandex documents authenticated access for Cloud Registry
-   Maven. The Object Storage repository provides anonymous HTTPS access for
-   consumers that pin the published version. Give anonymous clients read access
-   to release objects and configure the writer policy for conditional uploads.
-   [Cloud Registry Maven setup](https://yandex.cloud/ru/docs/cloud-registry/operations/maven/installation) · [Object Storage writes](https://yandex.cloud/en/docs/storage/operations/objects/upload).
-5. Play `release:public-run` to distribute the verified Boot 4 ZIP and TAR.GZ,
-   `SHA256SUMS` and the tagged release notes. The job verifies the digests from
-   the Java matrix, prepares the GitHub Release and checks anonymous downloads
-   from both providers. If a failed upload leaves an empty GitHub `starter`
-   asset, remove that incomplete asset from the draft and retry the job.
-   [GitHub Release assets](https://docs.github.com/en/rest/releases/assets#upload-a-release-asset).
+1. Review the verified ZIP, including the source JARs and generated POMs, for
+   public disclosure. With no GitHub mirror configured, the POMs use the
+   Reunico GitLab project URL and the release tag as SCM metadata.
+2. Play `release:public-maven-sign` to sign the verified ZIP. Keep its manifest
+   and ZIP together in GitLab.
+3. Play `release:central-publish` to submit the signed ZIP for automatic
+   publication. After Central Portal reports `PUBLISHED`, the job verifies the
+   public JARs, POMs and signatures against the ZIP. Keep the receipt with the
+   deployment ID and signed ZIP hash.
 
 If a job stops after uploading, check Central Portal for the existing deployment.
 Pass its ID as `MAVEN_CENTRAL_DEPLOYMENT_ID` to `release:central-publish` on the
@@ -354,6 +337,43 @@ same pipeline to resume polling and complete the anonymous verification. Use
 expire. For an upload that returned no ID, use the deployment name printed in
 the job log to find it before retrying. Reuse the original signing job artifact
 for retries after a public upload.
+
+## Publish source mirrors and additional channels
+
+These jobs are included when the protected tag pipeline is created with
+`PUBLIC_SOURCE_GITHUB_URL` configured in the default `*` scope. Configure
+the other variables when enabling these channels. To make the GitHub SCM link
+in the POMs resolve to the release tag at publication time, play
+`release:public-sources` before `release:central-publish`.
+
+| Scope | Variable | Value |
+| --- | --- | --- |
+| `*` | `PUBLIC_SOURCE_GITHUB_URL` | Public HTTPS web URL of the GitHub project without `.git`. It is also recorded in generated Maven POMs |
+| `public-sources` | `PUBLIC_SOURCE_GITFLIC_URL` | Public GitFlic project URL in web form without `.git` |
+| `public-sources` | `PUBLIC_SOURCE_APPROVED_TAG_OBJECT` | Full output of `git rev-parse refs/tags/<version>` after reviewing the tag object and its reachable source history |
+| `public-sources` | `PUBLIC_SOURCE_GITHUB_TOKEN` | Masked GitHub repository token with Contents write access |
+| `public-sources` | `PUBLIC_SOURCE_GITFLIC_USERNAME`, `PUBLIC_SOURCE_GITFLIC_TOKEN` | GitFlic deploy-token owner alias and masked token with repository write access |
+| `public-russian-maven` | `PUBLIC_MAVEN_S3_BUCKET` | Public Object Storage bucket for the Maven repository under `/maven/` |
+| `public-run` | `PUBLIC_RUN_S3_BUCKET`, `PUBLIC_RUN_GITHUB_TOKEN` | Public Object Storage bucket for Run and masked GitHub Contents-write token |
+| `public-russian-maven`, `public-run` | `YANDEX_STORAGE_ACCESS_KEY_ID`, `YANDEX_STORAGE_SECRET_ACCESS_KEY` | Masked static key pair limited to the destination bucket and release prefixes |
+
+1. Play `release:public-sources` after reviewing the tag and all its reachable
+   history for public disclosure. The job copies the exact release tag to both
+   public projects and verifies the tag object and commit anonymously. Keep the
+   mirror projects writable only by authorized maintainers. [GitFlic deploy tokens](https://docs.gitflic.ru/latest/project/deployment_token/).
+2. After `release:central-publish` succeeds, play `release:russian-maven-publish`
+   to publish the same signed files to Object Storage. Yandex documents
+   authenticated access for Cloud Registry Maven. The Object Storage repository
+   provides anonymous HTTPS access for consumers that pin the published
+   version. Give anonymous clients read access to release objects and configure
+   the writer policy for conditional uploads.
+   [Cloud Registry Maven setup](https://yandex.cloud/ru/docs/cloud-registry/operations/maven/installation) · [Object Storage writes](https://yandex.cloud/en/docs/storage/operations/objects/upload).
+3. Play `release:public-run` to distribute the verified Boot 4 ZIP and TAR.GZ,
+   `SHA256SUMS` and the tagged release notes. The job verifies the digests from
+   the Java matrix, prepares the GitHub Release and checks anonymous downloads
+   from both providers. If a failed upload leaves an empty GitHub `starter`
+   asset, remove that incomplete asset from the draft and retry the job.
+   [GitHub Release assets](https://docs.github.com/en/rest/releases/assets#upload-a-release-asset).
 
 ## Evidence retention
 
@@ -388,8 +408,9 @@ including `fork:dependency-scan`, to pass.
 10. Deploy and smoke-test stage.
 11. Create the final release tag on the exact published fork commit.
 12. On the protected tag pipeline, wait for `release:central-prepare` to validate
-    and archive the public Maven bundle built and tested earlier. Follow the
-    public channel steps above and preserve the publication receipts.
+    and archive the verified public Maven bundle. Follow the Maven Central
+    procedure above and preserve the publication receipt. Run the jobs for any
+    additional channels configured for that pipeline.
 13. Prepare the GitLab Release and attach the release evidence.
 
 The release maintainer performs steps 3–13.
