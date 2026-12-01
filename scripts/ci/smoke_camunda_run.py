@@ -241,6 +241,7 @@ exit 93
             for app in ("cockpit", "tasklist", "admin", "welcome"):
                 page = client.request(f"/camunda/app/{app}/default/")
                 self.assertIn(f"<title>UniBPM Engine {app.capitalize()}</title>", page)
+                self.assertIn(f'version="v{version}"', page)
                 self.assertIn(f"?bust={version}", page)
             welcome = client.request("/camunda-welcome/index.html")
             self.assertIn("<title>Welcome to UniBPM Engine</title>", welcome)
