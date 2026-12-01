@@ -123,6 +123,39 @@ class CentralPublicationTest(unittest.TestCase):
                 publisher.main(status_only=True)
             upload.assert_not_called()
 
+    def test_publishes_pre_signed_zip_and_records_anonymous_verification(self):
+        variables = {
+            **self.release_environment(), "MAVEN_CENTRAL_USERNAME": "example-user",
+            "MAVEN_CENTRAL_PASSWORD": "example-password",
+        }
+        with tempfile.TemporaryDirectory() as directory:
+            bundle = Path(directory) / "signed.zip"
+            bundle.write_bytes(b"synthetic signed bundle")
+            report = Path(directory) / "receipt.json"
+            with patch.dict(os.environ, variables, clear=True), patch.multiple(
+                publisher, REPORT=report, verify_release_ref=lambda: COMMIT,
+                release_identity=lambda _: {"pipelineId": "123", "tagObject": "b" * 40},
+            ), patch.object(
+                publisher, "check_source_receipt",
+            ), patch.object(
+                publisher, "checked_signed_bundle", return_value=bundle,
+            ), patch.object(
+                publisher, "upload_bundle", return_value=DEPLOYMENT_ID,
+            ) as upload, patch.object(
+                publisher, "wait_for_publication",
+            ), patch.object(
+                publisher, "verify_central_downloads", return_value=11,
+            ) as verify_downloads:
+                publisher.main()
+                self.assertEqual(bundle, upload.call_args.args[0])
+                verify_downloads.assert_called_once_with(bundle)
+                self.assertEqual({
+                    "deploymentId": DEPLOYMENT_ID, "deploymentState": "PUBLISHED",
+                    "gitCommitSha": COMMIT, "forkVersion": publisher.FORK_VERSION,
+                    "pipelineId": "123", "tagObject": "b" * 40,
+                    "signedSha256": publisher.sha256_file(bundle), "anonymousFilesVerified": 11,
+                }, json.loads(report.read_text()))
+
     def fixture_repository(self, repository: Path) -> dict[str, bytes]:
         prefix = f"com/unibpm/engine/unibpm-engine/{publisher.FORK_VERSION}/unibpm-engine-{publisher.FORK_VERSION}"
         files = {f"{prefix}.pom": b"<project/>"}

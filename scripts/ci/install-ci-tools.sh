@@ -10,6 +10,9 @@ for argument in "$@"; do
     gnupg)
       requested+=(gnupg)
       ;;
+    curl)
+      requested+=(curl)
+      ;;
     *)
       echo "ERROR: unsupported CI tool request: $argument" >&2
       exit 1
@@ -25,6 +28,9 @@ for requested_package in "${requested[@]}"; do
       ;;
     python3)
       command -v python3 >/dev/null 2>&1 || packages+=(python3)
+      ;;
+    curl)
+      command -v curl >/dev/null 2>&1 || packages+=(curl)
       ;;
     gnupg)
       if ! command -v gpg >/dev/null 2>&1 || ! command -v gpgconf >/dev/null 2>&1; then

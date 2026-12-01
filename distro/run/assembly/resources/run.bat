@@ -8,7 +8,7 @@ SET WEBAPPS_PATH=%BASEDIR%webapps
 SET OAUTH2_PATH=%BASEDIR%oauth2
 SET REST_PATH=%BASEDIR%rest
 SET EXAMPLE_PATH=%BASEDIR%example
-SET APPNAME=Camunda Run
+SET APPNAME=UniBPM Engine Run
 
 IF [%~1]==[start] GOTO Startup
 IF [%~1]==[stop] GOTO Stop
@@ -56,7 +56,7 @@ FOR /f "delims=. tokens=1" %%v in ("%JAVA_VERSION%") do (
 REM revert PATH variable to its initial value
 SET "PATH=%RESTORE_PATH%"
 IF NOT "%JAVA_MAJOR%" == "17" IF NOT "%JAVA_MAJOR%" == "21" (
-  ECHO ERROR: This Camunda Run distribution requires JDK 17 or JDK 21; selected Java %JAVA_VERSION%. Set JAVA_HOME to a supported JDK. Bundled GraalJS/Truffle is incompatible with JDK 22 and later. 1>&2
+  ECHO ERROR: This UniBPM Engine Run distribution requires JDK 17 or JDK 21; selected Java %JAVA_VERSION%. Set JAVA_HOME to a supported JDK. Bundled GraalJS/Truffle is incompatible with JDK 22 and later. 1>&2
   EXIT /b 1
 )
 
@@ -151,8 +151,8 @@ GOTO End
 REM remove argument
 SHIFT
 
-REM shut down Camunda Run
-ECHO Camunda Run is shutting down.
+REM shut down UniBPM Engine Run
+ECHO UniBPM Engine Run is shutting down.
 TASKKILL /FI "WINDOWTITLE eq %APPNAME%"
 
 GOTO End
@@ -161,11 +161,11 @@ GOTO End
 ECHO Usage: run.bat [start^|stop] (options...)
 :ArgsHelp
 ECHO Options:
-ECHO   --webapps    - Enables the Camunda Platform Webapps
-ECHO   --oauth2     - Enables the Camunda Platform Spring Security OAuth2 integration
+ECHO   --webapps    - Enables the UniBPM Engine Webapps
+ECHO   --oauth2     - Enables the UniBPM Engine Spring Security OAuth2 integration
 ECHO   --rest       - Enables the REST API
 ECHO   --example    - Enables the example application
 ECHO   --production - Applies the production.yaml configuration file
-ECHO   --detached   - Starts Camunda Run as a detached process
+ECHO   --detached   - Starts UniBPM Engine Run as a detached process
 
 :End

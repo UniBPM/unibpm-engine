@@ -12,12 +12,13 @@
 
 package org.unibpm.verification;
 
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.Map;
 import java.util.Properties;
 import org.camunda.bpm.engine.ProcessEngine;
 import org.camunda.bpm.engine.ProcessEngineConfiguration;
 import org.camunda.bpm.engine.impl.cfg.ProcessEngineConfigurationImpl;
-import org.camunda.bpm.model.bpmn.Bpmn;
 import org.camunda.spin.plugin.impl.SpinProcessEnginePlugin;
 import org.camunda.spin.plugin.variable.SpinValues;
 
@@ -38,29 +39,39 @@ class MigrationSeed {
     configuration.getProcessEnginePlugins().add(new SpinProcessEnginePlugin());
     ProcessEngine engine = configuration.buildProcessEngine();
     try {
-      var process =
-          Bpmn.createExecutableProcess("unibpmPostgresqlUpgrade")
-              .camundaHistoryTimeToLive(1)
-              .startEvent()
-              .userTask("review")
-              .name("Review before engine upgrade")
-              .endEvent()
-              .done();
-      engine
-          .getRepositoryService()
-          .createDeployment()
-          .addModelInstance("upgrade.bpmn", process)
-          .deploy();
+      var repository = engine.getRepositoryService();
+      Path fixture = Path.of(args[1]);
+      try (var bpmn = Files.newInputStream(fixture.resolve("upgrade.bpmn"));
+          var dmn = Files.newInputStream(fixture.resolve("upgrade.dmn"))) {
+        repository.createDeployment()
+            .addInputStream("upgrade.bpmn", bpmn)
+            .addInputStream("upgrade.dmn", dmn)
+            .deploy();
+      }
       var order = SpinValues.jsonValue("{\"reference\":\"original\",\"quantity\":42}").create();
       var instance =
           engine.getRuntimeService().startProcessInstanceByKey(
-              "unibpmPostgresqlUpgrade", Map.of("order", order));
-      long taskCount =
-          engine.getTaskService().createTaskQuery().processInstanceId(instance.getId()).count();
-      if (taskCount != 1) {
+              "unibpmPostgresqlUpgrade", Map.of("order", order, "status", "gold"));
+      var task = engine.getTaskService().createTaskQuery().processInstanceId(instance.getId())
+          .singleResult();
+      if (task == null || !"review".equals(task.getTaskDefinitionKey())) {
         throw new AssertionError("Camunda 7.24.0 did not persist the pending task");
       }
-      System.out.println("PASS: Camunda 7.24.0 persisted a pending task with a Spin JSON variable");
+      var definition = repository.getProcessDefinition(instance.getProcessDefinitionId());
+      var decision = repository.createDecisionDefinitionQuery()
+          .deploymentId(definition.getDeploymentId())
+          .decisionDefinitionKey("upgradeDecision")
+          .singleResult();
+      var state = new Properties();
+      state.setProperty("instance", instance.getId());
+      state.setProperty("task", task.getId());
+      state.setProperty("definition", definition.getId());
+      state.setProperty("deployment", definition.getDeploymentId());
+      state.setProperty("decision", decision.getId());
+      try (var output = Files.newOutputStream(Path.of(args[2]))) {
+        state.store(output, "Identities persisted by Camunda 7.24.0");
+      }
+      System.out.println("PASS: Camunda 7.24.0 persisted the BPMN, DMN, task and Spin JSON");
     } finally {
       engine.close();
     }

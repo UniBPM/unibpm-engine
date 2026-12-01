@@ -10,7 +10,7 @@
 | Встроенный движок | Публичный Java API, встраивание без Spring, REST и External Task API в соответствующих конфигурациях |
 | Веб-сервер | Встроенный Tomcat в Run. Standalone Tomcat, WildFly, JBoss и Quarkus исключены из поддерживаемой сборки |
 | Базы данных | PostgreSQL — основная СУБД. Интеграционные проверки выполняются на PostgreSQL 16. H2 предназначена для тестов и демонстрации. Поддержка Postgres Pro требует проверки конкретных редакций |
-| Контейнеры | Публичный Docker-образ и проверка запуска в Kubernetes входят в подготовку первого публичного выпуска. Сведения о доступности образа приводятся в примечаниях к выпуску |
+| Контейнеры | У образа и развёртывания в Kubernetes отдельные проверки поставки. Статус доступности образа указывается после этих проверок |
 
 Поддерживаемая сборка исключает Oracle Database, IBM Db2, Microsoft SQL Server,
 MySQL и MariaDB.
@@ -23,7 +23,7 @@ MySQL и MariaDB.
 | CMMN | Совместимость существующих моделей и сценариев |
 | Java API, REST и External Tasks | Совместимость публичных API с Camunda 7.24.0 в поддерживаемых конфигурациях. Сборка сохраняет реализации External Task Client |
 | Spring Boot Starter | Публичная интеграция на Spring Boot 4.1 |
-| Spin и Connect | Spin JSON входит в комплект Maven и Run. Spin XML и Connect доступны в составе Run |
+| Spin и Connect | Spin JSON входит в комплект Maven и Run. Spin XML и коннекторы HTTP и SOAP входят в Run |
 | Cockpit, Tasklist и Admin | Веб-приложения входят в Run и доступны через соответствующий стартер |
 | Camunda Modeler | Совместимость моделей в рамках поддерживаемых BPMN, DMN, CMMN и расширений `camunda:*` |
 

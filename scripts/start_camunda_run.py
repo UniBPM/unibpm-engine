@@ -140,7 +140,7 @@ def serve(home):
 def main():
     parser = argparse.ArgumentParser(
         prog="./start.sh",
-        description="Build and start local Camunda Run (Webapps, REST and Invoice).",
+        description="Build and start local UniBPM Engine Run (Webapps, REST and Invoice).",
         epilog="Example: ./start.sh --boot 3 --rebuild -- -s /path/to/settings.xml")
     parser.add_argument("--boot", choices=("3", "4"), default="4", help="Spring Boot major (default: 4)")
     parser.add_argument("--rebuild", action="store_true", help="rebuild from current sources; keep local data/settings")
@@ -172,7 +172,7 @@ def main():
                     fcntl.flock(build_lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
                 except BlockingIOError:
                     raise RuntimeError("Another Run launcher is building this checkout; retry when it finishes") from None
-                print(f"Building Camunda Run on Boot {args.boot}; first build downloads dependencies.", flush=True)
+                print(f"Building UniBPM Engine Run on Boot {args.boot}; first build downloads dependencies.", flush=True)
                 subprocess.run([str(ROOT / "scripts/build-camunda-run.sh"), "--boot", args.boot,
                                 "-DskipTests", *maven_options], cwd=ROOT, check=True)
         prepare(archive, home)

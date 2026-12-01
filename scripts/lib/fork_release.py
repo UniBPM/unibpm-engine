@@ -524,6 +524,10 @@ def verify_third_party(write_report: bool = True) -> None:
                 baseline[key] = {versions.get(version, version) for version in baseline[key]}
     before_coords.setdefault("dependency:org.apache.commons:commons-lang3", set()).add("3.20.0")
     before_coords.setdefault("dependency:org.apache.logging.log4j:log4j-bom", set()).add("2.25.5")
+    # The former REST WAR BOM supplied this same RESTEasy version to the client test server.
+    before_coords.setdefault("dependency:org.jboss.resteasy:resteasy-core", set()).add("6.2.3.Final")
+    # The retired standalone WAR copy in dev-e2e was its last 2.10 execution.
+    before_coords.get("plugin:org.apache.maven.plugins:maven-dependency-plugin", set()).discard("2.10")
     policy = json.loads((ROOT / "ci/spring-boot-4-dependencies.json").read_text(encoding="utf-8"))
     if set(policy) != BOOT4_POMS:
         errors.append("Boot 4 dependency policy must cover exactly the approved new modules")
@@ -1269,6 +1273,7 @@ def verify_java_packages() -> None:
             expected = package.findall(read_at(original, BASE_REF))
         elif path in {
             "qa/test-db-instance-migration/unibpm-724-smoke/MigrationSeed.java",
+            "qa/test-db-instance-migration/unibpm-724-smoke/LegacyUpgradeDelegate.java",
             "scripts/tests/fixtures/public-maven/EmbeddedEngineSmokeTest.java",
             "spring-boot-4-starter/starter-webapp/src/test/java/org/unibpm/verification/BootRuntimeSmokeTest.java",
             "spring-boot-4-starter/starter-webapp/src/test/java/org/unibpm/verification/CoreRuntimeSmokeTest.java",

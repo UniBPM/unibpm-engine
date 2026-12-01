@@ -44,6 +44,8 @@ if "--version" in sys.argv:
     print("osv-scalibr version: test")
     raise SystemExit(0)
 mode = os.environ.get("FAKE_OSV_MODE", "result")
+if mode == "npm" and not {"--offline", "--download-offline-databases"}.issubset(sys.argv):
+    raise SystemExit(2)
 if mode == "error":
     print(os.environ.get("DEPENDENCY_SCAN_SECRET", ""))
     print(os.environ.get("DEPENDENCY_SCAN_SECRET", ""), file=sys.stderr)
@@ -59,14 +61,15 @@ raise SystemExit(int(os.environ.get("FAKE_OSV_EXIT", "0")))
     def tearDown(self) -> None:
         self.temporary.cleanup()
 
-    def _write_sbom(self, count: int) -> None:
+    def _write_sbom(self, count: int, ecosystem: str = "maven") -> None:
+        namespace = "example/" if ecosystem == "maven" else ""
         components = [
             {
                 "type": "library",
                 "group": "example",
                 "name": f"component-{index}",
                 "version": "1.0.0",
-                "purl": f"pkg:maven/example/component-{index}@1.0.0?type=jar",
+                "purl": f"pkg:{ecosystem}/{namespace}component-{index}@1.0.0",
             }
             for index in range(count)
         ]
@@ -130,6 +133,7 @@ raise SystemExit(int(os.environ.get("FAKE_OSV_EXIT", "0")))
                 str(self.sbom),
                 "--output-directory",
                 str(self.output),
+                *(["--offline-ecosystem", "npm"] if mode == "npm" else []),
             ],
             cwd=ROOT,
             env=environment,
@@ -146,6 +150,15 @@ raise SystemExit(int(os.environ.get("FAKE_OSV_EXIT", "0")))
         self.assertEqual(0, result.returncode, result.stderr)
         self.assertIn("Components scanned: 2", self._summary())
         self.assertIn("Critical: 0", self._summary())
+
+    def test_npm_scan_requires_npm_sbom_and_scans_offline(self) -> None:
+        rejected = self._run(self._result(), 0, mode="npm")
+        self.assertNotEqual(0, rejected.returncode)
+        self.assertIn("zero relevant npm components", rejected.stderr)
+        self._write_sbom(2, "npm")
+        result = self._run(self._result(), 0, mode="npm")
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertIn("Components scanned: 2", self._summary())
 
     def test_critical_and_high_findings_are_reported_but_succeed(self) -> None:
         result = self._run(self._result("9.8", "7.5"), 1)

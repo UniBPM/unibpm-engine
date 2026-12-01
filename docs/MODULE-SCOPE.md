@@ -33,7 +33,7 @@ exercised in CI. See [BUILDING.md](BUILDING.md) for build/run commands.
 
 Outside the Run distribution described above, Connect, CDI, Java EE/EJB, External Task clients, examples, QA projects, test utilities, legacy Javax REST/Webapps, Spin XML/all-formats, and Enterprise Edition artifacts remain in the repository. They may appear in an `-am` verification reactor as test dependencies or source donors. Maven publication follows the release allowlist.
 
-The source and build omit Quarkus, WildFly, JBoss and standalone Tomcat, including their dedicated QA and build profiles. `scripts/compatibility/verify-no-module-removal.sh` checks the remaining modules against `upstream/7.24`.
+The source and build omit Quarkus, WildFly, JBoss and standalone Tomcat, including standalone REST WAR variants and their dedicated build profiles. The REST classes remain available to embedded consumers. External Task Client integration tests start embedded Tomcat with a test servlet descriptor. Use the packaged Run smoke test for end-to-end webapp verification. `scripts/compatibility/verify-no-module-removal.sh` checks the remaining modules against `upstream/7.24`.
 
 ## СУБД
 

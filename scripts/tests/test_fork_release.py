@@ -145,7 +145,8 @@ class ForkReleaseValidationTest(unittest.TestCase):
         prepare_job = ci_job(pipeline, "release:central-prepare")
         publish_job = ci_job(pipeline, "release:central-publish")
         status_job = ci_job(pipeline, "release:central-status")
-        for job in (prepare_job, publish_job, status_job):
+        manual_rules = ci_job(pipeline, ".public-tag-publish")
+        for job in (prepare_job, manual_rules, status_job):
             self.assertIn(r'CI_COMMIT_TAG =~ /^7\.25\.[0-9]+$/ && $CI_COMMIT_REF_PROTECTED == "true"', job)
         self.assertIn("  stage: release-check", prepare_job)
         self.assertNotIn("  needs:", prepare_job)
@@ -164,12 +165,24 @@ class ForkReleaseValidationTest(unittest.TestCase):
         for job in (build_job, consumer_job, prepare_job):
             self.assertIn("target/public-maven/unibpm-engine-public.zip", job)
             self.assertIn("target/public-maven/unibpm-engine-public.json", job)
-        self.assertIn("      when: manual", publish_job)
-        self.assertIn("      allow_failure: false", publish_job)
-        self.assertIn("    - when: never", publish_job)
-        self.assertIn("  stage: publish", publish_job)
-        self.assertNotIn("  needs:", publish_job)
-        self.assertIn("  dependencies:\n    - release:central-prepare", publish_job)
+        self.assertIn("      when: manual", manual_rules)
+        self.assertIn("      allow_failure: false", manual_rules)
+        self.assertIn("    - when: never", manual_rules)
+        self.assertIn("  stage: publish", manual_rules)
+        sign_job = ci_job(pipeline, "release:public-maven-sign")
+        mirrors_job = ci_job(pipeline, "release:public-sources")
+        russian_job = ci_job(pipeline, "release:russian-maven-publish")
+        run_job = ci_job(pipeline, "release:public-run")
+        for job in (publish_job, sign_job, mirrors_job, russian_job, run_job):
+            self.assertIn("extends: .public-tag-publish", job)
+        self.assertIn("job: release:central-prepare\n      artifacts: true", sign_job)
+        self.assertIn("job: release:central-prepare\n      artifacts: false", mirrors_job)
+        for job in (publish_job, russian_job):
+            self.assertIn("job: release:public-maven-sign\n      artifacts: true", job)
+            self.assertIn("job: release:public-sources\n      artifacts: true", job)
+        self.assertIn("job: release:central-publish\n      artifacts: true", russian_job)
+        for name in ("release:public-sources", "fork:maven-verify", "fork:camunda-run"):
+            self.assertIn(f"job: {name}\n      artifacts: true", run_job)
         self.assertIn("    name: maven-central", publish_job)
         self.assertIn("      when: manual", status_job)
         self.assertIn("      allow_failure: true", status_job)

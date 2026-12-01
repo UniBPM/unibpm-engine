@@ -1,36 +1,9 @@
 body {
-  padding-top: @header-height + @ce-banner-height;
-}
-
-// Not nested to allow for custom CSS
-.brand-logo {
-  padding-right: 10px;
-
-  svg {
-    margin: 0 auto;
-    display: block;
-    fill: #666;
-  }
+  padding-top: @header-height;
 }
 
 [cam-widget-header] {
   .cam-corporate-header();
-
-  .ce-eol-banner {
-    background-color: @main-color;
-    color: white;
-    text-align: center;
-    height: @ce-banner-height;
-    font-size: 0.9em;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    overflow: hidden;
-
-    a {
-      color: white;
-      text-decoration: underline;
-    }
-  }
 
   .navbar-brand {
     display: flex;

@@ -22,7 +22,7 @@ import publication_input_bundle as build_inputs
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lib"))
 from fork_release import FORK_VERSION, ROOT  # noqa: E402
-from check_maven_repository import sha256_file  # noqa: E402
+from check_maven_repository import sha256_file, sha256_stream  # noqa: E402
 from public_maven_signing import sign_artifact  # noqa: E402
 import public_maven_consumer  # noqa: E402
 
@@ -32,6 +32,8 @@ REPORT = ROOT / "build/reports/maven-central-publication.json"
 BUNDLE_DIR = ROOT / "target/public-maven"
 UNSIGNED_NAME = "unibpm-engine-public.zip"
 MANIFEST_NAME = "unibpm-engine-public.json"
+SIGNED_MANIFEST_NAME = "unibpm-engine-public-signed.json"
+SOURCE_RECEIPT = ROOT / "build/reports/public-source-mirrors.json"
 RELEASE_CREDENTIALS = (
     "MAVEN_CENTRAL_USERNAME", "MAVEN_CENTRAL_PASSWORD", "GPG_PRIVATE_KEY",
     "GPG_KEY_FINGERPRINT", "MAVEN_GPG_PASSPHRASE",
@@ -48,11 +50,11 @@ SELECTORS = ",".join((
 def verify_release_ref() -> str:
     if (os.environ.get("CI_SERVER_HOST") != "scm.reunico.com"
             or os.environ.get("CI_PROJECT_PATH") != "reunico/unibpm-engine"):
-        raise ValueError("Maven Central publication requires the Reunico GitLab engine project")
+        raise ValueError("public release requires the Reunico GitLab engine project")
     commit_tag = os.environ.get("CI_COMMIT_TAG", "")
     if (os.environ.get("CI_COMMIT_REF_PROTECTED") != "true"
             or not re.fullmatch(r"7\.25\.[0-9]+", commit_tag) or commit_tag != FORK_VERSION):
-        raise ValueError(f"Maven Central publication requires protected tag {FORK_VERSION}")
+        raise ValueError(f"public release requires protected tag {FORK_VERSION}")
     commit = os.environ.get("CI_COMMIT_SHA", "")
     if not re.fullmatch(r"[0-9a-f]{40}", commit):
         raise ValueError("CI_COMMIT_SHA must identify the release commit")
@@ -70,6 +72,32 @@ def bundle_identity(commit: str) -> dict:
     return {"format": 2, "version": FORK_VERSION, "commit": commit, "pipelineId": pipeline_id}
 
 
+def github_project_url(*, required: bool = True) -> str:
+    url = os.environ.get("PUBLIC_SOURCE_GITHUB_URL", "")
+    if not url and not required:
+        return ""
+    if (not re.fullmatch(r"https://github\.com/[A-Za-z0-9-]+/[A-Za-z0-9_.-]+", url)
+            or url.rsplit("/", 1)[-1] in (".", "..") or url.endswith(".git")):
+        raise ValueError("PUBLIC_SOURCE_GITHUB_URL must be the HTTPS GitHub project URL")
+    return url
+
+
+def release_identity(commit: str) -> dict:
+    tag_object = subprocess.check_output(
+        ["git", "rev-parse", "--verify", f"refs/tags/{FORK_VERSION}"], cwd=ROOT, text=True,
+    ).strip()
+    return {**bundle_identity(commit), "tagObject": tag_object}
+
+
+def check_source_receipt(commit: str) -> dict:
+    receipt = json.loads(SOURCE_RECEIPT.read_text(encoding="utf-8"))
+    if any(receipt.get(key) != value for key, value in release_identity(commit).items()):
+        raise ValueError("source mirrors receipt does not match the protected release tag and pipeline")
+    if receipt.get("github") != github_project_url():
+        raise ValueError("source mirrors receipt does not match the public GitHub project")
+    return receipt
+
+
 def pack_repository(repository: Path, archive: Path) -> None:
     with ZipFile(archive, "w", ZIP_DEFLATED) as output:
         for file in sorted(repository.rglob("*")):
@@ -81,6 +109,7 @@ def prepare_bundle() -> None:
     for name in RELEASE_CREDENTIALS:
         os.environ.pop(name, None)
     identity = bundle_identity(verify_release_ref())
+    source_url = github_project_url(required=False)
     build_inputs.verify_current_outputs()
     inputs_sha256 = sha256_file(build_inputs.MANIFEST)
     BUNDLE_DIR.mkdir(parents=True, exist_ok=True)
@@ -96,12 +125,14 @@ def prepare_bundle() -> None:
         subprocess.run([
             sys.executable, "scripts/prepare-public-maven-repository.py",
             "--effective-pom", str(effective_pom), "--output", str(repository), "--with-documentation",
+            *(["--project-url", source_url] if source_url else []),
         ], cwd=ROOT, check=True)
         archive = work / UNSIGNED_NAME
         pack_repository(repository, archive)
         manifest = work / MANIFEST_NAME
         manifest.write_text(json.dumps({
             **identity, "sha256": sha256_file(archive), "inputsSha256": inputs_sha256,
+            **({"sourceUrl": source_url} if source_url else {}),
         }, indent=2) + "\n", encoding="utf-8")
         archive.replace(BUNDLE_DIR / UNSIGNED_NAME)
         manifest.replace(BUNDLE_DIR / MANIFEST_NAME)
@@ -114,8 +145,10 @@ def checked_bundle(commit: str) -> tuple[Path, str]:
         raise ValueError("the public Maven bundle and its manifest are required")
     recorded = json.loads(manifest.read_text(encoding="utf-8"))
     inputs_sha256 = recorded.pop("inputsSha256", "") if isinstance(recorded, dict) else ""
+    source_url = recorded.pop("sourceUrl", "") if isinstance(recorded, dict) else ""
     if (not isinstance(inputs_sha256, str) or not re.fullmatch(r"[0-9a-f]{64}", inputs_sha256)
-            or recorded != {**bundle_identity(commit), "sha256": sha256_file(archive)}):
+            or recorded != {**bundle_identity(commit), "sha256": sha256_file(archive)}
+            or source_url != github_project_url(required=False)):
         raise ValueError("public bundle does not match this release commit, pipeline or checksum")
     return archive, inputs_sha256
 
@@ -159,15 +192,20 @@ def validate_prepared_bundle() -> None:
 
 def restore_bundle(commit: str, repository: Path) -> list[Path]:
     archive, _ = checked_bundle(commit)
+    return extract_repository(archive, repository)
+
+
+def extract_repository(archive: Path, repository: Path, *, signed: bool = False) -> list[Path]:
     with ZipFile(archive) as source:
         entries = source.infolist()
         names = {entry.filename for entry in entries}
         if len(entries) != len(names):
             raise ValueError("public bundle contains duplicate paths")
         primaries = {name for name in names if PurePosixPath(name).suffix in (".jar", ".pom")}
-        checksums = {f"{name}.{algorithm}" for name in primaries for algorithm in ("md5", "sha1")}
-        if not primaries or names != primaries | checksums:
-            raise ValueError("public bundle does not contain the expected Maven files and checksums")
+        suffixes = ("md5", "sha1", "asc") if signed else ("md5", "sha1")
+        companions = {f"{name}.{suffix}" for name in primaries for suffix in suffixes}
+        if not primaries or names != primaries | companions:
+            raise ValueError("public bundle does not contain the expected Maven files")
         for entry in entries:
             path = PurePosixPath(entry.filename)
             if (path.as_posix() != entry.filename or ".." in path.parts or "\\" in entry.filename
@@ -203,6 +241,44 @@ def sign_bundle(commit: str, key_file: Path, fingerprint: str, passphrase: str) 
         signed = work / filename
         pack_repository(repository, signed)
         return signed.replace(BUNDLE_DIR / filename)
+
+
+def sign_verified_bundle() -> None:
+    private_key, fingerprint, passphrase = (
+        os.environ.pop(name, "") for name in RELEASE_CREDENTIALS[2:]
+    )
+    commit = verify_release_ref()
+    github_project_url()
+    if not private_key or not Path(private_key).is_file():
+        raise ValueError("GPG_PRIVATE_KEY must be a GitLab File variable containing the signing key")
+    if not re.fullmatch(r"[0-9A-Fa-f]{40}|[0-9A-Fa-f]{64}", fingerprint):
+        raise ValueError("GPG_KEY_FINGERPRINT must be the full signing key fingerprint")
+    if "\n" in passphrase or "\r" in passphrase:
+        raise ValueError("MAVEN_GPG_PASSPHRASE must fit on one line")
+    unsigned, _ = checked_bundle(commit)
+    signed = sign_bundle(commit, Path(private_key), fingerprint, passphrase)
+    manifest = {
+        **release_identity(commit),
+        "sourceUrl": github_project_url(),
+        "unsignedSha256": sha256_file(unsigned),
+        "signedSha256": sha256_file(signed),
+        "signingKeyFingerprint": fingerprint.upper(),
+    }
+    (BUNDLE_DIR / SIGNED_MANIFEST_NAME).write_text(
+        json.dumps(manifest, indent=2) + "\n", encoding="utf-8",
+    )
+    print("PASS: signed the verified Maven files once for both public repositories")
+
+
+def checked_signed_bundle(commit: str) -> Path:
+    signed = BUNDLE_DIR / f"unibpm-engine-central-{FORK_VERSION}.zip"
+    manifest = json.loads((BUNDLE_DIR / SIGNED_MANIFEST_NAME).read_text(encoding="utf-8"))
+    expected = {
+        **release_identity(commit), "sourceUrl": github_project_url(), "signedSha256": sha256_file(signed),
+    }
+    if any(manifest.get(key) != value for key, value in expected.items()):
+        raise ValueError("signed Maven ZIP does not match the release tag, pipeline or checksum")
+    return signed
 
 
 def central_post(path: str, authorization: str, *, body=None, headers=None) -> tuple[int, bytes]:
@@ -245,7 +321,7 @@ def upload_bundle(bundle: Path, deployment_name: str, authorization: str) -> str
         ) from None
 
 
-def write_receipt(report: Path, deployment_id: str, commit: str, state: str) -> None:
+def write_receipt(report: Path, deployment_id: str, commit: str, state: str, **evidence) -> None:
     report.parent.mkdir(parents=True, exist_ok=True)
     pending = report.with_suffix(".tmp")
     pending.write_text(json.dumps({
@@ -253,6 +329,7 @@ def write_receipt(report: Path, deployment_id: str, commit: str, state: str) -> 
         "deploymentState": state,
         "forkVersion": FORK_VERSION,
         "gitCommitSha": commit,
+        **evidence,
     }, indent=2) + "\n", encoding="utf-8")
     pending.replace(report)
 
@@ -288,9 +365,35 @@ def wait_for_publication(deployment_id: str, deployment_name: str, commit: str,
     raise RuntimeError(f"Central deployment {deployment_id} is still pending. Check Central Portal before retrying.")
 
 
+def verify_central_downloads(bundle: Path) -> int:
+    deadline = time.monotonic() + 10 * 60
+    with ZipFile(bundle) as archive:
+        paths = [name for name in archive.namelist() if PurePosixPath(name).suffix in (".jar", ".pom", ".asc")]
+        for path in paths:
+            with archive.open(path) as file:
+                expected = sha256_stream(file)
+            while True:
+                connection = http.client.HTTPSConnection("repo.maven.apache.org", timeout=60)
+                try:
+                    connection.request("GET", f"/maven2/{path}")
+                    response = connection.getresponse()
+                    if response.status == 200:
+                        if sha256_stream(response) != expected:
+                            raise ValueError(f"public Maven Central file differs from the signed bundle: {path}")
+                        break
+                    if response.status not in (404, 429) and response.status < 500:
+                        raise RuntimeError(f"Maven Central download returned HTTP {response.status}: {path}")
+                finally:
+                    connection.close()
+                if time.monotonic() >= deadline:
+                    raise RuntimeError(f"the published Maven Central file is not publicly available yet: {path}")
+                time.sleep(10)
+    return len(paths)
+
+
 def main(status_only: bool = False) -> None:
     # Keep release credentials out of subprocess environments.
-    username, password, private_key, fingerprint, passphrase = (
+    username, password, *_ = (
         os.environ.pop(name, "") for name in RELEASE_CREDENTIALS
     )
     commit = verify_release_ref()
@@ -299,6 +402,7 @@ def main(status_only: bool = False) -> None:
     authorization = "Bearer " + base64.b64encode(f"{username}:{password}".encode()).decode("ascii")
     deployment_name = f"unibpm-engine-{FORK_VERSION}-{commit}"
     resume_id = os.environ.get("MAVEN_CENTRAL_DEPLOYMENT_ID")
+    bundle = None
     if status_only and not resume_id:
         raise ValueError("MAVEN_CENTRAL_DEPLOYMENT_ID is required to check publication status")
     if resume_id:
@@ -306,18 +410,25 @@ def main(status_only: bool = False) -> None:
             deployment_id = str(UUID(resume_id))
         except ValueError:
             raise ValueError("MAVEN_CENTRAL_DEPLOYMENT_ID must be a Central deployment UUID") from None
+        if not status_only:
+            check_source_receipt(commit)
+            bundle = checked_signed_bundle(commit)
     else:
-        if not private_key or not Path(private_key).is_file():
-            raise ValueError("GPG_PRIVATE_KEY must be a GitLab File variable containing the signing key")
-        if not re.fullmatch(r"[0-9A-Fa-f]{40}|[0-9A-Fa-f]{64}", fingerprint):
-            raise ValueError("GPG_KEY_FINGERPRINT must be the full signing key fingerprint")
-        if "\n" in passphrase or "\r" in passphrase:
-            raise ValueError("MAVEN_GPG_PASSPHRASE must fit on one line")
-        bundle = sign_bundle(commit, Path(private_key), fingerprint, passphrase)
+        check_source_receipt(commit)
+        bundle = checked_signed_bundle(commit)
         deployment_id = upload_bundle(bundle, deployment_name, authorization)
         print(f"Maven Central deployment ID: {deployment_id}", flush=True)
         write_receipt(REPORT, deployment_id, commit, "UPLOADED")
     wait_for_publication(deployment_id, deployment_name, commit, authorization, REPORT)
+    if bundle is not None:
+        count = verify_central_downloads(bundle)
+        identity = release_identity(commit)
+        write_receipt(
+            REPORT, deployment_id, commit, "PUBLISHED",
+            pipelineId=identity["pipelineId"], tagObject=identity["tagObject"],
+            signedSha256=sha256_file(bundle), anonymousFilesVerified=count,
+        )
+        print(f"PASS: verified {count} Maven Central files through anonymous HTTPS")
 
 
 if __name__ == "__main__":
@@ -326,6 +437,7 @@ if __name__ == "__main__":
     operation.add_argument("--prepare", action="store_true")
     operation.add_argument("--verify-consumer", action="store_true")
     operation.add_argument("--validate-prepared", action="store_true")
+    operation.add_argument("--sign", action="store_true")
     operation.add_argument("--status-only", action="store_true")
     arguments = parser.parse_args()
     try:
@@ -335,7 +447,10 @@ if __name__ == "__main__":
             verify_public_consumer()
         elif arguments.validate_prepared:
             validate_prepared_bundle()
+        elif arguments.sign:
+            sign_verified_bundle()
         else:
             main(status_only=arguments.status_only)
-    except (OSError, ValueError, RuntimeError, BadZipFile, subprocess.CalledProcessError) as error:
+    except (OSError, ValueError, RuntimeError, BadZipFile, http.client.HTTPException,
+            subprocess.CalledProcessError) as error:
         raise SystemExit(f"ERROR: {error}") from None

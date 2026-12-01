@@ -123,16 +123,7 @@ module.exports = (_env, argv = {}) => {
           use: [
             MiniCssExtractPlugin.loader,
             'css-loader',
-            {
-              loader: 'less-loader',
-              options: {
-                lessOptions: {
-                  globalVars: {
-                    'ce-banner-height': eeBuild ? '0' : '20px'
-                  }
-                }
-              }
-            }
+            'less-loader'
           ]
         },
         {

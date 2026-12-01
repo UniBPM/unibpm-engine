@@ -33,7 +33,8 @@ public class CamundaBpmRunLogger extends BaseLogger {
   /** Warns about the Run authentication setting without assuming external protection. */
   public void warnRestApiAuthenticationDisabled() {
     logWarn("004",
-        "Camunda Run REST API authentication is disabled (camunda.bpm.run.auth.enabled=false). "
+        "UniBPM Engine Run REST API authentication is disabled "
+            + "(camunda.bpm.run.auth.enabled=false). "
             + "Enable authentication before exposing the REST API to untrusted clients. "
             + "OAuth2 login for Webapps does not protect the REST API.");
   }
@@ -42,7 +43,7 @@ public class CamundaBpmRunLogger extends BaseLogger {
   public void processEnginePluginRegistered(String pluginClass) {
     logInfo("001",
         "The process engine plugin '{}' was registered with the "
-            + "Camunda Run process engine.", pluginClass);
+            + "UniBPM Engine Run process engine.", pluginClass);
   }
 
   /** Describes a plugin that could not be instantiated. */

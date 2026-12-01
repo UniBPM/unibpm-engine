@@ -135,11 +135,13 @@ by those tests. The result is evidence for PostgreSQL 16 compatibility only
 after a real GitLab job succeeds. Local implementation without the GitLab
 service is not such a claim.
 
-The same job starts an instance with an original Camunda 7.24.0 engine and a
-Spin JSON variable in a separate database. UniBPM Boot 4 opens its copy with
-schema updates disabled, completes the pending task over REST and verifies the
-finished instance and original variable in history. The schema dumps before and
-after the test must match. To run this scenario on a local PostgreSQL 16 test
+The same job deploys BPMN and DMN on the original Camunda 7.24.0 engine and
+starts an instance with a Spin JSON variable. UniBPM Boot 4 opens the copy with
+schema updates and auto-deployment disabled. It completes the original task over
+REST, evaluates the original DMN and calls a JavaDelegate compiled against
+Camunda 7.24.0. The assertions cover resource bytes, persisted identities,
+decision and task history, the delegate result and the original JSON variable.
+The schema dumps before and after the test must match. To run this scenario on a local PostgreSQL 16 test
 server, set `PGHOST=127.0.0.1`, `PGPORT`, `PGUSER` and `PGDATABASE`, then run
 `./scripts/ci/run-postgresql16-upgrade.sh` from the repository root. The database
 role needs permission to create the two temporary test databases.
@@ -169,9 +171,21 @@ official `osv-scanner_SHA256SUMS` data by its published SHA-256 and then verifie
 the binary. It scans `build/reports/unibpm-release-sbom.cdx.json`, validates a
 non-zero Maven component universe, and retains the complete JSON result plus a
 summary containing scanner version, scan time, SBOM path, component count, and
-Critical/High/Medium/Low/Unknown counts.
+Critical/High/Medium/Low/Unknown counts. The build job also extracts
+`build/reports/unibpm-run-4-sbom.cdx.json` from the packaged Run 4 ZIP using
+packaged Maven metadata and the build's resolved Maven cache. The Run inventory
+includes the HTTP and SOAP Connect libraries and records the ZIP SHA-256.
 
-The task-8037 first-release policy is `REPORT_ONLY_FOR_FINDINGS`: a valid OSV
+The build also retains `webapp-dependencies.cdx.json` from the installed
+production npm dependencies. On a protected public release tag the
+dependency-scan job downloads the public Maven and npm advisory databases and
+matches them offline against the Run and Webapp inventories. Reports are kept
+under `build/reports/run-4-dependency-scan/` and
+`build/reports/webapp-dependency-scan/`. Match the reported package
+versions against the backports applied to the Webapp bundle when reviewing
+findings. [OSV-Scanner offline mode](https://google.github.io/osv-scanner/usage/offline-mode/).
+
+The first-release policy is `REPORT_ONLY_FOR_FINDINGS`: a valid OSV
 exit code `1` and parsed findings are reported but do not fail the job. No
 severity threshold or vulnerability exception is introduced. Binary download,
 checksum, execution, advisory/network, absent/malformed/empty SBOM, malformed
@@ -281,17 +295,24 @@ because it would introduce a long-lived same-project credential.
 
 ## Publish to Maven Central from GitLab
 
-In **Settings → CI/CD → Variables**, add these variables with scope `maven-central`
-and enable **Protected**. Disable variable expansion for the token, key and passphrase.
-Keep debug tracing disabled and store secrets in project CI/CD variables.
+Create the protected release environments and restrict who can play their
+manual jobs. Add the following protected project variables with the indicated
+environment scopes. Disable expansion for credentials and keep debug tracing
+disabled.
 
-| Variable | Type | Value |
+| Scope | Variable | Value |
 | --- | --- | --- |
-| `MAVEN_CENTRAL_USERNAME` | Variable, Masked | Central Portal token username |
-| `MAVEN_CENTRAL_PASSWORD` | Variable, Masked | Central Portal token password |
-| `GPG_PRIVATE_KEY` | File | Exported secret signing key |
-| `GPG_KEY_FINGERPRINT` | Variable | Full fingerprint of the primary signing key |
-| `MAVEN_GPG_PASSPHRASE` | Variable, Masked | Passphrase for an encrypted signing key |
+| `*` | `PUBLIC_SOURCE_GITHUB_URL` | Public HTTPS web URL of the GitHub project without `.git`. It is also recorded in generated Maven POMs |
+| `public-sources` | `PUBLIC_SOURCE_GITFLIC_URL` | Public GitFlic project URL in web form without `.git` |
+| `public-sources` | `PUBLIC_SOURCE_APPROVED_TAG_OBJECT` | Full output of `git rev-parse refs/tags/<version>` after reviewing the tag object and its reachable source history |
+| `public-sources` | `PUBLIC_SOURCE_GITHUB_TOKEN` | Masked GitHub repository token with Contents write access |
+| `public-sources` | `PUBLIC_SOURCE_GITFLIC_USERNAME`, `PUBLIC_SOURCE_GITFLIC_TOKEN` | GitFlic deploy-token owner alias and masked token with repository write access |
+| `public-maven-signing` | `GPG_PRIVATE_KEY` | File variable containing the exported secret signing key |
+| `public-maven-signing` | `GPG_KEY_FINGERPRINT`, `MAVEN_GPG_PASSPHRASE` | Full fingerprint and masked passphrase for an encrypted key |
+| `maven-central` | `MAVEN_CENTRAL_USERNAME`, `MAVEN_CENTRAL_PASSWORD` | Masked Central Portal user token pair |
+| `public-russian-maven` | `PUBLIC_MAVEN_S3_BUCKET` | Public Object Storage bucket for the Maven repository under `/maven/` |
+| `public-run` | `PUBLIC_RUN_S3_BUCKET`, `PUBLIC_RUN_GITHUB_TOKEN` | Public Object Storage bucket for Run and masked GitHub Contents-write token |
+| `public-russian-maven`, `public-run` | `YANDEX_STORAGE_ACCESS_KEY_ID`, `YANDEX_STORAGE_SECRET_ACCESS_KEY` | Masked static key pair limited to the destination bucket and release prefixes |
 
 After GitLab Maven publication and dev/stage smoke tests, tag the release commit.
 On a protected `7.25.x` tag, play `pipeline:start`. `fork:maven-verify` builds
@@ -301,21 +322,38 @@ of the build inputs. `fork:fresh-consumer` uses that ZIP as a Maven repository f
 the embedded engine, Spring Boot 4 BOM and Spring Boot 4 parent. It verifies that
 consumers resolve UniBPM JARs and POMs from the ZIP with one engine on the
 classpath. `release:central-prepare` checks the build and ZIP digests against
-the successful consumer report and retains the verified ZIP. It runs outside
-the `maven-central` environment.
+the successful consumer report and retains the verified ZIP.
 
-Play `release:central-publish` when ready to send that bundle to Central. It
-checks the manifest, signs the existing JARs and POMs, and uploads the signed ZIP.
-Central validates it and publishes automatically. The job records the deployment
-ID, source commit, version and last observed state in `maven-central-publication.json`.
-The signed ZIP is retained in GitLab and can be reused when distributing the
-same public Maven files.
+1. Play `release:public-sources` after reviewing the tag and all its reachable
+   history for public disclosure. The job copies the exact release tag to both
+   public projects and verifies the tag object and commit anonymously. Keep the
+   mirror projects writable only by authorized maintainers. [GitFlic deploy tokens](https://docs.gitflic.ru/latest/project/deployment_token/).
+2. Play `release:public-maven-sign` to sign the verified ZIP once. Keep its
+   manifest and ZIP together in GitLab.
+3. Play `release:central-publish` to send that ZIP to Central Portal. After
+   Portal reports `PUBLISHED`, the job verifies the public JARs, POMs and
+   signatures against the signed ZIP. The receipt includes the deployment ID
+   and hash of the verified signed ZIP.
+4. Play `release:russian-maven-publish` to publish the same signed files to
+   Object Storage. Yandex documents authenticated access for Cloud Registry
+   Maven. The Object Storage repository provides anonymous HTTPS access for
+   consumers that pin the published version. Give anonymous clients read access
+   to release objects and configure the writer policy for conditional uploads.
+   [Cloud Registry Maven setup](https://yandex.cloud/ru/docs/cloud-registry/operations/maven/installation) · [Object Storage writes](https://yandex.cloud/en/docs/storage/operations/objects/upload).
+5. Play `release:public-run` to distribute the verified Boot 4 ZIP and TAR.GZ,
+   `SHA256SUMS` and the tagged release notes. The job verifies the digests from
+   the Java matrix, prepares the GitHub Release and checks anonymous downloads
+   from both providers. If a failed upload leaves an empty GitHub `starter`
+   asset, remove that incomplete asset from the draft and retry the job.
+   [GitHub Release assets](https://docs.github.com/en/rest/releases/assets#upload-a-release-asset).
 
 If a job stops after uploading, check Central Portal for the existing deployment.
-Pass its ID as `MAVEN_CENTRAL_DEPLOYMENT_ID` to `release:central-status` on the
-same tag to resume polling. This job can run after the preparation artifacts
+Pass its ID as `MAVEN_CENTRAL_DEPLOYMENT_ID` to `release:central-publish` on the
+same pipeline to resume polling and complete the anonymous verification. Use
+`release:central-status` for status checks after the preparation artifacts
 expire. For an upload that returned no ID, use the deployment name printed in
-the job log to find it before retrying.
+the job log to find it before retrying. Reuse the original signing job artifact
+for retries after a public upload.
 
 ## Evidence retention
 
@@ -350,8 +388,8 @@ including `fork:dependency-scan`, to pass.
 10. Deploy and smoke-test stage.
 11. Create the final release tag on the exact published fork commit.
 12. On the protected tag pipeline, wait for `release:central-prepare` to validate
-    and archive the public Maven bundle built and tested earlier. Manually run
-    `release:central-publish` to sign and publish that bundle.
+    and archive the public Maven bundle built and tested earlier. Follow the
+    public channel steps above and preserve the publication receipts.
 13. Prepare the GitLab Release and attach the release evidence.
 
 The release maintainer performs steps 3–13.

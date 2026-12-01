@@ -12,6 +12,7 @@
 
 package org.unibpm.verification;
 
+import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assume.assumeNotNull;
@@ -20,7 +21,11 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.Duration;
+import java.util.List;
+import java.util.Properties;
 import org.camunda.bpm.engine.ProcessEngine;
 import org.camunda.spin.plugin.variable.value.JsonValue;
 import org.junit.Test;
@@ -34,6 +39,16 @@ public class PostgresqlUpgradeSmokeTest {
   public void completesTheExistingInstanceAndKeepsItsHistory() throws Exception {
     String url = System.getProperty("verification.upgrade.jdbc.url");
     assumeNotNull(url);
+    Path fixture = Path.of(System.getProperty("verification.upgrade.fixture"));
+    Path seedFile = Path.of(System.getProperty("verification.upgrade.seed"));
+    var seed = new Properties();
+    try (var input = Files.newInputStream(seedFile)) {
+      seed.load(input);
+    }
+    Class<?> delegate = Class.forName("org.unibpm.verification.LegacyUpgradeDelegate");
+    assertEquals(
+        Path.of(System.getProperty("verification.upgrade.delegate.jar")).toRealPath(),
+        Path.of(delegate.getProtectionDomain().getCodeSource().getLocation().toURI()).toRealPath());
     try (ConfigurableApplicationContext context =
         SpringApplication.run(
             BootRuntimeSmokeTest.Application.class,
@@ -43,6 +58,7 @@ public class PostgresqlUpgradeSmokeTest {
             "--spring.datasource.username=" + System.getenv("PGUSER"),
             "--spring.datasource.password=" + System.getenv().getOrDefault("PGPASSWORD", ""),
             "--camunda.bpm.history-level=full",
+            "--camunda.bpm.auto-deployment-enabled=false",
             "--camunda.bpm.database.schema-update=false",
             "--camunda.bpm.job-execution.enabled=false",
             "--camunda.bpm.metrics.enabled=false",
@@ -55,8 +71,27 @@ public class PostgresqlUpgradeSmokeTest {
               .singleResult();
       assertNotNull("The instance created by Camunda 7.24.0 is missing", instance);
       String id = instance.getId();
+      assertEquals(seed.getProperty("instance"), id);
+      assertEquals(seed.getProperty("definition"), instance.getProcessDefinitionId());
+      var repository = engine.getRepositoryService();
+      var definition = repository.getProcessDefinition(instance.getProcessDefinitionId());
+      String deploymentId = definition.getDeploymentId();
+      assertEquals(seed.getProperty("deployment"), deploymentId);
+      var decision = repository.createDecisionDefinitionQuery().deploymentId(deploymentId)
+          .decisionDefinitionKey("upgradeDecision").singleResult();
+      assertNotNull("The pre-upgrade DMN definition is missing", decision);
+      assertEquals(seed.getProperty("decision"), decision.getId());
+      for (String resource : List.of("upgrade.bpmn", "upgrade.dmn")) {
+        try (var deployed = repository.getResourceAsStream(deploymentId, resource)) {
+          assertArrayEquals(
+              resource,
+              Files.readAllBytes(fixture.resolve(resource)),
+              deployed.readAllBytes());
+        }
+      }
       var task = engine.getTaskService().createTaskQuery().processInstanceId(id).singleResult();
       assertNotNull("The pre-upgrade user task is missing", task);
+      assertEquals(seed.getProperty("task"), task.getId());
       assertEquals("review", task.getTaskDefinitionKey());
       assertOrder(engine.getRuntimeService().getVariableTyped(id, "order"));
       assertEquals(
@@ -87,6 +122,16 @@ public class PostgresqlUpgradeSmokeTest {
               .processInstanceId(id)
               .finished()
               .count());
+      assertEquals(
+          1L, engine.getHistoryService().createHistoricTaskInstanceQuery()
+              .taskId(task.getId()).finished().count());
+      assertEquals(
+          1L, engine.getHistoryService().createHistoricDecisionInstanceQuery()
+              .decisionDefinitionId(decision.getId()).processInstanceId(id).count());
+      var result = engine.getHistoryService().createHistoricVariableInstanceQuery()
+          .processInstanceId(id).variableName("delegateResult").singleResult();
+      assertNotNull("The legacy JavaDelegate did not persist its result", result);
+      assertEquals("legacy:A", result.getValue());
       var order =
           engine.getHistoryService().createHistoricVariableInstanceQuery()
               .processInstanceId(id)

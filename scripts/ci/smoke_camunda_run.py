@@ -29,7 +29,7 @@ import zipfile
 
 
 ROOT = Path(__file__).resolve().parents[2]
-REST_AUTH_WARNING = "Camunda Run REST API authentication is disabled"
+REST_AUTH_WARNING = "UniBPM Engine Run REST API authentication is disabled"
 BPMN = '''<?xml version="1.0" encoding="UTF-8"?>
 <definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL"
  xmlns:camunda="http://camunda.org/schema/1.0/bpmn" targetNamespace="run-smoke">
@@ -39,6 +39,9 @@ BPMN = '''<?xml version="1.0" encoding="UTF-8"?>
     var items = new (Java.type('java.util.ArrayList'))();
     items.add('graaljs-ok');
     execution.setVariable('javascriptResult', items.get(0));
+    var connectors = Java.type('org.camunda.connect.Connectors');
+    execution.setVariable('httpConnector', connectors.http().getId());
+    execution.setVariable('soapConnector', connectors.soap().getId());
   ]]></script></scriptTask>
   <sequenceFlow id="fromScript" sourceRef="script" targetRef="work"/>
   <userTask id="work" name="Run smoke task" camunda:assignee="demo"/>
@@ -144,6 +147,12 @@ class PackagedRunTest(unittest.TestCase):
             self.assertEqual(zip_files, tar_files)
             self.assertTrue(tar.getmember("start.sh").mode & 0o111)
             self.assertTrue(zipped.getinfo("start.sh").external_attr >> 16 & 0o111)
+            for member in tar.getmembers():
+                if not member.isfile():
+                    continue
+                with zipped.open(member.name) as zip_entry, tar.extractfile(member) as tar_entry:
+                    self.assertEqual(hashlib.file_digest(zip_entry, "sha256").digest(),
+                                     hashlib.file_digest(tar_entry, "sha256").digest(), member.name)
         jars = sorted(self.home.rglob("*.jar"))
         names = [p.name for p in jars]
         with zipfile.ZipFile(self.home / f"internal/{self.core_jar}") as core:
@@ -197,8 +206,11 @@ class PackagedRunTest(unittest.TestCase):
                 index = 0 if artifact.startswith("spring-boot") else 2 if artifact.startswith("tomcat-") else 1
                 self.assertEqual(expected[index], version, f"Unexpected stack dependency: {name}")
         (self.reports / "packaged-jars.txt").write_text("\n".join(sorted(names)) + "\n")
-        (self.reports / "archive.sha256").write_text(
-            hashlib.sha256(self.archive.read_bytes()).hexdigest() + "  " + self.archive.name + "\n")
+        with (self.reports / "archive.sha256").open("w") as checksums:
+            for archive in (self.archive, self.archive.with_suffix(".tar.gz")):
+                with archive.open("rb") as stream:
+                    digest = hashlib.file_digest(stream, "sha256").hexdigest()
+                checksums.write(f"{digest}  {archive.name}\n")
 
     def test_rejects_unsupported_java_before_application_start(self):
         # Simulate the first incompatible JVM at the executable boundary to
@@ -225,8 +237,12 @@ exit 93
     def test_process_webapps_and_restart(self):
         with self.running("webapps-rest", ["--webapps", "--rest"]) as client:
             self.assertEqual([{"name": "default"}], client.request("/engine-rest/engine"))
-            for app in ("cockpit", "tasklist", "admin"):
-                self.assertIn("<html", client.request(f"/camunda/app/{app}/default/").lower())
+            for app in ("cockpit", "tasklist", "admin", "welcome"):
+                page = client.request(f"/camunda/app/{app}/default/")
+                self.assertIn(f"<title>UniBPM Engine {app.capitalize()}</title>", page)
+            welcome = client.request("/camunda-welcome/index.html")
+            self.assertIn("<title>Welcome to UniBPM Engine</title>", welcome)
+            self.assertNotIn("migrate to Camunda 8", welcome)
             client.request("/camunda/api/admin/auth/user/default/login/cockpit",
                            {"username": "demo", "password": "demo"}, form=True)
             users = client.request("/camunda/api/engine/engine/default/user")
@@ -248,6 +264,8 @@ exit 93
             self.assertEqual("Xml", variables["document"]["type"])
             self.assertEqual("ok", ET.fromstring(variables["document"]["value"]).tag)
             self.assertEqual("graaljs-ok", variables["javascriptResult"]["value"])
+            self.assertEqual("http-connector", variables["httpConnector"]["value"])
+            self.assertEqual("soap-http-connector", variables["soapConnector"]["value"])
             client.request(f"/engine-rest/task/{task_id}/complete", {}, basic=True, expected=204)
             history = client.request(f"/engine-rest/history/process-instance/{instance}", basic=True)
             self.assertEqual("COMPLETED", history["state"])
@@ -291,6 +309,8 @@ exit 93
     def test_webapps_only_and_invoice(self):
         with self.running("webapps-example", ["--webapps", "--example"]) as client:
             self.assertIn("<html", client.request("/camunda/app/cockpit/default/").lower())
+            invoice = client.request("/camunda-invoice/index.html")
+            self.assertIn("<title>UniBPM Engine Invoice Example</title>", invoice)
             client.request("/engine-rest/engine", expected=404)
             client.request("/camunda/api/admin/auth/user/default/login/cockpit",
                            {"username": "demo", "password": "demo"}, form=True)

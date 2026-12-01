@@ -496,7 +496,7 @@
             </goals>
             <phase>generate-resources</phase>
             <configuration>
-              <arguments>ci</arguments>
+              <arguments>ci --no-audit</arguments>
             </configuration>
           </execution>
           <execution>

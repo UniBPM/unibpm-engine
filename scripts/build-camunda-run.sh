@@ -18,7 +18,7 @@ while [[ $# -gt 0 ]]; do
       ;;
     --help|-h)
       echo "Usage: ./scripts/build-camunda-run.sh [--boot 3|4] [Maven options]"
-      echo "Builds Camunda BPM Run from this checkout, including tests (default: Boot 4)."
+      echo "Builds UniBPM Engine Run from this checkout, including tests (default: Boot 4)."
       echo "Example: ./scripts/build-camunda-run.sh --boot 3 -DskipTests"
       exit 0
       ;;

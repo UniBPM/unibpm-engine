@@ -16,14 +16,9 @@
   </parent>
 
   <properties>
-    <!-- generate a bom of dependencies for the license book.
-    We include compile and provided scope dependencies;
-    all the dependencies that we include in only one of the
-    runtime-specific-WARs are in provided scope -->
+    <!-- Include the REST assembly dependencies in the license book. -->
     <skip-third-party-bom>false</skip-third-party-bom>
     <third-party-bom-scopes>compile|provided</third-party-bom-scopes>
-
-    <version.resteasy>6.2.3.Final</version.resteasy>
   </properties>
 
   <dependencyManagement>
@@ -32,14 +27,6 @@
         <groupId>jakarta.platform</groupId>
         <artifactId>jakarta.jakartaee-bom</artifactId>
         <version>${version.jakarta-ee-spec}</version>
-        <scope>import</scope>
-        <type>pom</type>
-      </dependency>
-
-      <dependency>
-        <groupId>org.jboss.resteasy</groupId>
-        <artifactId>resteasy-bom</artifactId>
-        <version>${version.resteasy}</version>
         <scope>import</scope>
         <type>pom</type>
       </dependency>
@@ -85,14 +72,6 @@
       <scope>provided</scope>
     </dependency>
 
-    <!-- Resteasy -->
-
-    <dependency>
-      <groupId>org.jboss.resteasy</groupId>
-      <artifactId>resteasy-core</artifactId>
-      <scope>provided</scope>
-    </dependency>
-
   </dependencies>
 
   <build>
@@ -101,24 +80,6 @@
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-assembly-plugin</artifactId>
         <executions>
-          <execution>
-            <id>tomcat</id>
-            <phase>package</phase>
-            <goals>
-              <goal>single</goal>
-            </goals>
-            <configuration>
-              <descriptors>
-                <descriptor>assembly-war-tomcat.xml</descriptor>
-              </descriptors>
-              <finalName>camunda-engine-rest-jakarta-${project.version}</finalName>
-              <attach>true</attach>
-              <classifier>tomcat</classifier>
-              <outputDirectory>target/</outputDirectory>
-              <workDirectory>target/assembly/work</workDirectory>
-            </configuration>
-          </execution>
-
           <execution>
             <id>classes</id>
             <phase>package</phase>

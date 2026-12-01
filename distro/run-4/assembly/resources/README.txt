@@ -3,7 +3,7 @@ This is a distribution of
        UniBPM Engine Run for Spring Boot 4 v${project.version}
 
 visit
-       http://docs.camunda.org/
+       https://unibpm.ru/
 
 UniBPM Engine is based on Camunda Platform 7 Community Edition.
 License information is in LICENSE. See NOTICE and the accompanying
@@ -30,10 +30,7 @@ Contents:
 
   configuration/
         This directory contains all resources to configure the distro.
-        Find a detailed guide on how to use this directory on the following
-        documentation pages:
-        https://docs.camunda.org/manual/latest/installation/camunda-bpm-run/
-        https://docs.camunda.org/manual/latest/user-guide/camunda-bpm-run/
+        See BUILDING.md for launch options and configuration.
 
 ==================
 

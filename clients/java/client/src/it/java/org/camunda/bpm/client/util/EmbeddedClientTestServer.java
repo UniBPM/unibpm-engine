@@ -64,6 +64,11 @@ public class EmbeddedClientTestServer extends RunListener {
       host.setAutoDeploy(false);
 
       Context rest = deployWar("/engine-rest", System.getProperty("client.it.restWar"));
+      Path restDescriptor = base.resolve("rest-web.xml");
+      try (InputStream descriptor = getClass().getResourceAsStream("/tomcat/rest-web.xml")) {
+        Files.copy(descriptor, restDescriptor);
+      }
+      rest.setAltDDName(restDescriptor.toString());
       Context processApplication = deployWar("/engine-variable-test",
           System.getProperty("client.it.processApplicationWar"));
       tomcat.start();

@@ -177,8 +177,14 @@
       <artifactId>camunda-engine-rest-jakarta</artifactId>
       <scope>test</scope>
       <type>war</type>
-      <classifier>tomcat</classifier>
       <version>${project.version}</version>
+    </dependency>
+
+    <dependency>
+      <groupId>org.jboss.resteasy</groupId>
+      <artifactId>resteasy-core</artifactId>
+      <version>6.2.3.Final</version>
+      <scope>test</scope>
     </dependency>
 
     <dependency>
@@ -268,7 +274,7 @@
           </classpathDependencyExcludes>
           <systemPropertyVariables>
             <client.it.buildDirectory>${project.build.directory}</client.it.buildDirectory>
-            <client.it.restWar>${org.camunda.bpm:camunda-engine-rest-jakarta:war:tomcat}</client.it.restWar>
+            <client.it.restWar>${org.camunda.bpm:camunda-engine-rest-jakarta:war}</client.it.restWar>
             <client.it.processApplicationWar>${org.camunda.bpm.qa:engine-variable-test:war}</client.it.processApplicationWar>
             <client.it.processApplicationClasses>${org.camunda.bpm.qa:engine-variable-test:jar:classes}</client.it.processApplicationClasses>
           </systemPropertyVariables>

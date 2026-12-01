@@ -109,7 +109,7 @@ def download_scanner(destination_directory: Path) -> Path:
             temporary = Path(output.name)
             request = urllib.request.Request(
                 f"{RELEASE_BASE_URL}/{asset_name}",
-                headers={"User-Agent": "unibpm-8037-dependency-scan"},
+                headers={"User-Agent": "UniBPM-CI"},
             )
             with urllib.request.urlopen(request, timeout=90) as response:
                 shutil.copyfileobj(response, output, length=1024 * 1024)
@@ -145,7 +145,7 @@ def scanner_version(scanner: Path) -> str:
     return match.group(1)
 
 
-def validate_sbom(path: Path) -> int:
+def validate_sbom(path: Path, ecosystem: str = "maven") -> int:
     if not path.is_file() or path.stat().st_size == 0:
         raise OperationalError("the fork publication dependency-exposure SBOM is absent")
     try:
@@ -163,15 +163,16 @@ def validate_sbom(path: Path) -> int:
         if not isinstance(component, dict):
             raise OperationalError("the CycloneDX SBOM contains a malformed component")
         purl = component.get("purl")
-        if isinstance(purl, str) and purl.startswith("pkg:maven/"):
+        if isinstance(purl, str) and purl.startswith(f"pkg:{ecosystem}/"):
             if not all(
                 isinstance(component.get(field), str) and component[field]
                 for field in ("name", "version")
             ):
-                raise OperationalError("a Maven SBOM component lacks identity metadata")
+                raise OperationalError(f"a {ecosystem} SBOM component lacks identity metadata")
             relevant_components += 1
     if relevant_components == 0:
-        raise OperationalError("the CycloneDX SBOM contains zero relevant Maven components")
+        label = "Maven" if ecosystem == "maven" else ecosystem
+        raise OperationalError(f"the CycloneDX SBOM contains zero relevant {label} components")
     return relevant_components
 
 
@@ -225,7 +226,7 @@ def parse_result(path: Path) -> dict[str, int]:
     return counts
 
 
-def run_scan(scanner: Path, sbom: Path, raw_result: Path) -> int:
+def run_scan(scanner: Path, sbom: Path, raw_result: Path, *, offline: bool = False) -> int:
     raw_result.parent.mkdir(parents=True, exist_ok=True)
     raw_result.unlink(missing_ok=True)
     command = [
@@ -237,6 +238,8 @@ def run_scan(scanner: Path, sbom: Path, raw_result: Path) -> int:
         f"--output-file={raw_result}",
         f"--lockfile={sbom}",
     ]
+    if offline:
+        command.extend(("--offline", "--download-offline-databases"))
     try:
         result = subprocess.run(
             command,
@@ -287,11 +290,13 @@ def write_summary(
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
-def execute(scanner: Path, sbom: Path, output_directory: Path) -> dict[str, int]:
-    component_count = validate_sbom(sbom)
+def execute(
+    scanner: Path, sbom: Path, output_directory: Path, *, offline_ecosystem: str | None = None,
+) -> dict[str, int]:
+    component_count = validate_sbom(sbom, offline_ecosystem or "maven")
     version = scanner_version(scanner)
     raw_result = output_directory / RAW_RESULT_NAME
-    exit_code = run_scan(scanner, sbom, raw_result)
+    exit_code = run_scan(scanner, sbom, raw_result, offline=offline_ecosystem is not None)
     counts = parse_result(raw_result)
     finding_count = sum(counts.values())
     if exit_code == 0 and finding_count != 0:
@@ -316,10 +321,12 @@ def execute(scanner: Path, sbom: Path, output_directory: Path) -> dict[str, int]
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
-        description="Run the pinned report-only OSV scan for task 8037"
+        description="Run the pinned report-only OSV scan for a release SBOM"
     )
     parser.add_argument("--sbom", type=Path, default=DEFAULT_SBOM)
     parser.add_argument("--output-directory", type=Path, default=DEFAULT_OUTPUT_DIRECTORY)
+    parser.add_argument("--offline-ecosystem", choices=("maven", "npm"),
+                        help="match packages against the ecosystem's public offline advisory database")
     parser.add_argument(
         "--scanner",
         type=Path,
@@ -332,7 +339,10 @@ def main() -> int:
     arguments = parse_args()
     try:
         scanner = arguments.scanner or download_scanner(DEFAULT_SCANNER_DIRECTORY)
-        counts = execute(scanner.resolve(), arguments.sbom.resolve(), arguments.output_directory.resolve())
+        counts = execute(
+            scanner.resolve(), arguments.sbom.resolve(), arguments.output_directory.resolve(),
+            offline_ecosystem=arguments.offline_ecosystem,
+        )
     except OperationalError as error:
         print(f"ERROR: dependency scan failed closed: {error}", file=sys.stderr)
         return 1
