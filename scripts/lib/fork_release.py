@@ -471,6 +471,8 @@ def verify_third_party(write_report: bool = True) -> None:
     before_props["version.spring.framework7"] = {"7.0.11"}
     before_coords.setdefault("dependency:org.assertj:assertj-core", set()).add("3.27.7")
     before_coords.setdefault("dependency:org.junit:junit-bom", set()).add("5.12.2")
+    for artifact in ("byte-buddy", "byte-buddy-agent"):
+        before_coords.setdefault(f"dependency:net.bytebuddy:{artifact}", set()).add("1.17.8")
     approved_properties = {
         "version.jackson": {"2.15.2": "2.21.8"},
         "version.httpclient5": {"5.4.3": "5.6.5"},
