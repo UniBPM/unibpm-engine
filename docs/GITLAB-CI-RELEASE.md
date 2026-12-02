@@ -122,7 +122,14 @@ and dependency trees are available under `build/reports/public-maven-consumers/`
 
 ## PostgreSQL 16 gate
 
-`fork:postgresql16` starts an ephemeral `postgres:16` service with trust
+For a protected `7.25.x` tag, `fork:postgresql16` first looks for a successful
+PostgreSQL 16 job in a `development` pipeline of the same commit. It uses the
+existing protected `GITLAB_API_TOKEN` to verify the pipeline, the PostgreSQL 16
+and Maven policy jobs, and the original PostgreSQL report. The job saves the
+report with the source pipeline and job IDs. It runs the full tests when GitLab
+cannot provide matching verification evidence, including when the report has expired.
+
+The full test path uses an ephemeral `postgres:16` service with trust
 authentication limited to the isolated CI service network. It does not use a
 password or contact an external database. Before Maven starts, `psql` queries
 `server_version` and `server_version_num`; any major other than 16 fails.
@@ -148,8 +155,11 @@ role needs permission to create the two temporary test databases.
 
 ## SBOM and dependency-scan scope
 
-`fork:sbom` generates CycloneDX 1.6 JSON with the CycloneDX Maven plugin from
-the Boot 4 consumer graph and adds the libraries embedded in MyBatis. It validates that all 31 supported fork
+`fork:fresh-consumer` generates CycloneDX 1.6 JSON from the Boot 4 consumer
+graph during the consumer run and adds the libraries embedded in MyBatis.
+`fork:sbom` accepts the successful consumer's bundle and validates the input
+checksums before passing the SBOMs and public ZIP to dependency scanning.
+It validates that all 31 supported fork
 runtime coordinates are present at the version selected by the manifest, the Jakarta Webapp entry
 is the `classes` classifier, and no extra or forbidden fork module appears.
 The SBOM and its SHA-256 are retained as job artifacts and are not uploaded.

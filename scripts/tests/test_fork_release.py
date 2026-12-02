@@ -126,7 +126,7 @@ class ForkReleaseValidationTest(unittest.TestCase):
         consumer_job = ci_job(pipeline, "fork:fresh-consumer")
         publish_job = ci_job(pipeline, "release:maven-publish")
         self.assertIn("job: fork:maven-verify\n      artifacts: true", consumer_job)
-        self.assertIn("./scripts/test-publication-consumer.sh\n    - python3 scripts/ci/"
+        self.assertIn("UNIBPM_GENERATE_SBOM=true ./scripts/test-publication-consumer.sh\n    - python3 scripts/ci/"
                       "publication_input_bundle.py record-consumer", consumer_job)
         self.assertIn("- build/reports/publication-inputs.tar.gz", consumer_job)
         self.assertIn("- build/reports/publication-inputs.json", consumer_job)
@@ -206,8 +206,67 @@ class ForkReleaseValidationTest(unittest.TestCase):
         for name in ("fork-dependency-scan-triage.json", "run-4-dependency-scan/", "webapp-dependency-scan/",
                      "internal-dependency-scan/"):
             self.assertIn(f"build/reports/{name}", scan_job)
-        self.assertIn("job: fork:fresh-consumer\n          artifacts: true", scan_job)
+        self.assertIn("job: fork:sbom\n      artifacts: true", scan_job)
+        self.assertNotIn("job: fork:fresh-consumer", scan_job)
         self.assertIn("build/reports/unibpm-public-maven-sbom.cdx.json", ci_job(pipeline, "fork:fresh-consumer"))
+
+    def test_ci_validates_one_consumer_generated_sbom(self) -> None:
+        pipeline = (ROOT / ".gitlab/ci/fork-release.yml").read_text(encoding="utf-8")
+        consumer = ci_job(pipeline, "fork:fresh-consumer")
+        sbom = ci_job(pipeline, "fork:sbom")
+        self.assertEqual(1, pipeline.count("./scripts/test-publication-consumer.sh"))
+        self.assertIn("generate-release-sbom.sh --record-consumer", consumer)
+        self.assertIn("job: fork:fresh-consumer\n      artifacts: true", sbom)
+        self.assertIn("publication_input_bundle.py restore-for-publication", sbom)
+        self.assertIn("generate-release-sbom.sh --from-consumer", sbom)
+        self.assertIn("target/public-maven/unibpm-engine-public.zip", sbom)
+        self.assertIn("build/reports/license-compliance.txt", sbom)
+
+    def test_postgresql16_reuses_verified_results_with_full_test_fallback(self) -> None:
+        pipeline = (ROOT / ".gitlab/ci/fork-release.yml").read_text(encoding="utf-8")
+        postgres = ci_job(pipeline, "fork:postgresql16")
+        self.assertIn("  dependencies: []", postgres)
+        self.assertIn("if python3 scripts/ci/reuse_postgresql16_verification.py; then\n        exit 0", postgres)
+        self.assertIn("    - ./scripts/ci/run-postgresql16-tests.sh", postgres)
+        self.assertIn("job: fork:postgresql16\n      artifacts: false", ci_job(pipeline, "release:maven-policy"))
+
+    def test_sbom_handoff_rejects_incomplete_or_changed_artifacts(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            script_dir = root / "scripts/ci"
+            script_dir.mkdir(parents=True)
+            script = script_dir / "generate-release-sbom.sh"
+            script.write_bytes((ROOT / "scripts/ci/generate-release-sbom.sh").read_bytes())
+            (script_dir / "verify_release_sbom.py").write_text("print('checked inventory')\n")
+            license_check = script_dir / "verify_release_licenses.py"
+            license_check.write_text("print('checked licenses')\n")
+            reports = root / "build/reports"
+            reports.mkdir(parents=True)
+            for name in (
+                "publication-inputs.json", "publication-consumer-smoke.txt", "unibpm-release-sbom-boot4.cdx.json",
+                "unibpm-release-sbom.cdx.json", "unibpm-run-4-sbom.cdx.json", "webapp-dependencies.cdx.json",
+            ):
+                (reports / name).write_text(name, encoding="utf-8")
+
+            def execute(option):
+                return subprocess.run(["bash", str(script), option], cwd=root, capture_output=True, text=True)
+
+            self.assertEqual(0, execute("--record-consumer").returncode)
+            verified = execute("--from-consumer")
+            self.assertEqual(0, verified.returncode, verified.stderr)
+            self.assertIn("checked inventory", verified.stdout)
+            self.assertIn("checked licenses", verified.stdout)
+            license_check.write_text("raise SystemExit(1)\n")
+            self.assertEqual(1, execute("--from-consumer").returncode)
+            manifest = reports / "publication-inputs.json"
+            manifest.write_text("other build", encoding="utf-8")
+            changed = execute("--from-consumer")
+            self.assertEqual(1, changed.returncode)
+            self.assertIn("SBOM inputs differ", changed.stderr)
+            manifest.unlink()
+            missing = execute("--from-consumer")
+            self.assertEqual(1, missing.returncode)
+            self.assertIn("SBOM inputs differ", missing.stderr)
 
     def test_connect_wiremock_tests_use_dynamic_ports(self) -> None:
         test_sources = (

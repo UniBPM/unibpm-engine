@@ -179,7 +179,7 @@ fork:fresh-consumer:
   script:
     - ./scripts/verify-build-toolchain.sh
     - python3 scripts/ci/publication_input_bundle.py restore
-    - ./scripts/test-publication-consumer.sh
+    - UNIBPM_GENERATE_SBOM=true ./scripts/test-publication-consumer.sh
     - python3 scripts/ci/publication_input_bundle.py record-consumer
     - |
       if [ "${PREPARE_PUBLIC_MAVEN:-}" = true ]; then
@@ -187,6 +187,7 @@ fork:fresh-consumer:
       else
         python3 scripts/ci/publish_maven_central.py --verify-development-consumer
       fi
+    - ./scripts/ci/generate-release-sbom.sh --record-consumer
   artifacts:
     when: always
     expire_in: 14 days
@@ -205,6 +206,11 @@ fork:fresh-consumer:
       - build/reports/publication-consumer-4-parent/
       - build/reports/public-maven-consumers/
       - build/reports/unibpm-public-maven-sbom.cdx.json
+      - build/reports/sbom-consumer-inputs.sha256
+      - build/reports/unibpm-release-sbom.cdx.json
+      - build/reports/unibpm-release-sbom-boot4.cdx.json
+      - build/reports/unibpm-run-4-sbom.cdx.json
+      - build/reports/webapp-dependencies.cdx.json
 
 fork:camunda-run:
   extends: .fork-verification
@@ -227,10 +233,12 @@ fork:camunda-run:
 fork:postgresql16:
   extends: .fork-verification
   stage: integration
+  dependencies: []
   services:
     - name: postgres:16
       alias: postgres
   variables:
+    CI_DEBUG_TRACE: "false"
     POSTGRES_DB: camunda
     POSTGRES_USER: camunda
     POSTGRES_HOST_AUTH_METHOD: trust
@@ -239,6 +247,11 @@ fork:postgresql16:
     PGDATABASE: camunda
     PGUSER: camunda
   script:
+    - |
+      set +x
+      if python3 scripts/ci/reuse_postgresql16_verification.py; then
+        exit 0
+      fi
     - ./scripts/ci/install-ci-tools.sh postgresql-client
     - ./scripts/ci/run-postgresql16-tests.sh
   artifacts:
@@ -257,13 +270,13 @@ fork:sbom:
   extends: .fork-verification
   stage: security
   needs:
-    - job: fork:maven-verify
+    - job: fork:fresh-consumer
       artifacts: true
   cache: []
   script:
     - ./scripts/verify-build-toolchain.sh
-    - python3 scripts/ci/publication_input_bundle.py restore
-    - ./scripts/ci/generate-release-sbom.sh
+    - python3 scripts/ci/publication_input_bundle.py restore-for-publication
+    - ./scripts/ci/generate-release-sbom.sh --from-consumer
     - sha256sum build/reports/publication-inputs.json > build/reports/sbom-publication-inputs.sha256
   artifacts:
     when: always
@@ -277,6 +290,9 @@ fork:sbom:
       - build/reports/webapp-dependencies.cdx.json
       - build/reports/license-compliance.txt
       - build/reports/publication-consumer-smoke.txt
+      - build/reports/publication-inputs.json
+      - build/reports/unibpm-public-maven-sbom.cdx.json
+      - target/public-maven/unibpm-engine-public.zip
 
 fork:dependency-scan:
   stage: security
@@ -284,11 +300,6 @@ fork:dependency-scan:
     - if: '$CI_COMMIT_TAG =~ /^7\.25\.[0-9]+$/ && $CI_COMMIT_REF_PROTECTED == "true"'
       variables:
         PREPARE_PUBLIC_MAVEN: "true"
-      needs:
-        - job: fork:sbom
-          artifacts: true
-        - job: fork:fresh-consumer
-          artifacts: true
     - !reference [.fork-verification, rules]
   needs:
     - job: fork:sbom

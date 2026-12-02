@@ -1,3 +1,6 @@
+import base64
+from contextlib import redirect_stderr
+from io import StringIO
 import json
 import os
 from pathlib import Path
@@ -5,7 +8,7 @@ import sys
 import tempfile
 import unittest
 from unittest.mock import patch
-from urllib.parse import parse_qs, urlsplit
+from urllib.parse import parse_qs, quote, urlsplit
 from zipfile import ZipFile
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "ci"))
@@ -84,6 +87,56 @@ class CentralPublicationTest(unittest.TestCase):
             with self.subTest(name=name, value=value), patch.dict(os.environ, {**release, name: value}, clear=True):
                 with self.assertRaises(ValueError):
                     publisher.verify_release_ref()
+
+    def test_publisher_requests_identify_the_release_client(self):
+        for path in ("upload?publishingType=AUTOMATIC", f"status?id={DEPLOYMENT_ID}"):
+            with self.subTest(path=path), patch.object(publisher.http.client, "HTTPSConnection") as connect:
+                connection = connect.return_value
+                response = connection.getresponse.return_value
+                response.status = 200
+                response.read.return_value = b"response"
+                self.assertEqual((200, b"response"), publisher.central_post(
+                    path, "Bearer example", body=b"example", headers={"Content-Type": "application/octet-stream"},
+                ))
+                connection.request.assert_called_once_with(
+                    "POST", f"/api/v1/publisher/{path}", body=b"example", headers={
+                        "User-Agent": f"UniBPM-Engine-Release/{publisher.FORK_VERSION}",
+                        "Authorization": "Bearer example",
+                        "Content-Type": "application/octet-stream",
+                    },
+                )
+
+    def test_publisher_reports_only_safe_error_details(self):
+        user, password = "sample-portal-user", "sample-portal-password"
+        token = base64.b64encode(f"{user}:{password}".encode()).decode("ascii")
+        authorization = f"Bearer {token}"
+        encoded_token = quote(token, safe="")
+        message = f"Unexpected error {user} {password} {authorization}\n{encoded_token}"
+        ray = "0123456789abcdef-HEL"
+        cases = (
+            (403, "text/html", b"<html>private HTML response</html>", False),
+            (401, "application/json", b'{"error":{"message":"Invalid auth"}}', True),
+            (403, "application/json", json.dumps({"error": {"message": message}}).encode(), False),
+            (403, "application/json", b"incomplete JSON", False),
+        )
+        for status, content_type, payload, invalid_auth in cases:
+            with self.subTest(status=status, payload=payload), redirect_stderr(StringIO()) as log, patch.object(
+                publisher.http.client, "HTTPSConnection",
+            ) as connect:
+                response = connect.return_value.getresponse.return_value
+                response.status = status
+                response.read.return_value = payload
+                response_headers = {"Content-Type": f"{content_type}; charset=utf-8", "CF-Ray": ray}
+                response.getheader.side_effect = response_headers.get
+                self.assertEqual((status, payload), publisher.central_post("status", authorization))
+                logged = log.getvalue()
+                self.assertIn(f"HTTP {status}", logged)
+                self.assertIn(f"Content-Type={content_type}", logged)
+                self.assertIn(f"CF-Ray={ray}", logged)
+                self.assertEqual(invalid_auth, "error=Invalid auth" in logged)
+                self.assertEqual(1, len(logged.splitlines()))
+                for secret in (user, password, token, encoded_token, "private HTML response", "Unexpected error"):
+                    self.assertNotIn(secret, logged)
 
     def test_upload_streams_zip_to_automatic_deployment(self):
         with tempfile.TemporaryDirectory() as directory:

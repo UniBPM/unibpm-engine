@@ -29,6 +29,7 @@ import public_maven_consumer  # noqa: E402
 
 
 CENTRAL_HOST = "central.sonatype.com"
+CENTRAL_USER_AGENT = f"UniBPM-Engine-Release/{FORK_VERSION}"
 REPORT = ROOT / "build/reports/maven-central-publication.json"
 BUNDLE_DIR = ROOT / "target/public-maven"
 UNSIGNED_NAME = "unibpm-engine-public.zip"
@@ -333,13 +334,38 @@ def checked_signed_bundle(commit: str) -> Path:
     return signed
 
 
+def central_error_summary(response: http.client.HTTPResponse, payload: bytes) -> str:
+    media_type = response.getheader("Content-Type", "").partition(";")[0].strip().lower()
+    ray = response.getheader("CF-Ray", "")
+    fields = [f"Central Portal HTTP {response.status}"]
+    if media_type in ("application/json", "application/problem+json", "text/html", "text/plain"):
+        fields.append(f"Content-Type={media_type}")
+    if re.fullmatch(r"[a-f0-9]{16,32}(?:-[A-Z]{3})?", ray):
+        fields.append(f"CF-Ray={ray}")
+    if response.status in (401, 403) and media_type == "application/json" and len(payload) <= 8192:
+        try:
+            message = json.loads(payload)["error"]["message"]
+        except (ValueError, KeyError, TypeError, RecursionError):
+            message = ""
+        if message == "Invalid auth":
+            fields.append("error=Invalid auth")
+    return " ".join(fields)
+
+
 def central_post(path: str, authorization: str, *, body=None, headers=None) -> tuple[int, bytes]:
+    request_headers = {
+        **(headers or {}),
+        "Authorization": authorization,
+        "User-Agent": CENTRAL_USER_AGENT,
+    }
     connection = http.client.HTTPSConnection(CENTRAL_HOST, timeout=60)
     try:
-        connection.request("POST", f"/api/v1/publisher/{path}", body=body,
-                           headers={"Authorization": authorization, **(headers or {})})
+        connection.request("POST", f"/api/v1/publisher/{path}", body=body, headers=request_headers)
         response = connection.getresponse()
-        return response.status, response.read(1024 * 1024)
+        payload = response.read(1024 * 1024)
+        if response.status >= 400:
+            print(central_error_summary(response, payload), file=sys.stderr, flush=True)
+        return response.status, payload
     finally:
         connection.close()
 
