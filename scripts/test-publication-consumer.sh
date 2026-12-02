@@ -7,7 +7,7 @@ cd "$repo_root"
 ./scripts/verify-build-toolchain.sh
 ./scripts/verify-publication-manifest.sh
 
-fork_version="7.25.1"
+fork_version="7.25.2"
 allowlist="ci/maven-publication-allowlist.txt"
 audit_root="$(mktemp -d "${TMPDIR:-/tmp}/unibpm-publication-consumer.XXXXXX")"
 staging_repo="$audit_root/repository"
@@ -72,8 +72,8 @@ for directory in repository.rglob(version):
     if directory.is_dir():
         parts = directory.relative_to(repository).parts
         actual.add((".".join(parts[:-2]), parts[-2]))
-if len(rows) != 46 or len(expected) != 46:
-    raise SystemExit(f"expected 46 unique allowlist coordinates, got rows={len(rows)} unique={len(expected)}")
+if len(rows) != 47 or len(expected) != 47:
+    raise SystemExit(f"expected 47 unique allowlist coordinates, got rows={len(rows)} unique={len(expected)}")
 if actual != expected:
     raise SystemExit(f"staging coordinate mismatch: missing={sorted(expected-actual)} extra={sorted(actual-expected)}")
 if any(path.suffix == ".war" for path in repository.rglob("*.war")):
@@ -82,63 +82,22 @@ webjar = repository / "org/camunda/bpm/webapp/camunda-webapp-webjar" / version /
 classes = repository / "org/camunda/bpm/webapp/camunda-webapp-jakarta" / version / f"camunda-webapp-jakarta-{version}-classes.jar"
 if not webjar.is_file() or not classes.is_file():
     raise SystemExit("required Webjar or Jakarta classes classifier is missing from staging")
-print("PASS: local staging contains exactly 46 allowlisted coordinates and no WAR")
+print("PASS: local staging contains exactly 47 allowlisted coordinates and no WAR")
 PY
 
-for boot_major in 3 4; do
-consumer_dir="$audit_root/consumer-$boot_major"
-fresh_m2="$audit_root/consumer-m2-$boot_major"
-tree_file="$audit_root/dependency-tree-$boot_major.txt"
-mkdir -p "$consumer_dir" "$fresh_m2"
 consumer_pom="$consumer_dir/pom.xml"
-python3 - "$consumer_pom" "$repository_url" "$fork_version" "$boot_major" <<'PY'
+python3 - "$consumer_pom" "$repository_url" "$fork_version" <<'PY'
 from pathlib import Path
 import sys
 
 path, repository_url, version = Path(sys.argv[1]), sys.argv[2], sys.argv[3]
-boot_major = sys.argv[4]
-boot_version = "4.1.2" if boot_major == "4" else "3.5.5"
-starter_suffix = "-4" if boot_major == "4" else ""
-keycloak_dependency = ""
-if boot_major == "4":
-    # The public platform BOM is the only dependency-management input.
-    management = f"""      <dependency>
-        <groupId>org.camunda.bpm</groupId>
-        <artifactId>camunda-bom-spring-boot-4</artifactId>
-        <version>{version}</version>
-        <type>pom</type><scope>import</scope>
-      </dependency>
-"""
-    keycloak_dependency = """    <dependency>
-      <groupId>org.camunda.bpm.extension</groupId>
-      <artifactId>camunda-platform-7-keycloak-spring-7</artifactId>
-    </dependency>
-    <dependency>
-      <groupId>org.apache.httpcomponents.core5</groupId>
-      <artifactId>httpcore5-h2</artifactId>
-    </dependency>
-"""
-else:
-    management = f"""      <dependency>
-        <groupId>org.springframework.boot</groupId>
-        <artifactId>spring-boot-dependencies</artifactId>
-        <version>{boot_version}</version>
-        <type>pom</type><scope>import</scope>
-      </dependency>
-      <dependency>
-        <groupId>org.camunda.bpm</groupId>
-        <artifactId>camunda-bom</artifactId>
-        <version>{version}</version>
-        <type>pom</type><scope>import</scope>
-      </dependency>
-"""
 path.write_text(f'''<?xml version="1.0" encoding="UTF-8"?>
 <project xmlns="http://maven.apache.org/POM/4.0.0"
          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
   <modelVersion>4.0.0</modelVersion>
   <groupId>audit.consumer</groupId>
-  <artifactId>unibpm-publication-consumer-smoke-{boot_major}</artifactId>
+  <artifactId>unibpm-publication-consumer-smoke-4</artifactId>
   <version>1.0.0</version>
   <licenses>
     <license>
@@ -160,16 +119,42 @@ path.write_text(f'''<?xml version="1.0" encoding="UTF-8"?>
   </repositories>
   <dependencyManagement>
     <dependencies>
-{management}    </dependencies>
+      <dependency>
+        <groupId>org.camunda.bpm</groupId>
+        <artifactId>camunda-bom-spring-boot-4</artifactId>
+        <version>{version}</version>
+        <type>pom</type><scope>import</scope>
+      </dependency>
+    </dependencies>
   </dependencyManagement>
   <dependencies>
-{keycloak_dependency}    <dependency>
-      <groupId>org.camunda.bpm.springboot</groupId>
-      <artifactId>camunda-bpm-spring-boot-starter{starter_suffix}-rest</artifactId>
+    <dependency>
+      <groupId>org.camunda.bpm.extension</groupId>
+      <artifactId>camunda-platform-7-keycloak-spring-7</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>org.apache.httpcomponents.core5</groupId>
+      <artifactId>httpcore5-h2</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>org.camunda.bpm</groupId>
+      <artifactId>camunda-engine-plugin-connect</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>org.camunda.connect</groupId>
+      <artifactId>camunda-connect-soap-http-client</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>org.camunda.spin</groupId>
+      <artifactId>camunda-spin-dataformat-xml-dom-jakarta</artifactId>
     </dependency>
     <dependency>
       <groupId>org.camunda.bpm.springboot</groupId>
-      <artifactId>camunda-bpm-spring-boot-starter{starter_suffix}-webapp</artifactId>
+      <artifactId>camunda-bpm-spring-boot-starter-4-rest</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>org.camunda.bpm.springboot</groupId>
+      <artifactId>camunda-bpm-spring-boot-starter-4-webapp</artifactId>
     </dependency>
     <dependency>
       <groupId>org.camunda.spin</groupId>
@@ -215,9 +200,6 @@ path.write_text(f'''<?xml version="1.0" encoding="UTF-8"?>
         <version>3.5.6</version>
         <configuration>
           <failIfNoTests>true</failIfNoTests>
-          <systemPropertyVariables>
-            <verification.boot.major>{boot_major}</verification.boot.major>
-          </systemPropertyVariables>
         </configuration>
       </plugin>
     </plugins>
@@ -229,10 +211,8 @@ PY
 mkdir -p "$consumer_dir/src/test/java/org/unibpm/verification"
 cp spring-boot-4-starter/starter-webapp/src/test/java/org/unibpm/verification/BootRuntimeSmokeTest.java \
   "$consumer_dir/src/test/java/org/unibpm/verification/"
-if [[ "$boot_major" == "4" ]]; then
-  cp extensions/keycloak-spring-7/src/test/java/org/unibpm/verification/*.java \
-    "$consumer_dir/src/test/java/org/unibpm/verification/"
-fi
+cp extensions/keycloak-spring-7/src/test/java/org/unibpm/verification/*.java \
+  "$consumer_dir/src/test/java/org/unibpm/verification/"
 
 consumer_settings="$consumer_dir/settings.xml"
 python3 - "$consumer_settings" "$repository_url" <<'PY'
@@ -274,12 +254,12 @@ consumer_maven=(
 "${consumer_maven[@]}" dependency:tree -Dverbose -DoutputFile="$tree_file"
 "${consumer_maven[@]}" dependency:go-offline
 "${consumer_maven[@]}" test
-mkdir -p "build/reports/publication-consumer-$boot_major"
-cp "$consumer_dir"/target/surefire-reports/TEST-*.xml "build/reports/publication-consumer-$boot_major/"
-cp "$tree_file" "build/reports/publication-consumer-$boot_major/dependency-tree.txt"
+mkdir -p "build/reports/publication-consumer-4"
+cp "$consumer_dir"/target/surefire-reports/TEST-*.xml "build/reports/publication-consumer-4/"
+cp "$tree_file" "build/reports/publication-consumer-4/dependency-tree.txt"
 
 if [[ "${UNIBPM_GENERATE_SBOM:-false}" == "true" ]]; then
-  sbom_name="unibpm-release-sbom-boot$boot_major"
+  sbom_name="unibpm-release-sbom-boot4"
   sbom_log="$audit_root/cyclonedx.log"
   set +e
   "${consumer_maven[@]}" \
@@ -302,38 +282,41 @@ if [[ "${UNIBPM_GENERATE_SBOM:-false}" == "true" ]]; then
     exit 1
   fi
   sbom_source="$consumer_dir/target/$sbom_name.json"
-  sbom_destination="build/reports/unibpm-release-sbom-boot$boot_major.cdx.json"
+  sbom_destination="build/reports/unibpm-release-sbom-boot4.cdx.json"
   [[ -s "$sbom_source" ]] || { echo "ERROR: CycloneDX JSON SBOM output is missing" >&2; exit 1; }
   cp "$sbom_source" "$sbom_destination"
 
 fi
 
-python3 - "$tree_file" "$fork_version" "$boot_major" <<'PY'
+python3 - "$tree_file" "$fork_version" <<'PY'
 from pathlib import Path
 import re
 import sys
 
 tree = Path(sys.argv[1]).read_text(encoding="utf-8")
 version = sys.argv[2]
-boot_major = sys.argv[3]
 sys.path.insert(0, str(Path("scripts/lib").resolve()))
-from fork_release import verify_consumer_tomcat, verify_keycloak_http_components
+from fork_release import RUNTIME_ARTIFACTS, verify_consumer_tomcat, verify_keycloak_http_components
 try:
-    verify_consumer_tomcat(tree, boot_major)
-    if boot_major == "4":
-        verify_keycloak_http_components(tree)
+    verify_consumer_tomcat(tree)
+    verify_keycloak_http_components(tree)
 except ValueError as error:
     raise SystemExit(str(error)) from error
-spring_major = "7" if boot_major == "4" else "6"
 required = [
     f"org.camunda.bpm.webapp:camunda-webapp-webjar:jar:{version}",
     f"org.camunda.bpm.webapp:camunda-webapp-jakarta:jar:classes:{version}",
     f"org.camunda.bpm:camunda-engine-rest-core-jakarta:jar:{version}",
-    f"org.camunda.bpm:camunda-engine-spring-{spring_major}:jar:{version}",
+    f"org.camunda.bpm:camunda-mybatis:jar:{version}",
+    f"org.camunda.bpm:camunda-engine-spring-7:jar:{version}",
     f"org.camunda.spin:camunda-spin-dataformat-json-jackson:jar:{version}",
+    f"org.camunda.spin:camunda-spin-dataformat-xml-dom-jakarta:jar:{version}",
+    f"org.camunda.bpm:camunda-engine-plugin-connect:jar:{version}",
+    f"org.camunda.connect:camunda-connect-core:jar:{version}",
+    f"org.camunda.connect:camunda-connect-http-client:jar:{version}",
+    f"org.camunda.connect:camunda-connect-soap-http-client:jar:{version}",
+    f"org.camunda.bpm.extension:camunda-platform-7-keycloak-spring-7:jar:{version}",
 ]
-if boot_major == "4":
-    required.append(f"org.camunda.bpm.extension:camunda-platform-7-keycloak-spring-7:jar:{version}")
+supported = {(group, artifact) for group, artifact, _, _ in RUNTIME_ARTIFACTS}
 if re.search(r"org.camunda.bpm.extension:camunda-platform-7-keycloak:jar:", tree):
     raise SystemExit("upstream Keycloak plugin must not coexist with the Spring 7 fork")
 missing = [coordinate for coordinate in required if coordinate not in tree]
@@ -344,7 +327,7 @@ for raw in tree.splitlines():
     if "omitted for" in raw:
         continue
     spring = re.search(r"org.springframework:spring-[^:]+:jar:([^:]+):", raw)
-    if spring and not spring.group(1).startswith(spring_major + "."):
+    if spring and not spring.group(1).startswith("7."):
         raise SystemExit(f"mixed Spring Framework versions: {raw}")
     marker = raw.find("org.camunda.")
     if marker < 0:
@@ -355,28 +338,26 @@ for raw in tree.splitlines():
         continue
     group, artifact = fields[0], fields[1]
     fork_owned = group == "org.camunda.bpm" or group.startswith("org.camunda.bpm.") or group in {
-        "org.camunda.commons", "org.camunda.spin"
+        "org.camunda.commons", "org.camunda.connect", "org.camunda.spin"
     }
     if not fork_owned:
         continue
     actual_version = fields[-2]
     if actual_version != version:
         raise SystemExit(f"fork-owned dependency has unexpected version: {coordinate}")
-    forbidden = re.compile(
-        r"(?:connect|(?:^|-)cdi(?:-|$)|javaee|ejb|wildfly|jboss|tomcat|quarkus|"
-        r"camunda-bpm-run|external-task-client|enterprise)", re.IGNORECASE
-    )
-    if forbidden.search(artifact):
+    if (group, artifact) not in supported:
         raise SystemExit(f"unsupported fork dependency resolved: {coordinate}")
+if "org.mybatis:mybatis:jar:" in tree:
+    raise SystemExit("upstream MyBatis JAR appeared alongside the patched module")
+
 print("PASS: fresh consumer resolved the required fork surface at one fork version with no excluded module")
 PY
 
-if [[ "$boot_major" == "4" ]]; then
-  # Maven inherits Boot's dependency management before it imports a child BOM.
-  # Explicitly downgrade Tomcat so this control does not depend on Boot's defaults.
-  parent_consumer="$audit_root/parent-consumer-4"
-  unsafe_consumer="$audit_root/unsafe-parent-consumer-4"
-  python3 - "$consumer_pom" "$parent_consumer" "$unsafe_consumer" "$fork_version" <<'PYPARENT'
+# Maven inherits Boot's dependency management before it imports a child BOM.
+# Explicitly downgrade Tomcat so this control does not depend on Boot's defaults.
+parent_consumer="$audit_root/parent-consumer-4"
+unsafe_consumer="$audit_root/unsafe-parent-consumer-4"
+python3 - "$consumer_pom" "$parent_consumer" "$unsafe_consumer" "$fork_version" <<'PYPARENT'
 from pathlib import Path
 import copy
 import sys
@@ -388,7 +369,7 @@ q = lambda name: "{" + ns + "}" + name
 base = ET.parse(sys.argv[1]).getroot()
 for directory, group, artifact, version, keep_import in (
     (sys.argv[2], "org.camunda.bpm", "camunda-spring-boot-4-parent", sys.argv[4], False),
-    (sys.argv[3], "org.springframework.boot", "spring-boot-starter-parent", "4.1.2", True),
+    (sys.argv[3], "org.springframework.boot", "spring-boot-starter-parent", "4.1.3", True),
 ):
     root = copy.deepcopy(base)
     parent = ET.Element(q("parent"))
@@ -403,47 +384,46 @@ for directory, group, artifact, version, keep_import in (
     ET.indent(root, space="  ")
     ET.ElementTree(root).write(Path(directory) / "pom.xml", encoding="utf-8", xml_declaration=True)
 PYPARENT
-  for variant in "$unsafe_consumer" "$parent_consumer"; do
-    ./mvnw -B -ntp --settings "$consumer_settings" -f "$variant/pom.xml" \
-      -Dmaven.repo.local="$fresh_m2" dependency:tree -Dverbose \
-      -DoutputFile="$variant/dependency-tree.txt"
-  done
-  python3 - "$unsafe_consumer/dependency-tree.txt" "$parent_consumer/dependency-tree.txt" <<'PYCHECKPARENT'
+for variant in "$unsafe_consumer" "$parent_consumer"; do
+  ./mvnw -B -ntp --settings "$consumer_settings" -f "$variant/pom.xml" \
+    -Dmaven.repo.local="$fresh_m2" dependency:tree -Dverbose \
+    -DoutputFile="$variant/dependency-tree.txt"
+done
+python3 - "$unsafe_consumer/dependency-tree.txt" "$parent_consumer/dependency-tree.txt" <<'PYCHECKPARENT'
 from pathlib import Path
 import sys
 sys.path.insert(0, str(Path("scripts/lib").resolve()))
 from fork_release import verify_consumer_tomcat, verify_keycloak_http_components
 
 unsafe, supported = [Path(p).read_text() for p in sys.argv[1:]]
-# The deliberately downgraded parent must resolve the wrong Tomcat version,
-# even when the current Boot release and the platform normally agree.
+# The deliberately downgraded parent must resolve the wrong Tomcat version
+# regardless of the Tomcat version managed by the current Boot release.
 verify_keycloak_http_components(unsafe)
 try:
-    verify_consumer_tomcat(unsafe, "4")
+  verify_consumer_tomcat(unsafe)
 except ValueError as error:
-    if "unexpected Boot 4 Tomcat dependency:" not in str(error) or "11.0.26" not in str(error):
-        raise SystemExit(f"negative control failed for the wrong reason: {error}") from error
+  if "unexpected Boot 4 Tomcat dependency:" not in str(error) or "11.0.26" not in str(error):
+      raise SystemExit(f"negative control failed for the wrong reason: {error}") from error
 else:
-    raise SystemExit("negative control did not detect the explicit parent Tomcat downgrade")
+  raise SystemExit("negative control did not detect the explicit parent Tomcat downgrade")
 verify_keycloak_http_components(supported)
-verify_consumer_tomcat(supported, "4")
+verify_consumer_tomcat(supported)
 print("PASS: public application parent preserves HTTP and Tomcat pins; explicit parent Tomcat downgrade detected")
 PYCHECKPARENT
-  cp -R "$consumer_dir/src" "$parent_consumer/src"
-  ./mvnw -B -ntp --settings "$consumer_settings" -f "$parent_consumer/pom.xml" \
-    -Dmaven.repo.local="$fresh_m2" test
-  mkdir -p build/reports/publication-consumer-4-parent
-  cp "$parent_consumer"/target/surefire-reports/TEST-*.xml build/reports/publication-consumer-4-parent/
-  cp "$parent_consumer/dependency-tree.txt" build/reports/publication-consumer-4-parent/
-fi
+cp -R "$consumer_dir/src" "$parent_consumer/src"
+./mvnw -B -ntp --settings "$consumer_settings" -f "$parent_consumer/pom.xml" \
+  -Dmaven.repo.local="$fresh_m2" test
+mkdir -p build/reports/publication-consumer-4-parent
+cp "$parent_consumer"/target/surefire-reports/TEST-*.xml build/reports/publication-consumer-4-parent/
+cp "$parent_consumer/dependency-tree.txt" build/reports/publication-consumer-4-parent/
 
 # Resolve the minimal starter separately so optional web/JPA/Actuator/Spin APIs
 # cannot hide missing-class or JDBC autoconfiguration failures.
-core_consumer_dir="$audit_root/core-consumer-$boot_major"
+core_consumer_dir="$audit_root/core-consumer-4"
 mkdir -p "$core_consumer_dir/src/test/java/org/unibpm/verification"
 cp spring-boot-4-starter/starter-webapp/src/test/java/org/unibpm/verification/CoreRuntimeSmokeTest.java \
   "$core_consumer_dir/src/test/java/org/unibpm/verification/"
-python3 - "$consumer_pom" "$core_consumer_dir/pom.xml" "$boot_major" <<'PYCORE'
+python3 - "$consumer_pom" "$core_consumer_dir/pom.xml" <<'PYCORE'
 from pathlib import Path
 import sys
 import xml.etree.ElementTree as ET
@@ -455,12 +435,8 @@ root = ET.parse(sys.argv[1]).getroot()
 root.find(q("artifactId")).text += "-core"
 dependencies = root.find(q("dependencies"))
 dependencies.clear()
-major = sys.argv[3]
-entries = [("org.camunda.bpm.springboot", "camunda-bpm-spring-boot-starter" + ("-4" if major == "4" else ""), None),
+entries = [("org.camunda.bpm.springboot", "camunda-bpm-spring-boot-starter-4", None),
            ("com.h2database", "h2", "test"), ("junit", "junit", "test")]
-# Boot 3's existing contract leaves JDBC starter selection to the application.
-if major == "3":
-    entries.append(("org.springframework.boot", "spring-boot-starter-jdbc", None))
 for group, artifact, scope in entries:
     dep = ET.SubElement(dependencies, q("dependency"))
     ET.SubElement(dep, q("groupId")).text = group
@@ -473,14 +449,12 @@ PYCORE
 ./mvnw --batch-mode --no-transfer-progress --settings "$consumer_settings" \
   -f "$core_consumer_dir/pom.xml" -Dmaven.repo.local="$fresh_m2" \
   test -Dverification.core.only=true
-cp "$core_consumer_dir"/target/surefire-reports/TEST-*.xml "build/reports/publication-consumer-$boot_major/"
-
-done
+cp "$core_consumer_dir"/target/surefire-reports/TEST-*.xml "build/reports/publication-consumer-4/"
 
 if [[ "${UNIBPM_GENERATE_SBOM:-false}" == "true" ]]; then
   python3 scripts/ci/merge_release_sboms.py \
-    build/reports/unibpm-release-sbom-boot3.cdx.json \
     build/reports/unibpm-release-sbom-boot4.cdx.json \
+    "$staging_repo/org/camunda/bpm/camunda-mybatis/$fork_version/camunda-mybatis-$fork_version.jar" \
     build/reports/unibpm-release-sbom.cdx.json
   python3 scripts/ci/verify_release_sbom.py build/reports/unibpm-release-sbom.cdx.json
 fi
@@ -488,8 +462,8 @@ fi
 cat > build/reports/publication-consumer-smoke.txt <<'EOF'
 UniBPM publication consumer smoke test
 Result: SUCCESS
-Fork version: 7.25.1
-Staged publication coordinates: 46
+Fork version: 7.25.2
+Staged publication coordinates: 47
 Fresh Maven dependency cache: YES
 dependency:tree: SUCCESS
 dependency:go-offline: SUCCESS
@@ -497,14 +471,14 @@ test: SUCCESS
 Webjar resolved: YES
 Jakarta Webapp classes classifier resolved: YES
 Jakarta REST resolved: YES
-Boot 3 / Spring 6 and Boot 4 / Spring 7 verified separately: YES
-Tomcat versions: Boot 3 = 10.1.44; Boot 4 = 11.0.27
+Spring Boot 4 / Spring 7 verified: YES
+Tomcat version: 11.0.29
 Engine, Spin JSON, rollback, REQUIRES_NEW, jobs, REST, health and Webapp login: SUCCESS
 Core starter without web, JPA, Actuator or Spin: SUCCESS
 Keycloak Spring 7 JAR: HTTP/startup tests, URI retry, form encoding and property binding: SUCCESS
 Boot 4 dependency management: public platform BOM only; no injected overrides
 Boot 4 parent inheritance: public application parent tested; explicit parent Tomcat downgrade rejected
-Spin JSON resolved: YES
+Connect HTTP and SOAP, Spin JSON and Jakarta XML resolved: YES
 Excluded fork modules resolved: NO
 Fork-owned 7.24.0 runtime artifacts resolved: NO
 External publication performed: NO

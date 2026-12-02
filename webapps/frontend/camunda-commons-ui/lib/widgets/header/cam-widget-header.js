@@ -20,8 +20,7 @@
 var $ = require('jquery');
 
 var angular = require('camunda-bpm-sdk-js/vendor/angular'),
-  template = require('./cam-widget-header.html?raw'),
-  logo = require('./logo-2020-round.svg?raw');
+  template = require('./cam-widget-header.html?raw');
 
 var apps = {
   welcome: {
@@ -72,17 +71,11 @@ module.exports = function() {
     controller: [
       '$scope',
       'AuthenticationService',
-      '$sce',
       'configuration',
-      function($scope, AuthenticationService, $sce, configuration) {
-        $scope.logo = $sce.trustAsHtml(logo);
+      function($scope, AuthenticationService, configuration) {
         $scope.brandName =
           configuration.getAppVendor() + ' ' + configuration.getAppName();
         $('head title').text($scope.brandName);
-
-        $scope.trustAsHtml = $sce.trustAsHtml;
-        // eslint-disable-next-line
-        $scope.isCommunityEdition = CAMUNDA_EDITION === 'CE';
 
         $scope.logout = AuthenticationService.logout;
         $scope.getTargetRoute = function() {

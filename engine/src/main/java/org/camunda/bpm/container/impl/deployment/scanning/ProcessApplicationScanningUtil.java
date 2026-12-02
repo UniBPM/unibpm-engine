@@ -20,7 +20,6 @@ import java.net.URL;
 import java.util.Map;
 
 import org.camunda.bpm.application.impl.metadata.spi.ProcessArchiveXml;
-import org.camunda.bpm.container.impl.deployment.scanning.spi.ProcessApplicationScanner;
 import org.camunda.bpm.engine.impl.bpmn.deployer.BpmnDeployer;
 import org.camunda.bpm.engine.impl.cmmn.deployer.CmmnDeployer;
 import org.camunda.bpm.engine.impl.dmn.deployer.DecisionDefinitionDeployer;
@@ -54,19 +53,8 @@ public class ProcessApplicationScanningUtil {
    * @return a Map of process definitions
    */
   public static Map<String, byte[]> findResources(ClassLoader classLoader, String paResourceRootPath, URL metaFileUrl, String[] additionalResourceSuffixes) {
-    ProcessApplicationScanner scanner = null;
-
-    try {
-      // check if we must use JBoss VFS
-      classLoader.loadClass("org.jboss.vfs.VFS");
-      scanner = new VfsProcessApplicationScanner();
-    }
-    catch (Throwable t) {
-      scanner = new ClassPathProcessApplicationScanner();
-    }
-
-    return scanner.findResources(classLoader, paResourceRootPath, metaFileUrl, additionalResourceSuffixes);
-
+    return new ClassPathProcessApplicationScanner()
+        .findResources(classLoader, paResourceRootPath, metaFileUrl, additionalResourceSuffixes);
   }
 
   public static boolean isDeployable(String filename) {

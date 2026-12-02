@@ -35,11 +35,7 @@ import java.util.concurrent.CountDownLatch;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.fail;
-import static org.camunda.bpm.engine.impl.util.ExceptionUtil.DEADLOCK_CODES.DB2;
 import static org.camunda.bpm.engine.impl.util.ExceptionUtil.DEADLOCK_CODES.H2;
-import static org.camunda.bpm.engine.impl.util.ExceptionUtil.DEADLOCK_CODES.MSSQL;
-import static org.camunda.bpm.engine.impl.util.ExceptionUtil.DEADLOCK_CODES.MYSQL;
-import static org.camunda.bpm.engine.impl.util.ExceptionUtil.DEADLOCK_CODES.ORACLE;
 import static org.camunda.bpm.engine.impl.util.ExceptionUtil.DEADLOCK_CODES.POSTGRES;
 
 /**
@@ -90,26 +86,6 @@ public class DeadlockTest {
   public void shouldProvokeDeadlock() throws InterruptedException {
     String databaseType = engineRule.getProcessEngineConfiguration().getDatabaseType();
     switch (databaseType) {
-    case DbSqlSessionFactory.MYSQL:
-      provokeDeadlock();
-      assertThat(sqlException.getSQLState()).isEqualTo(MYSQL.getSqlState());
-      assertThat(sqlException.getErrorCode()).isEqualTo(MYSQL.getErrorCode());
-      break;
-    case DbSqlSessionFactory.MSSQL:
-      provokeDeadlock();
-      assertThat(sqlException.getSQLState()).isEqualTo(MSSQL.getSqlState());
-      assertThat(sqlException.getErrorCode()).isEqualTo(MSSQL.getErrorCode());
-      break;
-    case DbSqlSessionFactory.DB2:
-      provokeDeadlock();
-      assertThat(sqlException.getSQLState()).isEqualTo(DB2.getSqlState());
-      assertThat(sqlException.getErrorCode()).isEqualTo(DB2.getErrorCode());
-      break;
-    case DbSqlSessionFactory.ORACLE:
-      provokeDeadlock();
-      assertThat(sqlException.getSQLState()).isEqualTo(ORACLE.getSqlState());
-      assertThat(sqlException.getErrorCode()).isEqualTo(ORACLE.getErrorCode());
-      break;
     case DbSqlSessionFactory.POSTGRES:
       provokeDeadlock();
       assertThat(sqlException.getSQLState()).isEqualTo(POSTGRES.getSqlState());

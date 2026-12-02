@@ -1,0 +1,2 @@
+# Keep the original OSV findings. The release policy applies reviewed exceptions
+# in run_dependency_scan.py, after retaining the scanner's raw result.

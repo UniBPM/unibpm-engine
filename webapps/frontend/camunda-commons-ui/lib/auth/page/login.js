@@ -18,7 +18,6 @@
 'use strict';
 
 var template = require('./login.html?raw');
-var logo = require('svg-inline-loader?classPrefix&removeSVGTagAttrs=false!./logo.svg');
 
 var Controller = [
   '$scope',
@@ -45,8 +44,8 @@ var Controller = [
     views,
     canonicalAppName
   ) {
-    $scope.logo = $sce.trustAsHtml(logo);
     $scope.status = 'INIT';
+    $scope.appVendor = configuration.getAppVendor();
     $scope.appName = configuration.getAppName();
 
     $scope.loginPlugins = views.getProviders({
@@ -67,7 +66,7 @@ var Controller = [
     if (showFirstLogin) {
       $http({
         method: 'GET',
-        url: '/camunda-welcome'
+        url: '/camunda-welcome/index.html'
       })
         .then(function(res) {
           if (res.status !== 200) {

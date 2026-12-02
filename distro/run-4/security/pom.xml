@@ -5,7 +5,7 @@
   <parent>
     <groupId>org.camunda.bpm.run</groupId>
     <artifactId>camunda-bpm-run-4-root</artifactId>
-    <version>7.25.1</version>
+    <version>7.25.2</version>
     <relativePath>..</relativePath>
   </parent>
   <groupId>org.camunda.bpm.run</groupId>
@@ -84,101 +84,13 @@
   <build>
     <resources>
       <resource>
-        <directory>${project.basedir}/../../../spring-boot-starter/starter-security/src/main/resources</directory>
-      </resource>
-      <resource>
         <directory>src/main/resources</directory>
       </resource>
     </resources>
     <testResources>
       <testResource>
-        <directory>${project.basedir}/../../../spring-boot-starter/starter-security/src/test/resources</directory>
-      </testResource>
-      <testResource>
         <directory>src/test/resources</directory>
       </testResource>
     </testResources>
-    <plugins>
-      <plugin>
-        <groupId>org.apache.maven.plugins</groupId>
-        <artifactId>maven-resources-plugin</artifactId>
-        <executions>
-          <execution>
-            <id>copy-shared-sources</id>
-            <phase>generate-sources</phase>
-            <goals>
-              <goal>copy-resources</goal>
-            </goals>
-            <configuration>
-              <outputDirectory>${project.build.directory}/generated-sources/shared</outputDirectory>
-              <resources>
-                <resource>
-                  <directory>${project.basedir}/../../../spring-boot-starter/starter-security/src/main/java</directory>
-                  <filtering>false</filtering>
-                  <excludes>
-                    <exclude>org/camunda/bpm/spring/boot/starter/security/oauth2/CamundaSpringSecurityOAuth2AutoConfiguration.java</exclude>
-                    <exclude>org/camunda/bpm/spring/boot/starter/security/oauth2/CamundaBpmSpringSecurityDisableAutoConfiguration.java</exclude>
-                    <exclude>org/camunda/bpm/spring/boot/starter/security/oauth2/impl/ClientsNotConfiguredCondition.java</exclude>
-                  </excludes>
-                </resource>
-              </resources>
-            </configuration>
-          </execution>
-          <execution>
-            <id>copy-shared-test-sources</id>
-            <phase>generate-test-sources</phase>
-            <goals>
-              <goal>copy-resources</goal>
-            </goals>
-            <configuration>
-              <outputDirectory>${project.build.directory}/generated-test-sources/shared</outputDirectory>
-              <resources>
-                <resource>
-                  <directory>${project.basedir}/../../../spring-boot-starter/starter-security/src/test/java</directory>
-                  <filtering>false</filtering>
-                  <excludes>
-                    <exclude>org/camunda/bpm/spring/boot/starter/security/oauth2/CamundaBpmSecurityAutoConfigOauth2ApplicationIT.java</exclude>
-                    <exclude>org/camunda/bpm/spring/boot/starter/security/oauth2/CamundaBpmSampleApplicationIT.java</exclude>
-                    <exclude>org/camunda/bpm/spring/boot/starter/security/oauth2/AbstractSpringSecurityIT.java</exclude>
-                    <exclude>org/camunda/bpm/spring/boot/starter/security/oauth2/impl/CamundaIdentityProviderIT.java</exclude>
-                  </excludes>
-                </resource>
-              </resources>
-            </configuration>
-          </execution>
-        </executions>
-      </plugin>
-      <plugin>
-        <groupId>org.codehaus.mojo</groupId>
-        <artifactId>build-helper-maven-plugin</artifactId>
-        <version>3.2.0</version>
-        <executions>
-          <execution>
-            <id>add-shared-source</id>
-            <phase>generate-sources</phase>
-            <goals>
-              <goal>add-source</goal>
-            </goals>
-            <configuration>
-              <sources>
-                <source>${project.build.directory}/generated-sources/shared</source>
-              </sources>
-            </configuration>
-          </execution>
-          <execution>
-            <id>add-shared-tests</id>
-            <phase>generate-test-sources</phase>
-            <goals>
-              <goal>add-test-source</goal>
-            </goals>
-            <configuration>
-              <sources>
-                <source>${project.build.directory}/generated-test-sources/shared</source>
-              </sources>
-            </configuration>
-          </execution>
-        </executions>
-      </plugin>
-    </plugins>
   </build>
 </project>

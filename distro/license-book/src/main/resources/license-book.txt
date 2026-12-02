@@ -2263,6 +2263,33 @@ Copyright (c) 2019, Oracle and/or its affiliates.
 Licensed under UPL
 
 ===========================================================================================
+GraalJS Community 25.0.5.1 (UniBPM Engine Run 4)
+https://github.com/oracle/graaljs
+https://github.com/oracle/graal
+
+org.graalvm.js:js-language:jar:25.0.5.1
+Licensed under UPL and MIT as declared by the component.
+
+org.graalvm.js:js-scriptengine:jar:25.0.5.1
+org.graalvm.polyglot:polyglot:jar:25.0.5.1
+org.graalvm.regex:regex:jar:25.0.5.1
+org.graalvm.sdk:collections:jar:25.0.5.1
+org.graalvm.sdk:jniutils:jar:25.0.5.1
+org.graalvm.sdk:nativeimage:jar:25.0.5.1
+org.graalvm.sdk:word:jar:25.0.5.1
+org.graalvm.shadowed:xz:jar:25.0.5.1
+org.graalvm.truffle:truffle-api:jar:25.0.5.1
+org.graalvm.truffle:truffle-compiler:jar:25.0.5.1
+org.graalvm.truffle:truffle-runtime:jar:25.0.5.1
+Copyright Oracle and/or its affiliates and contributors.
+Licensed under UPL as declared by the components.
+
+org.graalvm.shadowed:icu4j:jar:25.0.5.1
+https://github.com/unicode-org/icu
+Copyright Unicode, Inc. and others.
+Licensed under the Unicode/ICU License.
+
+===========================================================================================
 org.hibernate.validator:hibernate-validator:jar:8.0.3.Final
 https://github.com/hibernate/hibernate-validator/tree/8.0.3.Final
 Copyright: see this file: https://github.com/hibernate/hibernate-validator/blob/8.0.3.Final/copyright.txt
@@ -2279,6 +2306,12 @@ org.javassist:javassist:jar:3.30.2-GA
 https://github.com/jboss-javassist/javassist/tree/rel_3_30_2_ga
 Copyright (C) 1999-2023 by Shigeru Chiba, All rights reserved.
 Licensed under Apache 2.0
+
+===========================================================================================
+org.javassist:javassist:jar:3.33.0-GA
+https://github.com/jboss-javassist/javassist
+Copyright (C) Shigeru Chiba and contributors.
+Relocated in the UniBPM MyBatis artifact under the Apache 2.0 license option.
 
 ===========================================================================================
 org.jboss.logging:jboss-logging:jar:3.4.1.Final
@@ -2398,6 +2431,8 @@ Licensed under Apache 2.0
 org.mybatis:mybatis:jar:3.5.15
 http://www.mybatis.org/mybatis-3
 Copyright various authors: https://mybatis.org/mybatis-3/team.html
+The UniBPM MyBatis artifact retains the 3.5.15 mapper and uses the relocated
+OGNL 3.4.16 and Javassist 3.33.0-GA distributed by MyBatis 3.6.0.
 
 iBATIS
    This product includes software developed by

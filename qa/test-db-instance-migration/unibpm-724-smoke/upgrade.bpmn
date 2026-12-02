@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL"
+             xmlns:camunda="http://camunda.org/schema/1.0/bpmn"
+             targetNamespace="https://unibpm.org/verification">
+  <process id="unibpmPostgresqlUpgrade" isExecutable="true" camunda:historyTimeToLive="1">
+    <startEvent id="start" />
+    <sequenceFlow id="toReview" sourceRef="start" targetRef="review" />
+    <userTask id="review" name="Review before engine upgrade" />
+    <sequenceFlow id="toDecision" sourceRef="review" targetRef="evaluate" />
+    <businessRuleTask id="evaluate" camunda:decisionRef="upgradeDecision"
+                      camunda:decisionRefBinding="deployment"
+                      camunda:mapDecisionResult="singleEntry" camunda:resultVariable="upgradeDecisionResult" />
+    <sequenceFlow id="toDelegate" sourceRef="evaluate" targetRef="runDelegate" />
+    <serviceTask id="runDelegate" camunda:class="org.unibpm.verification.LegacyUpgradeDelegate" />
+    <sequenceFlow id="toEnd" sourceRef="runDelegate" targetRef="end" />
+    <endEvent id="end" />
+  </process>
+</definitions>

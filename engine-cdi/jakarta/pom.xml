@@ -14,7 +14,7 @@
     <groupId>org.camunda.bpm</groupId>
     <artifactId>camunda-database-settings</artifactId>
     <relativePath>../../database</relativePath>
-    <version>7.25.1</version>
+    <version>7.25.2</version>
   </parent>
 
   <properties>
@@ -371,21 +371,6 @@
             </goals>
             <configuration>
               <forceCreation>true</forceCreation>
-            </configuration>
-          </execution>
-          <!-- create test jar that is consumed by the quarkus qa -->
-          <execution>
-            <id>create-test-jar-quarkus</id>
-            <phase>package</phase>
-            <goals>
-              <goal>test-jar</goal>
-            </goals>
-            <configuration>
-              <classifier>tests-quarkus</classifier>
-              <forceCreation>true</forceCreation>
-              <excludes>
-                <exclude>org/camunda/bpm/engine/cdi/test/CdiProcessEngineTestCase.class</exclude>
-              </excludes>
             </configuration>
           </execution>
         </executions>

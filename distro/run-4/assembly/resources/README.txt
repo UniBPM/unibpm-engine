@@ -1,21 +1,13 @@
 This is a distribution of
 
-       Camunda BPM Run for Spring Boot 4 v${project.version} (UniBPM fork)
+       UniBPM Engine Run for Spring Boot 4 v${project.version}
 
 visit
-       http://docs.camunda.org/
+       https://unibpm.ru/
 
-The Camunda Platform is a dual-license Java-based framework.
-This particular copy of the Camunda Platform is released either
-under the Apache License 2.0 (Community Platform) OR a commercial
-license agreement (Enterprise Platform).
-
-License information can be found in the LICENSE file.
-
-The Camunda Platform includes libraries developed by third
-parties. For license and attribution notices for these libraries,
-please refer to the documentation that accompanies this distribution
-(see the LICENSE_BOOK-${project.version} file).
+UniBPM Engine is based on Camunda Platform 7 Community Edition.
+License information is in LICENSE. See NOTICE and the accompanying
+license book for attribution and third-party license information.
 
 The packaged Apache Tomcat server is licensed under
 the Apache License v2.0 license.
@@ -34,22 +26,19 @@ Contents:
 
   internal/
         This directory contains the Java application and optional components
-        that Camunda Platform Run consists of.
+        that UniBPM Engine Run consists of.
 
   configuration/
         This directory contains all resources to configure the distro.
-        Find a detailed guide on how to use this directory on the following
-        documentation pages:
-        https://docs.camunda.org/manual/latest/installation/camunda-bpm-run/
-        https://docs.camunda.org/manual/latest/user-guide/camunda-bpm-run/
+        See BUILDING.md for launch options and configuration.
 
 ==================
 
-Camunda Platform version: ${project.version}
+UniBPM Engine version: ${project.version}
 
 =================
 
-Local quick start (JDK 17 or JDK 21; source builds require JDK 17):
+Local quick start (JDK 17 through 27; source builds require JDK 17):
   Linux/macOS: ./start.sh --webapps --rest
   Windows:    start.bat --webapps --rest
   Login:      demo / demo

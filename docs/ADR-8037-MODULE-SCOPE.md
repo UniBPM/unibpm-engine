@@ -30,9 +30,8 @@ Spin JSON, Spin core, and the Spin engine plugin are supported and publishable. 
 
 Connect, CDI, Java EE/EJB, WildFly, WildFly 26, JBoss, standalone Tomcat distributions, Quarkus, Camunda Run, official External Task clients, examples, QA projects, test utilities, legacy Javax REST/Webapps, and Enterprise Edition artifacts remain in source but are excluded from the supported publication surface.
 
-The second fork release extends this decision with the separate Boot 4 line
-in [ADR-SPRING-BOOT-4.md](ADR-SPRING-BOOT-4.md). The counts and unchanged-dependency
-statements below describe the original first-release decision.
+The [Spring Boot 4 ADR](ADR-SPRING-BOOT-4.md) records the current starter,
+Run and Maven scope. The counts in this document describe the first internal release.
 
 ## Compatibility surface
 
@@ -68,4 +67,4 @@ The original UniBPM consumer architecture above remains unchanged. A separate
 Boot 3 and Boot 4 Camunda BPM Run ZIP/TAR.GZ are now built for other projects. This extends
 the standalone distribution scope, without publishing its internal modules as
 Maven libraries or adding a Docker image. See [BUILDING.md](BUILDING.md) and the
-[Boot 4 decision follow-up](ADR-SPRING-BOOT-4.md#follow-up-restore-standalone-run-2026-09-22).
+[current Run decision](ADR-SPRING-BOOT-4.md#standalone-run).

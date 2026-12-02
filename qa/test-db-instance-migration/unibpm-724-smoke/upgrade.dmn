@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="http://www.omg.org/spec/DMN/20151101/dmn.xsd"
+             xmlns:camunda="http://camunda.org/schema/1.0/dmn"
+             id="upgradeDefinitions" name="Upgrade verification"
+             namespace="https://unibpm.org/verification">
+  <decision id="upgradeDecision" name="Upgrade decision" camunda:historyTimeToLive="1">
+    <decisionTable id="upgradeTable">
+      <input id="statusInput">
+        <inputExpression id="statusExpression" typeRef="string"><text>status</text></inputExpression>
+      </input>
+      <output id="resultOutput" name="result" typeRef="string" />
+      <rule id="goldRule">
+        <inputEntry id="goldCondition"><text>"gold"</text></inputEntry>
+        <outputEntry id="goldResult"><text>"A"</text></outputEntry>
+      </rule>
+    </decisionTable>
+  </decision>
+</definitions>

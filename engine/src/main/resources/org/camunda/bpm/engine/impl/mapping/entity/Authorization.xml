@@ -97,42 +97,6 @@
     </if>
   </update>
 
-  <update id="updateAuthorizationsByRootProcessInstanceId_mysql"
-          parameterType="java.util.Map">
-    update ${prefix}ACT_RU_AUTHORIZATION
-    <choose>
-      <when test="maxResults != null">
-        ${limitBeforeInUpdate} ${prefix}ACT_RU_AUTHORIZATION
-      </when>
-      <otherwise>
-        set REMOVAL_TIME_ = #{removalTime, jdbcType=TIMESTAMP}
-      </otherwise>
-    </choose>
-
-    where ROOT_PROC_INST_ID_ = #{rootProcessInstanceId, jdbcType=VARCHAR}
-    <if test="maxResults != null">
-      and (REMOVAL_TIME_ is null or REMOVAL_TIME_ != #{removalTime, jdbcType=TIMESTAMP})
-      ${limitAfterInUpdate}
-      set REMOVAL_TIME_ = #{removalTime, jdbcType=TIMESTAMP}
-    </if>
-  </update>
-
-  <update id="updateAuthorizationsByRootProcessInstanceId_mssql"
-          parameterType="java.util.Map">
-    update
-    <if test="maxResults != null">
-      ${limitBeforeWithoutOffset}
-    </if>
-    RES set
-    RES.REMOVAL_TIME_ = #{removalTime, jdbcType=TIMESTAMP}
-    FROM ${prefix}ACT_RU_AUTHORIZATION RES WITH (FORCESEEK)
-    where RES.ROOT_PROC_INST_ID_ = #{rootProcessInstanceId, jdbcType=VARCHAR}
-    <if test="maxResults != null">
-      and (REMOVAL_TIME_ is null or REMOVAL_TIME_ != #{removalTime, jdbcType=TIMESTAMP})
-      ${limitAfterWithoutOffset}
-    </if>
-  </update>
-
   <update id="updateAuthorizationsByProcessInstanceId"
           parameterType="java.util.Map">
     update
@@ -180,58 +144,6 @@
       </if>
   </update>
 
-  <update id="updateAuthorizationsByProcessInstanceId_mysql"
-          parameterType="java.util.Map">
-    update ${prefix}ACT_RU_AUTHORIZATION
-    <choose>
-      <when test="maxResults != null">
-        ${limitBeforeInUpdate} ${prefix}ACT_RU_AUTHORIZATION
-      </when>
-      <otherwise>
-        set REMOVAL_TIME_ = #{removalTime, jdbcType=TIMESTAMP}
-      </otherwise>
-    </choose>
-
-    where
-      <!-- task instances -->
-      (RESOURCE_ID_ IN (
-        SELECT ID_
-        FROM ${prefix}ACT_HI_TASKINST
-        WHERE PROC_INST_ID_ = #{processInstanceId, jdbcType=VARCHAR}
-      )
-      <!-- process instances -->
-      or RESOURCE_ID_ = #{processInstanceId, jdbcType=VARCHAR})
-      <if test="maxResults != null">
-        and (REMOVAL_TIME_ is null or REMOVAL_TIME_ != #{removalTime, jdbcType=TIMESTAMP})
-        ${limitAfterInUpdate}
-        set REMOVAL_TIME_ = #{removalTime, jdbcType=TIMESTAMP}
-      </if>
-  </update>
-
-  <update id="updateAuthorizationsByProcessInstanceId_mssql"
-          parameterType="java.util.Map">
-    update
-    <if test="maxResults != null">
-      ${limitBeforeWithoutOffset}
-    </if>
-    RES set
-    RES.REMOVAL_TIME_ = #{removalTime, jdbcType=TIMESTAMP}
-    FROM ${prefix}ACT_RU_AUTHORIZATION RES WITH (FORCESEEK)
-    where
-      <!-- task instances -->
-      (RES.RESOURCE_ID_ IN (
-        SELECT ID_
-        FROM ${prefix}ACT_HI_TASKINST
-        WHERE PROC_INST_ID_ = #{processInstanceId, jdbcType=VARCHAR}
-      )
-      <!-- process instances -->
-      or RES.RESOURCE_ID_ = #{processInstanceId, jdbcType=VARCHAR})
-      <if test="maxResults != null">
-        and (REMOVAL_TIME_ is null or REMOVAL_TIME_ != #{removalTime, jdbcType=TIMESTAMP})
-        ${limitAfterWithoutOffset}
-      </if>
-  </update>
-
   <!-- AUTHORIZATION DELETE -->
 
   <update id="deleteAuthorization" parameterType="org.camunda.bpm.engine.impl.persistence.entity.AuthorizationEntity">
@@ -275,16 +187,6 @@
     ${limitAfterWithoutOffset}
   </delete>
 
-  <delete id="deleteAuthorizationsByRemovalTime_oracle"
-          parameterType="org.camunda.bpm.engine.impl.db.ListQueryParameterObject">
-    <bind name="date" value="'REMOVAL_TIME_'"/>
-    <bind name="reportPeriodUnitName" value="'MINUTE'"/>
-    delete ${limitBeforeWithoutOffset} from ${prefix}ACT_RU_AUTHORIZATION
-    where REMOVAL_TIME_ &lt;= #{parameter.removalTime}
-    <include refid="andWhereMinuteInDateBetweenSql_oracle"/>
-    ${limitAfterWithoutOffset}
-  </delete>
-
   <delete id="deleteAuthorizationsByRemovalTime_postgres_or_db2"
           parameterType="org.camunda.bpm.engine.impl.db.ListQueryParameterObject">
     <bind name="date" value="'REMOVAL_TIME_'"/>
@@ -300,13 +202,6 @@
   <sql id="andWhereMinuteInDateBetweenSql">
     <if test="parameter.minuteFrom != null and parameter.minuteTo != null">
       AND ${datepart1}<include refid="org.camunda.bpm.engine.impl.persistence.entity.Commons.periodUnitFunction"/>${datepart2}${date}${datepart3}
-      between #{parameter.minuteFrom, jdbcType=INTEGER} and #{parameter.minuteTo, jdbcType=INTEGER}
-    </if>
-  </sql>
-
-  <sql id="andWhereMinuteInDateBetweenSql_oracle">
-    <if test="parameter.minuteFrom != null and parameter.minuteTo != null">
-      AND ${datepart1}${date}${datepart2}<include refid="org.camunda.bpm.engine.impl.persistence.entity.Commons.periodUnitFunction"/>${datepart3}
       between #{parameter.minuteFrom, jdbcType=INTEGER} and #{parameter.minuteTo, jdbcType=INTEGER}
     </if>
   </sql>
@@ -844,8 +739,7 @@
     <bind name="atomicChecks" value="authCheck.permissionChecks.atomicChecks" />
     <bind name="disjunctive" value="authCheck.permissionChecks.disjunctive" />
     <bind name="useLeftJoin" value="authCheck.useLeftJoin" />
-    <include refid="org.camunda.bpm.engine.impl.persistence.entity.AuthorizationEntity.authCheckJoinWithoutOnClauseWithBinding${authCheckMethodSuffix}" />
-    <!-- The suffix above is added to handle mssql differently (with UNION instead of OR for groups) -->
+    <include refid="org.camunda.bpm.engine.impl.persistence.entity.AuthorizationEntity.authCheckJoinWithoutOnClauseWithBinding" />
   </sql>
 
   <sql id="authCheckJoinWithoutOnClauseWithBinding">
@@ -863,29 +757,6 @@
     </if>
     )
     <include refid="org.camunda.bpm.engine.impl.persistence.entity.AuthorizationEntity.atomicChecksOnResourceTypeAndPerms"></include>
-    )
-  </sql>
-
-  <sql id="authCheckJoinWithoutOnClauseWithBinding_mssql">
-    <choose>
-      <when test="useLeftJoin != null &amp;&amp; useLeftJoin == true">left join</when>
-      <otherwise>inner join</otherwise>
-    </choose>
-    (
-    SELECT A.*
-    FROM ${prefix}ACT_RU_AUTHORIZATION A
-    WHERE A.TYPE_ &lt; 2
-    AND A.USER_ID_ in ( #{authCheck.authUserId, jdbcType=VARCHAR}, '*')
-    <include refid="org.camunda.bpm.engine.impl.persistence.entity.AuthorizationEntity.atomicChecksOnResourceTypeAndPerms"></include>
-    <if test="authGroupIds != null &amp;&amp; authGroupIds.size > 0">
-      UNION (
-      SELECT A.*
-      FROM ${prefix}ACT_RU_AUTHORIZATION A
-      WHERE A.TYPE_ &lt; 2
-      AND A.GROUP_ID_ IN <foreach item="item" index="index" collection="authGroupIds" open="(" separator="," close=")">#{item}</foreach>
-      <include refid="org.camunda.bpm.engine.impl.persistence.entity.AuthorizationEntity.atomicChecksOnResourceTypeAndPerms"></include>
-      )
-    </if>
     )
   </sql>
 
@@ -975,7 +846,7 @@
    input: "atomicChecks": list of PermissionCheck objects
   -->
   <sql id="conjunctiveAtomicChecks">
-    <!-- the BITAND function on databases like Oracle and DB2 takes exactly two arguments;
+    <!-- the H2 BITAND function takes exactly two arguments;
     Instead of BITAND(a, b, c), we generate BITAND(BITAND(a, b), c)) instead -->
     <foreach index="index" collection="atomicChecks">
       <if test="index &lt; atomicChecks.size - 1">
@@ -999,7 +870,7 @@
    input: "compositeChecks": a list of CompositePermissionCheck objects
   -->
   <sql id="conjunctiveCompositeChecks">
-    <!-- the BITAND function on databases like Oracle and DB2 takes exactly two arguments;
+    <!-- the H2 BITAND function takes exactly two arguments;
     Instead of BITAND(a, b, c), we generate BITAND(BITAND(a, b), c)) instead -->
     <foreach index="index" collection="compositeChecks">
       <if test="index &lt; compositeChecks.size - 1">

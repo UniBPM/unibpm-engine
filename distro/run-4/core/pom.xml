@@ -4,7 +4,7 @@
   <parent>
     <groupId>org.camunda.bpm.run</groupId>
     <artifactId>camunda-bpm-run-4-root</artifactId>
-    <version>7.25.1</version>
+    <version>7.25.2</version>
     <relativePath>..</relativePath>
   </parent>
   <artifactId>camunda-bpm-run-4-core</artifactId>
@@ -27,6 +27,11 @@
     <dependency>
       <groupId>org.camunda.bpm</groupId>
       <artifactId>camunda-engine-plugin-connect</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>org.camunda.connect</groupId>
+      <artifactId>camunda-connect-soap-http-client</artifactId>
+      <scope>runtime</scope>
     </dependency>
     <dependency>
       <groupId>org.camunda.spin</groupId>
@@ -59,8 +64,9 @@
       <artifactId>spring-webmvc</artifactId>
     </dependency>
     <dependency>
-      <groupId>org.graalvm.js</groupId>
-      <artifactId>js</artifactId>
+      <groupId>org.graalvm.polyglot</groupId>
+      <artifactId>js-community</artifactId>
+      <type>pom</type>
     </dependency>
     <dependency>
       <groupId>org.graalvm.js</groupId>
@@ -109,99 +115,15 @@
   <build>
     <resources>
       <resource>
-        <directory>${project.basedir}/../../run/core/src/main/resources</directory>
-      </resource>
-      <resource>
         <directory>src/main/resources</directory>
       </resource>
     </resources>
     <testResources>
       <testResource>
-        <directory>${project.basedir}/../../run/core/src/test/resources</directory>
-      </testResource>
-      <testResource>
         <directory>src/test/resources</directory>
       </testResource>
     </testResources>
     <plugins>
-      <plugin>
-        <groupId>org.apache.maven.plugins</groupId>
-        <artifactId>maven-resources-plugin</artifactId>
-        <executions>
-          <execution>
-            <id>copy-shared-sources</id>
-            <phase>generate-sources</phase>
-            <goals>
-              <goal>copy-resources</goal>
-            </goals>
-            <configuration>
-              <outputDirectory>${project.build.directory}/generated-sources/shared</outputDirectory>
-              <resources>
-                <resource>
-                  <directory>${project.basedir}/../../run/core/src/main/java</directory>
-                  <filtering>false</filtering>
-                  <excludes>
-                    <exclude>org/camunda/bpm/run/CamundaBpmRunRestConfiguration.java</exclude>
-                  </excludes>
-                </resource>
-              </resources>
-            </configuration>
-          </execution>
-          <execution>
-            <id>copy-shared-test-sources</id>
-            <phase>generate-test-sources</phase>
-            <goals>
-              <goal>copy-resources</goal>
-            </goals>
-            <configuration>
-              <outputDirectory>${project.build.directory}/generated-test-sources/shared</outputDirectory>
-              <resources>
-                <resource>
-                  <directory>${project.basedir}/../../run/core/src/test/java</directory>
-                  <filtering>false</filtering>
-                  <excludes>
-                    <exclude>org/camunda/bpm/run/test/AbstractRestTest.java</exclude>
-                    <exclude>org/camunda/bpm/run/test/config/rest/WadlDisabledTest.java</exclude>
-                    <exclude>org/camunda/bpm/run/test/config/https/HttpsConfigurationEnabledTest.java</exclude>
-                    <exclude>org/camunda/bpm/run/test/config/cors/CorsAuthenticationTest.java</exclude>
-                  </excludes>
-                </resource>
-              </resources>
-            </configuration>
-          </execution>
-        </executions>
-      </plugin>
-      <plugin>
-        <groupId>org.codehaus.mojo</groupId>
-        <artifactId>build-helper-maven-plugin</artifactId>
-        <version>3.2.0</version>
-        <executions>
-          <execution>
-            <id>add-shared-source</id>
-            <phase>generate-sources</phase>
-            <goals>
-              <goal>add-source</goal>
-            </goals>
-            <configuration>
-              <sources>
-                <source>${project.build.directory}/generated-sources/shared</source>
-              </sources>
-            </configuration>
-          </execution>
-          <execution>
-            <id>add-shared-tests</id>
-            <phase>generate-test-sources</phase>
-            <goals>
-              <goal>add-test-source</goal>
-            </goals>
-            <configuration>
-              <sources>
-                <source>${project.build.directory}/generated-test-sources/shared</source>
-              </sources>
-            </configuration>
-          </execution>
-        </executions>
-      </plugin>
       <plugin>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-maven-plugin</artifactId>

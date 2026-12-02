@@ -1,0 +1,16 @@
+This UniBPM Engine artifact redistributes the MyBatis 3.5.15 mapper and
+the relocated OGNL and Javassist libraries from MyBatis 3.6.0.
+The MyBatis distribution's META-INF/LICENSE and META-INF/NOTICE are retained.
+
+MyBatis 3.5.15 and MyBatis 3.6.0
+The MyBatis Team, Apache License 2.0
+https://github.com/mybatis/mybatis-3
+
+OGNL 3.4.16
+The OGNL authors and contributors, Apache License 2.0
+https://github.com/orphan-oss/ognl
+
+Javassist 3.33.0-GA
+Copyright (C) Shigeru Chiba and contributors.
+Redistributed under the Apache License 2.0 option offered by Javassist.
+https://github.com/jboss-javassist/javassist

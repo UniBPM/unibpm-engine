@@ -279,18 +279,6 @@
         "h2",
         "",
         "dependency"
-      ],
-      [
-        "org.apache.maven.plugins",
-        "maven-resources-plugin",
-        "",
-        "plugin"
-      ],
-      [
-        "org.codehaus.mojo",
-        "build-helper-maven-plugin",
-        "3.2.0",
-        "plugin"
       ]
     ]
   },
@@ -326,18 +314,6 @@
         "spring-boot-resttestclient",
         "",
         "dependency"
-      ],
-      [
-        "org.apache.maven.plugins",
-        "maven-resources-plugin",
-        "",
-        "plugin"
-      ],
-      [
-        "org.codehaus.mojo",
-        "build-helper-maven-plugin",
-        "3.2.0",
-        "plugin"
       ]
     ]
   },
@@ -379,18 +355,6 @@
         "maven-failsafe-plugin",
         "",
         "plugin"
-      ],
-      [
-        "org.apache.maven.plugins",
-        "maven-resources-plugin",
-        "",
-        "plugin"
-      ],
-      [
-        "org.codehaus.mojo",
-        "build-helper-maven-plugin",
-        "3.2.0",
-        "plugin"
       ]
     ]
   },
@@ -414,18 +378,6 @@
         "h2",
         "",
         "dependency"
-      ],
-      [
-        "org.apache.maven.plugins",
-        "maven-resources-plugin",
-        "",
-        "plugin"
-      ],
-      [
-        "org.codehaus.mojo",
-        "build-helper-maven-plugin",
-        "3.2.0",
-        "plugin"
       ]
     ]
   },
@@ -541,9 +493,9 @@
         "dependency"
       ],
       [
-        "com.sun.xml.bind",
-        "jaxb-impl",
-        "${version.xml.jaxb-impl4}",
+        "org.glassfish.jaxb",
+        "jaxb-runtime",
+        "",
         "dependency"
       ],
       [
@@ -557,18 +509,6 @@
         "spring-boot-jackson2",
         "",
         "dependency"
-      ],
-      [
-        "org.apache.maven.plugins",
-        "maven-resources-plugin",
-        "",
-        "plugin"
-      ],
-      [
-        "org.codehaus.mojo",
-        "build-helper-maven-plugin",
-        "3.2.0",
-        "plugin"
       ]
     ]
   },
@@ -658,8 +598,8 @@
         "dependency"
       ],
       [
-        "org.graalvm.js",
-        "js",
+        "org.graalvm.polyglot",
+        "js-community",
         "",
         "dependency"
       ],
@@ -706,18 +646,6 @@
         "dependency"
       ],
       [
-        "org.apache.maven.plugins",
-        "maven-resources-plugin",
-        "",
-        "plugin"
-      ],
-      [
-        "org.codehaus.mojo",
-        "build-helper-maven-plugin",
-        "3.2.0",
-        "plugin"
-      ],
-      [
         "org.springframework.boot",
         "spring-boot-maven-plugin",
         "",
@@ -747,18 +675,6 @@
       "skip-third-party-bom": "false"
     },
     "externalDeclarations": [
-      [
-        "org.apache.maven.plugins",
-        "maven-resources-plugin",
-        "",
-        "plugin"
-      ],
-      [
-        "org.codehaus.mojo",
-        "build-helper-maven-plugin",
-        "3.2.0",
-        "plugin"
-      ],
       [
         "org.apache.maven.plugins",
         "maven-dependency-plugin",
@@ -896,18 +812,20 @@
     ]
   },
   "distro/run-4/pom.xml": {
-    "properties": {},
+    "properties": {
+      "version.graal.js-run4": "25.0.5.1"
+    },
     "externalDeclarations": [
       [
-        "org.graalvm.js",
-        "js",
-        "${version.graal.js}",
+        "org.graalvm.polyglot",
+        "js-community",
+        "${version.graal.js-run4}",
         "dependency"
       ],
       [
         "org.graalvm.js",
         "js-scriptengine",
-        "${version.graal.js}",
+        "${version.graal.js-run4}",
         "dependency"
       ]
     ]
@@ -962,18 +880,6 @@
         "spring-boot-starter-restclient-test",
         "",
         "dependency"
-      ],
-      [
-        "org.apache.maven.plugins",
-        "maven-resources-plugin",
-        "",
-        "plugin"
-      ],
-      [
-        "org.codehaus.mojo",
-        "build-helper-maven-plugin",
-        "3.2.0",
-        "plugin"
       ]
     ]
   },
@@ -1032,7 +938,7 @@
   },
   "bom/camunda-bom-spring-boot-4/pom.xml": {
     "properties": {
-      "version.tomcat-boot4": "11.0.27"
+      "version.tomcat-boot4": "11.0.29"
     },
     "externalDeclarations": [
       [
@@ -1098,14 +1004,14 @@
       [
         "org.springframework.boot",
         "spring-boot-dependencies",
-        "4.1.2",
+        "4.1.3",
         "dependency"
       ]
     ]
   },
   "bom/camunda-spring-boot-4-parent/pom.xml": {
     "properties": {
-      "tomcat.version": "11.0.27",
+      "tomcat.version": "11.0.29",
       "httpclient5.version": "5.6.5",
       "httpcore5.version": "5.4.4"
     },
@@ -1113,7 +1019,7 @@
     "externalParent": [
       "org.springframework.boot",
       "spring-boot-starter-parent",
-      "4.1.2"
+      "4.1.3"
     ]
   }
 }

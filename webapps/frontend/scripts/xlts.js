@@ -15,6 +15,11 @@
  * limitations under the License.
  */
 
+if (process.env.PREPARE_PUBLIC_MAVEN === 'true') {
+  console.log('XLTS installation skipped for the public release.'); // eslint-disable-line
+  process.exit(0);
+}
+
 const scope = 'neverendingsupport';
 
 const {execSync} = require('child_process');
@@ -39,17 +44,12 @@ const lastOpenSourceVersions = {
   'angular-ui-bootstrap': '2.5.6'
 };
 
-const getVersionPostFix = angularPackage =>
-  angularPackage === 'angular' ? '' : '-' + angularPackage.split('-')[1];
-
 const getDependencyVersion = (nameSpace, npmPackage, xltsVersion) => {
   switch (nameSpace) {
     case 'angularjs-essentials':
       return `${npmPackage}@npm:@${scope}/${nameSpace}@${lastOpenSourceVersions[npmPackage]}-${npmPackage}-${xltsVersion}`;
     case 'angular':
-      return `${npmPackage}@npm:@${scope}/angularjs@${xltsVersion}${getVersionPostFix(
-        npmPackage
-      )}`;
+      return `${npmPackage}@npm:@${scope}/${npmPackage.replace(/^angular/, 'angularjs')}@${xltsVersion}`;
     default:
       return `${npmPackage}@npm:@${scope}/${npmPackage}@${xltsVersion}`;
   }

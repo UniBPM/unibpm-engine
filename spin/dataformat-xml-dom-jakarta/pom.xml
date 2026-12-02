@@ -8,14 +8,14 @@
   <parent>
     <groupId>org.camunda.spin</groupId>
     <artifactId>camunda-spin-root</artifactId>
-    <version>7.25.1</version>
+    <version>7.25.2</version>
   </parent>
 
   <artifactId>camunda-spin-dataformat-xml-dom-jakarta</artifactId>
   <name>camunda Spin - DOM XML data format Jakarta</name>
 
   <properties>
-    <jaxb-runtime.version>4.0.1</jaxb-runtime.version>
+    <jaxb-runtime.version>4.0.9</jaxb-runtime.version>
   </properties>
 
   <dependencies>
@@ -38,14 +38,13 @@
       <groupId>jakarta.xml.bind</groupId>
       <artifactId>jakarta.xml.bind-api</artifactId>
       <version>${version.jakarta.xml.bind-api}</version>
-      <scope>provided</scope>
     </dependency>
 
     <dependency>
       <groupId>org.glassfish.jaxb</groupId>
       <artifactId>jaxb-runtime</artifactId>
       <version>${jaxb-runtime.version}</version>
-      <scope>test</scope>
+      <scope>runtime</scope>
     </dependency>
 
     <dependency>

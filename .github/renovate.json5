@@ -44,13 +44,11 @@
         "!/^com.fasterxml.uuid/",
         "!/^com.fasterxml.jackson/",
         "!/^org.camunda.feel/",
-        "!/^io.quarkus/",
         "!/^ch.qos.logback/",
         "!/^org.graalvm/",
         "!/^com.google.code.gson/",
         "!/^org.postgresql/",
         "!/^com.h2database/",
-        "!/^com.mysql/",
         "!/^org.jboss.resteasy/",
         "!/^org.apache.groovy/"
       ],

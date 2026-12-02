@@ -5,7 +5,7 @@
 Первый контролируемый корпоративный релиз fork Camunda Platform 7.24.0
 Community Edition для UniBPM. Релиз закрепляет исходную базу, поддерживаемый
 Maven scope и управляемую публикацию в корпоративный GitLab Package Registry.
-Runtime-приложение и Jib-образ собираются отдельно в `reunico/unibpm`.
+Потребительское приложение и его Jib-образ собираются отдельно.
 
 ## Базовая версия
 
@@ -84,24 +84,10 @@ scanner, integrity, входных данных и сети останавлив
 
 ## Maven publication
 
-Версия `7.24.0-unibpm.1` опубликована из commit
-`92dc17a3bf58e04820ee26de1289aaf4130e8b12` в
-[pipeline 4350](https://scm.reunico.com/reunico/unibpm-engine/-/pipelines/4350).
-JSON/TXT receipts фиксируют 37 координат и время `2026-08-14T12:20:46Z`.
-SHA-256 publication manifest:
-`0f986bfbc3c84080d02c80d25be0fa11dccf04b2e51e1186ee81712841aa1ce9`.
-
-Репозиторий: [GitLab Maven Registry, project 14](https://scm.reunico.com/api/v4/projects/14/packages/maven).
-Публикация выполняется вручную с защищённой `development` через
-allowlisted `deploy:deploy-file`, с проверкой checksum и remote readback.
-Повторная публикация в рамках подготовки этой документации не выполнялась.
-
-Политика неизменяемости требует `Allow duplicates = ON` и исключение
-`7\.24\.0-unibpm\.[0-9]+`, закрывающее семейство fork release для duplicates.
-Publisher требует `SAFE_TARGETED_IMMUTABLE`; upload многофайловый и не является
-атомарным. Исправления выпускаются новой версией, без перезаписи этого релиза.
-Tag pipeline не содержит Maven publication job; проверка текущих rules дала
-`TAG_MAVEN_WRITE: IMPOSSIBLE`.
+Версия `7.24.0-unibpm.1` опубликована во внутреннем Maven-реестре из коммита
+`92dc17a3bf58e04820ee26de1289aaf4130e8b12`. Отчёты публикации фиксируют
+37 координат и время `2026-08-14T12:20:46Z`. Контрольные суммы и данные исходной
+ревизии приведены в [описании выпуска](BASELINE.md).
 
 ## UniBPM validation
 

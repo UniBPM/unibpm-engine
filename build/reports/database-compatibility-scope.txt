@@ -1,7 +1,7 @@
 UniBPM database compatibility scope
 Baseline: upstream/7.24
-Governed file count: 607
-SQL file count: 546
+Governed file count: 240
+SQL file count: 179
 XML/MyBatis ACT_* file count: 57
 Liquibase resource count: 3
 Other database resource count: 1

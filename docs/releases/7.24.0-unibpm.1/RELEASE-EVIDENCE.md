@@ -22,17 +22,15 @@ identifies the sources that produced the Maven artifacts.
 
 | Item | Value |
 | --- | --- |
-| Registry | [Project 14 Maven Registry](https://scm.reunico.com/api/v4/projects/14/packages/maven) |
 | Version | `7.24.0-unibpm.1` |
 | Coordinate count | 37 = 24 runtime + 13 supporting POM |
-| Publication pipeline | [4350](https://scm.reunico.com/reunico/unibpm-engine/-/pipelines/4350) |
 | Manifest SHA-256 | `0f986bfbc3c84080d02c80d25be0fa11dccf04b2e51e1186ee81712841aa1ce9` |
 | Receipt publication time | `2026-08-14T12:20:46Z` |
 
 Both locally available publication receipts were inspected and matched against
 Git and the exact manifest bytes. Their hashes are recorded in
 [BASELINE.md](BASELINE.md); the original files are expected from
-`release:maven-publish` in pipeline 4350. They are not duplicated in this commit.
+`release:maven-publish`. They are not duplicated in this commit.
 
 The checked-in manifest intentionally remains scope evidence with
 `publicationExecuted: false`. The separate receipt is the publication record.
@@ -42,11 +40,10 @@ No artifact, manifest or receipt is regenerated to imply a new publication.
 
 | Pipeline | Evidence status |
 | --- | --- |
-| [Maven publication 4350](https://scm.reunico.com/reunico/unibpm-engine/-/pipelines/4350) | ID, URL, source and completed 37-coordinate publication are recorded in both receipts. Individual job results/logs were not independently retrieved in this audit. |
-| Tag pipeline for `7.24.0-unibpm.1` | `NOT_RECORDED`; ID/URL/result: `NEEDS_OWNER_INPUT`. Anonymous project API returned HTTP 404; this does not prove that the pipeline is absent. |
+| Maven publication | Both receipts record the source revision and the completed 37-coordinate publication. Individual job outcomes were unavailable in this review. |
+| Tag pipeline for `7.24.0-unibpm.1` | `NOT_RECORDED`. |
 
-The [CI definition](../../../.gitlab/ci/fork-release.yml) is unchanged between
-the release source and the reviewed documentation base. It requires toolchain,
+The CI definition at the release source revision requires toolchain,
 release-tooling tests, Checkstyle, compatibility guards, negative controls,
 Maven verify, fresh consumer, PostgreSQL 16, SBOM/license checks, dependency
 scan and Docker-scope checks before publication. `release:maven-policy` is
@@ -82,7 +79,7 @@ changes. No publication command or live policy-changing operation was run.
 ## Expected GitLab Release artifacts
 
 Generated paths below are relative to `build/reports/` unless stated otherwise.
-Pipeline 4350 is the publication-associated source to preserve. Actual artifact
+The publication pipeline is the source of these artifacts. Actual artifact
 availability and job IDs need confirmation in GitLab; a path in CI is not proof
 that an artifact is still downloadable. A later tag run must be labelled with
 its own pipeline ID and must not replace the original publication receipt.
@@ -91,21 +88,21 @@ its own pipeline ID and must not replace the original publication receipt.
 | --- | --- | --- |
 | [RELEASE-NOTES.ru.md](RELEASE-NOTES.ru.md) | This docs change after review/merge | Russian GitLab Release description and supported-scope summary. |
 | [BASELINE.md](BASELINE.md) | This docs change after review/merge | Immutable source/tag, toolchain and publication identity. |
-| [DEV-STAGE-SMOKE.md](DEV-STAGE-SMOKE.md) and owner smoke attachments | This docs change plus `reunico/unibpm` build/deployment and QA evidence; pipeline IDs `NEEDS_OWNER_INPUT` | Local/dev/stage results, actual consumer SHA, images and digests. Incomplete until owner inputs are attached. |
-| `unibpm-release-sbom.cdx.json` and `.json.sha256` | `fork:sbom`, pipeline 4350 | CycloneDX 1.6 publication dependency-exposure SBOM and checksum; not the deployed-image SBOM. |
-| `publication-manifest.json` and `publication-manifest.txt` | `release:maven-publish`, pipeline 4350; generated/checked by release tooling | Exact 37-coordinate publication list; JSON must match the recorded manifest SHA-256. Existing [JSON](../../../build/reports/publication-manifest.json) and [text](../../../build/reports/publication-manifest.txt) are also tracked scope evidence. |
-| `maven-publication-receipt.json` | `release:maven-publish`, pipeline 4350 | Machine-readable version/source/pipeline/registry/count/time/manifest binding after remote verification. |
-| `maven-publication-receipt.txt` | `release:maven-publish`, pipeline 4350 | Human-readable publication receipt with the same fields. |
-| `publication-checksums.sha256`, `publication-progress.tsv` | `release:maven-publish`, pipeline 4350 | Per-file checksums and publication/readback or safe-resume events. |
-| CI results: job URLs/logs and `**/target/{surefire,failsafe}-reports/*.xml` | `fork:maven-verify`, `fork:postgresql16` and other verification jobs, pipeline 4350; tag pipeline separately when identified | Source-bound gate results, test counts, failures and skips. |
-| `verification-reactor.txt` | `fork:maven-verify` and `release:maven-publish`, pipeline 4350 | Verification command, expanded reactor and aggregate test result. The [tracked pre-release report](../../../build/reports/verification-reactor.txt) is dated 2026-08-11, not evidence of a new tag run. |
-| `postgresql16.txt` | `fork:postgresql16`, pipeline 4350 | Actual ephemeral CI server version and successful engine persistence-test result; not dev/stage database proof. |
-| `publication-consumer-smoke.txt` | `fork:fresh-consumer`, `fork:sbom`, `release:maven-publish`, pipeline 4350 | Isolated 37-coordinate resolution and synthetic-consumer test result; [tracked report](../../../build/reports/publication-consumer-smoke.txt) is available. |
-| `license-compliance.txt` | `fork:sbom`, pipeline 4350 | License metadata completeness and exact approved-license-label policy result. |
-| `fork-dependency-scan-osv.json`, `fork-dependency-scan-summary.txt` | `fork:dependency-scan`, pipeline 4350 | OSV findings, severity summary, scanner version and scan scope/time; CI artifacts not available locally in this audit. Preserve them, including any findings. |
-| `gitlab-maven-policy.txt` | `release:maven-policy`, pipeline 4350 | Evidence of targeted server-side immutability at publication time; current live policy was not rechecked. |
-| `checkstyle.txt`, compatibility reports, negative-control job log | `fork:checkstyle`, `fork:compatibility`, `fork:negative-controls`, pipeline 4350 | Style, source compatibility and fail-closed guard evidence. |
-| `docker-scope.txt` | `fork:docker-scope`, pipeline 4350 | Confirms that this fork publishes Maven artifacts, not a runtime image. |
+| [DEV-STAGE-SMOKE.md](DEV-STAGE-SMOKE.md) and owner smoke attachments | Consumer application build, deployment and QA evidence | Local/dev/stage results, actual consumer SHA, images and digests. Incomplete until owner inputs are attached. |
+| `unibpm-release-sbom.cdx.json` and `.json.sha256` | `fork:sbom` | CycloneDX 1.6 publication dependency-exposure SBOM and checksum; not the deployed-image SBOM. |
+| `publication-manifest.json` and `publication-manifest.txt` | `release:maven-publish`; generated/checked by release tooling | Exact 37-coordinate publication list at the release revision. JSON must match the recorded manifest SHA-256. |
+| `maven-publication-receipt.json` | `release:maven-publish` | Machine-readable version/source/pipeline/registry/count/time/manifest binding after remote verification. |
+| `maven-publication-receipt.txt` | `release:maven-publish` | Human-readable publication receipt with the same fields. |
+| `publication-checksums.sha256`, `publication-progress.tsv` | `release:maven-publish` | Per-file checksums and publication/readback or safe-resume events. |
+| CI results: job URLs/logs and `**/target/{surefire,failsafe}-reports/*.xml` | `fork:maven-verify`, `fork:postgresql16` and other verification jobs; tag pipeline separately when identified | Source-bound gate results, test counts, failures and skips. |
+| `verification-reactor.txt` | `fork:maven-verify` and `release:maven-publish` | Verification command, expanded reactor and aggregate test result. The historical pre-release report is dated 2026-08-11. |
+| `postgresql16.txt` | `fork:postgresql16` | Actual ephemeral CI server version and successful engine persistence-test result; not dev/stage database proof. |
+| `publication-consumer-smoke.txt` | `fork:fresh-consumer`, `fork:sbom`, `release:maven-publish` | Isolated 37-coordinate resolution and synthetic-consumer test result. |
+| `license-compliance.txt` | `fork:sbom` | License metadata completeness and exact approved-license-label policy result. |
+| `fork-dependency-scan-osv.json`, `fork-dependency-scan-summary.txt` | `fork:dependency-scan` | OSV findings, severity summary, scanner version and scan scope/time; CI artifacts not available locally in this audit. Preserve them, including any findings. |
+| `gitlab-maven-policy.txt` | `release:maven-policy` | Evidence of targeted server-side immutability at publication time; current live policy was not rechecked. |
+| `checkstyle.txt`, compatibility reports, negative-control job log | `fork:checkstyle`, `fork:compatibility`, `fork:negative-controls` | Style, source compatibility and fail-closed guard evidence. |
+| `docker-scope.txt` | `fork:docker-scope` | Confirms that this fork publishes Maven artifacts, not a runtime image. |
 
 ### Artifact retention and interpretation
 

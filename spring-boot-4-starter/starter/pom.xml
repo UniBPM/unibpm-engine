@@ -4,7 +4,7 @@
   <parent>
     <groupId>org.camunda.bpm.springboot.project</groupId>
     <artifactId>camunda-bpm-spring-boot-4-starter-root</artifactId>
-    <version>7.25.1</version>
+    <version>7.25.2</version>
   </parent>
   <groupId>org.camunda.bpm.springboot</groupId>
   <artifactId>camunda-bpm-spring-boot-starter-4</artifactId>
@@ -130,9 +130,9 @@
       <scope>test</scope>
     </dependency>
     <dependency>
-      <groupId>com.sun.xml.bind</groupId>
-      <artifactId>jaxb-impl</artifactId>
-      <version>${version.xml.jaxb-impl4}</version>
+      <groupId>org.glassfish.jaxb</groupId>
+      <artifactId>jaxb-runtime</artifactId>
+      <scope>runtime</scope>
     </dependency>
     <dependency>
       <groupId>org.springframework.boot</groupId>
@@ -146,103 +146,14 @@
   <build>
     <resources>
       <resource>
-        <directory>${project.basedir}/../../spring-boot-starter/starter/src/main/resources</directory>
-        <filtering>true</filtering>
-      </resource>
-      <resource>
         <directory>src/main/resources</directory>
         <filtering>true</filtering>
       </resource>
     </resources>
     <testResources>
       <testResource>
-        <directory>${project.basedir}/../../spring-boot-starter/starter/src/test/resources</directory>
-      </testResource>
-      <testResource>
         <directory>src/test/resources</directory>
       </testResource>
     </testResources>
-    <plugins>
-      <plugin>
-        <groupId>org.apache.maven.plugins</groupId>
-        <artifactId>maven-resources-plugin</artifactId>
-        <executions>
-          <execution>
-            <id>copy-shared-sources</id>
-            <phase>generate-sources</phase>
-            <goals>
-              <goal>copy-resources</goal>
-            </goals>
-            <configuration>
-              <outputDirectory>${project.build.directory}/generated-sources/shared</outputDirectory>
-              <resources>
-                <resource>
-                  <directory>${project.basedir}/../../spring-boot-starter/starter/src/main/java</directory>
-                  <filtering>false</filtering>
-                  <excludes>
-                    <exclude>org/camunda/bpm/spring/boot/starter/CamundaBpmActuatorConfiguration.java</exclude>
-                    <exclude>org/camunda/bpm/spring/boot/starter/CamundaBpmAutoConfiguration.java</exclude>
-                    <exclude>org/camunda/bpm/spring/boot/starter/actuator/JobExecutorHealthIndicator.java</exclude>
-                    <exclude>org/camunda/bpm/spring/boot/starter/actuator/ProcessEngineHealthIndicator.java</exclude>
-                  </excludes>
-                </resource>
-              </resources>
-            </configuration>
-          </execution>
-          <execution>
-            <id>copy-shared-test-sources</id>
-            <phase>generate-test-sources</phase>
-            <goals>
-              <goal>copy-resources</goal>
-            </goals>
-            <configuration>
-              <outputDirectory>${project.build.directory}/generated-test-sources/shared</outputDirectory>
-              <resources>
-                <resource>
-                  <directory>${project.basedir}/../../spring-boot-starter/starter/src/test/java</directory>
-                  <filtering>false</filtering>
-                  <excludes>
-                    <exclude>org/camunda/bpm/spring/boot/starter/CamundaBpmActuatorConfigurationIT.java</exclude>
-                    <exclude>org/camunda/bpm/spring/boot/starter/actuator/JobExecutorHealthIndicatorTest.java</exclude>
-                    <exclude>org/camunda/bpm/spring/boot/starter/actuator/ProcessEngineHealthIndicatorTest.java</exclude>
-                  </excludes>
-                </resource>
-              </resources>
-            </configuration>
-          </execution>
-        </executions>
-      </plugin>
-      <plugin>
-        <groupId>org.codehaus.mojo</groupId>
-        <artifactId>build-helper-maven-plugin</artifactId>
-        <version>3.2.0</version>
-        <executions>
-          <execution>
-            <id>add-shared-sources</id>
-            <phase>generate-sources</phase>
-            <goals>
-              <goal>add-source</goal>
-            </goals>
-            <configuration>
-              <sources>
-                <source>${project.build.directory}/generated-sources/shared</source>
-              </sources>
-            </configuration>
-          </execution>
-          <execution>
-            <id>add-shared-test-sources</id>
-            <phase>generate-test-sources</phase>
-            <goals>
-              <goal>add-test-source</goal>
-            </goals>
-            <configuration>
-              <sources>
-                <source>${project.build.directory}/generated-test-sources/shared</source>
-              </sources>
-            </configuration>
-          </execution>
-        </executions>
-      </plugin>
-    </plugins>
   </build>
 </project>

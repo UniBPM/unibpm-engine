@@ -14,23 +14,8 @@
   <parent>
     <groupId>org.camunda.bpm</groupId>
     <artifactId>camunda-external-task-client-root</artifactId>
-    <version>7.25.1</version>
+    <version>7.25.2</version>
   </parent>
-
-  <properties>
-    <engine.runtime>${project.build.directory}/camunda-tomcat</engine.runtime>
-    <tomcat.runtime>${engine.runtime}/server/apache-tomcat-${version.tomcat}</tomcat.runtime>
-    <http.port>${tomcat.connector.http.port}</http.port>
-
-    <tomcat.connector.http.port>50080</tomcat.connector.http.port>
-    <tomcat.connector.http.redirectPort>50443</tomcat.connector.http.redirectPort>
-    <tomcat.connector.ajp.port>50009</tomcat.connector.ajp.port>
-    <tomcat.connector.ajp.redirectPort>50443</tomcat.connector.ajp.redirectPort>
-    <tomcat.server.port>50005</tomcat.server.port>
-
-    <cargo.timeout>240000</cargo.timeout>
-    <cargo.deploy.timeout>60000</cargo.deploy.timeout>
-  </properties>
 
   <dependencyManagement>
     <dependencies>
@@ -90,6 +75,12 @@
     </dependency>
 
     <dependency>
+      <groupId>org.slf4j</groupId>
+      <artifactId>slf4j-jdk14</artifactId>
+      <scope>test</scope>
+    </dependency>
+
+    <dependency>
       <groupId>org.assertj</groupId>
       <artifactId>assertj-core</artifactId>
       <scope>test</scope>
@@ -122,17 +113,63 @@
     </dependency>
 
     <dependency>
-      <groupId>org.camunda.bpm.tomcat</groupId>
-      <artifactId>camunda-tomcat-assembly</artifactId>
-      <version>${project.version}</version>
-      <type>tar.gz</type>
+      <groupId>org.apache.tomcat.embed</groupId>
+      <artifactId>tomcat-embed-core</artifactId>
+      <!-- Use the Tomcat 10.1 release used by Run 3. -->
+      <version>10.1.60</version>
+      <scope>test</scope>
+    </dependency>
+
+    <dependency>
+      <groupId>org.camunda.bpm</groupId>
+      <artifactId>camunda-engine</artifactId>
+      <scope>test</scope>
+    </dependency>
+
+    <dependency>
+      <groupId>com.h2database</groupId>
+      <artifactId>h2</artifactId>
+      <scope>test</scope>
+    </dependency>
+
+    <dependency>
+      <groupId>org.camunda.bpm</groupId>
+      <artifactId>camunda-engine-plugin-spin</artifactId>
+      <scope>test</scope>
+    </dependency>
+
+    <dependency>
+      <groupId>org.camunda.bpm</groupId>
+      <artifactId>camunda-engine-plugin-connect</artifactId>
+      <scope>test</scope>
+    </dependency>
+
+    <dependency>
+      <groupId>org.camunda.connect</groupId>
+      <artifactId>camunda-connect-connectors-all</artifactId>
       <scope>test</scope>
       <exclusions>
         <exclusion>
-          <artifactId>slf4j-api</artifactId>
-          <groupId>org.slf4j</groupId>
+          <groupId>org.camunda.connect</groupId>
+          <artifactId>camunda-connect-http-client</artifactId>
+        </exclusion>
+        <exclusion>
+          <groupId>org.camunda.connect</groupId>
+          <artifactId>camunda-connect-soap-http-client</artifactId>
         </exclusion>
       </exclusions>
+    </dependency>
+
+    <dependency>
+      <groupId>org.graalvm.js</groupId>
+      <artifactId>js</artifactId>
+      <scope>test</scope>
+    </dependency>
+
+    <dependency>
+      <groupId>org.graalvm.js</groupId>
+      <artifactId>js-scriptengine</artifactId>
+      <scope>test</scope>
     </dependency>
 
     <dependency>
@@ -140,8 +177,14 @@
       <artifactId>camunda-engine-rest-jakarta</artifactId>
       <scope>test</scope>
       <type>war</type>
-      <classifier>tomcat</classifier>
       <version>${project.version}</version>
+    </dependency>
+
+    <dependency>
+      <groupId>org.jboss.resteasy</groupId>
+      <artifactId>resteasy-core</artifactId>
+      <version>6.2.3.Final</version>
+      <scope>test</scope>
     </dependency>
 
     <dependency>
@@ -150,6 +193,13 @@
       <scope>test</scope>
       <type>war</type>
       <version>${project.version}</version>
+    </dependency>
+
+    <dependency>
+      <groupId>jakarta.xml.bind</groupId>
+      <artifactId>jakarta.xml.bind-api</artifactId>
+      <version>${version.jakarta.xml.bind-api}</version>
+      <scope>provided</scope>
     </dependency>
 
     <dependency>
@@ -202,22 +252,13 @@
         <artifactId>maven-dependency-plugin</artifactId>
         <executions>
           <execution>
-            <phase>generate-resources</phase>
+            <id>resolve-integration-test-wars</id>
+            <phase>pre-integration-test</phase>
             <goals>
-              <goal>unpack</goal>
+              <goal>properties</goal>
             </goals>
             <configuration>
               <skip>${skipTests}</skip>
-              <artifactItems>
-                <artifactItem>
-                  <groupId>org.camunda.bpm.tomcat</groupId>
-                  <artifactId>camunda-tomcat-assembly</artifactId>
-                  <version>${project.version}</version>
-                  <type>tar.gz</type>
-                  <outputDirectory>${engine.runtime}</outputDirectory>
-                  <overWrite>true</overWrite>
-                </artifactItem>
-              </artifactItems>
             </configuration>
           </execution>
         </executions>
@@ -227,6 +268,22 @@
         <artifactId>maven-failsafe-plugin</artifactId>
         <configuration>
           <redirectTestOutputToFile>true</redirectTestOutputToFile>
+          <!-- Keep the process application and its deployment descriptor inside its WAR. -->
+          <classpathDependencyExcludes>
+            <classpathDependencyExclude>org.camunda.bpm.qa:engine-variable-test</classpathDependencyExclude>
+          </classpathDependencyExcludes>
+          <systemPropertyVariables>
+            <client.it.buildDirectory>${project.build.directory}</client.it.buildDirectory>
+            <client.it.restWar>${org.camunda.bpm:camunda-engine-rest-jakarta:war}</client.it.restWar>
+            <client.it.processApplicationWar>${org.camunda.bpm.qa:engine-variable-test:war}</client.it.processApplicationWar>
+            <client.it.processApplicationClasses>${org.camunda.bpm.qa:engine-variable-test:jar:classes}</client.it.processApplicationClasses>
+          </systemPropertyVariables>
+          <properties>
+            <property>
+              <name>listener</name>
+              <value>org.camunda.bpm.client.util.EmbeddedClientTestServer</value>
+            </property>
+          </properties>
         </configuration>
         <executions>
           <execution>
@@ -236,77 +293,6 @@
             </goals>
           </execution>
         </executions>
-      </plugin>
-
-      <plugin>
-        <groupId>org.codehaus.cargo</groupId>
-        <artifactId>cargo-maven3-plugin</artifactId>
-        <executions>
-          <execution>
-            <id>start-container</id>
-            <phase>pre-integration-test</phase>
-            <goals>
-              <goal>start</goal>
-            </goals>
-          </execution>
-          <execution>
-            <id>stop-container</id>
-            <phase>post-integration-test</phase>
-            <goals>
-              <goal>stop</goal>
-            </goals>
-          </execution>
-        </executions>
-        <configuration>
-          <skip>${skipTests}</skip>
-          <!-- Container configuration -->
-          <container>
-            <type>installed</type>
-            <containerId>tomcat10x</containerId>
-            <append>false</append>
-            <home>${tomcat.runtime}</home>
-            <timeout>${cargo.timeout}</timeout>
-            <log>${tomcat.runtime}/logs/catalina.out</log>
-          </container>
-          <configuration>
-            <type>standalone</type>
-            <home>${project.build.directory}/cargo-config-tomcat</home>
-            <properties>
-              <cargo.servlet.port>${tomcat.connector.http.port}</cargo.servlet.port>
-              <cargo.tomcat.ajp.port>${tomcat.connector.ajp.port}</cargo.tomcat.ajp.port>
-              <cargo.start.jvmargs>-Djava.security.egd=file:/dev/./urandom</cargo.start.jvmargs>
-            </properties>
-            <files>
-              <copy>
-                <configfile>true</configfile>
-                <file>${project.basedir}/src/it/resources/tomcat/bpm-platform.xml</file>
-                <tofile>conf/bpm-platform.xml</tofile>
-                <overwrite>true</overwrite>
-              </copy>
-            </files>
-          </configuration>
-          <deployables>
-            <deployable>
-              <groupId>org.camunda.bpm</groupId>
-              <artifactId>camunda-engine-rest-jakarta</artifactId>
-              <type>war</type>
-              <classifier>tomcat</classifier>
-              <pingURL>
-                http://localhost:${tomcat.connector.http.port}/engine-rest/engine/default/process-definition
-              </pingURL>
-              <pingTimeout>${cargo.deploy.timeout}</pingTimeout>
-              <properties>
-                <context>engine-rest</context>
-              </properties>
-            </deployable>
-            <deployable>
-              <groupId>org.camunda.bpm.qa</groupId>
-              <artifactId>engine-variable-test</artifactId>
-              <type>war</type>
-            </deployable>
-          </deployables>
-          <wait>false</wait>
-        </configuration>
       </plugin>
 
     </plugins>

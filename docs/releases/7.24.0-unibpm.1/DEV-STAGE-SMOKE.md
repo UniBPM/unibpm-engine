@@ -17,7 +17,6 @@ Status meanings:
 | --- | --- |
 | Version | `7.24.0-unibpm.1` |
 | Fork source SHA | `92dc17a3bf58e04820ee26de1289aaf4130e8b12` |
-| Maven pipeline | [4350](https://scm.reunico.com/reunico/unibpm-engine/-/pipelines/4350) |
 | Maven coordinate count | 37: 24 runtime + 13 supporting POM |
 
 Publication provenance: [BASELINE.md](BASELINE.md).
@@ -26,34 +25,27 @@ Publication provenance: [BASELINE.md](BASELINE.md).
 
 | Field | Value |
 | --- | --- |
-| UniBPM repository | `reunico/unibpm` |
 | Consumer commit used for accepted dev/stage deployment | `NEEDS_OWNER_INPUT` |
 | Image | `NEEDS_OWNER_INPUT` |
 | Image digest | `NEEDS_OWNER_INPUT` |
-| Inspected migration ref | `feature/8037-test-fork` |
-| Inspected migration commit | `e284a19aee4d4fd0cb4852f59dc2ff2cc3eb33a7` |
 
-Local and remote-tracking migration refs resolve to the inspected commit.
-Its [root POM](https://scm.reunico.com/reunico/unibpm/-/blob/e284a19aee4d4fd0cb4852f59dc2ff2cc3eb33a7/pom.xml)
-sets `camunda.version=7.24.0-unibpm.1` and the project-14 Maven repository.
-This proves source configuration only: neither the branch name nor its commit
-proves which image was built, deployed or tested. The consumer checkout now
-being on another working branch is not deployment evidence either.
+The reviewed consumer POM selects `camunda.version=7.24.0-unibpm.1`.
+Deployment acceptance requires the reported source revision and image digest
+for each environment.
 
 ## Local
 
 | Check | Status | Evidence / limitation |
 | --- | --- | --- |
 | Anonymous Maven resolution from GitLab | NOT_RECORDED | Reported as performed; no retained real-consumer resolution report with repository access mode was found. Publication receipts do not prove anonymous read. |
-| Fork dependency resolution — isolated synthetic consumer | PASS | [Committed report](../../../build/reports/publication-consumer-smoke.txt): fresh cache, 37 staged coordinates, successful `dependency:tree`, `dependency:go-offline` and tests; REST, Spring 6, Webjar, Jakarta classes and Spin JSON resolved. This is a local staging repository, not live GitLab. |
+| Fork dependency resolution — isolated synthetic consumer | PASS | The historical report records a fresh cache, 37 staged coordinates, successful `dependency:tree`, `dependency:go-offline` and tests. REST, Spring 6, Webjar, Jakarta classes and Spin JSON resolved from a local staging repository. |
 | Fork dependency resolution — actual UniBPM application | NOT_RECORDED | Migration POM config is verified, but the corresponding dependency-tree/build output is not retained here. |
 | UniBPM Engine build | NOT_RECORDED | Owner reports a local build; an attributable build result is required. The fork reactor report is not a consumer build report. |
 | Jib local build | NOT_RECORDED | Owner reports a local Jib build; image identifier, digest and build output are required. |
 | Application startup / local smoke | NOT_RECORDED | Owner reports application smoke; timestamped startup and scenario results tied to that image are required. |
 
-The [fork verification reactor report](../../../build/reports/verification-reactor.txt)
-records SUCCESS on 2026-08-11, 50 projects and 21 603 tests. It is pre-release
-fork evidence, not a fresh consumer or deployed-image acceptance run.
+The pre-release fork reactor report records SUCCESS on 2026-08-11, 50 projects
+and 21 603 tests. The result covers the fork reactor.
 
 ## Dev
 

@@ -1,22 +1,30 @@
-# Fork versioning
+# Политика версионирования UniBPM Engine
 
-Starting with version 7.25.0, UniBPM Engine continues the Camunda 7 minor release
-lineage independently. Version 7.25.0 and subsequent releases are UniBPM Engine
-releases and do not correspond to upstream Camunda Platform versions. The
-compatibility baseline remains Camunda Platform 7.24.0.
+Начиная с версии `7.25.0`, UniBPM Engine самостоятельно развивает линейку
+`7.x`. Номера этих выпусков относятся к UniBPM Engine. Базой совместимости
+остаётся Camunda Platform 7.24.0 Community Edition.
 
-The source version is defined in the root POM. The scripts keep reactor versions
-and internal references aligned without rewriting upstream tags or history.
+Версию артефакта и дистрибутива указывают в примечаниях к выпуску. Каждый
+релизный тег указывает на коммит, из которого собраны артефакты. Исправления
+уже опубликованного комплекта выходят под новым номером. Изменения
+поддерживаемых технологий и требования к обновлению описаны в
+[матрице поддержки](SUPPORT.md) и примечаниях к соответствующему выпуску.
 
-Run `scripts/set-fork-version.sh` from a clean baseline checkout. The script uses the Maven Versions Plugin with `processAllModules=true`, disables backup POMs, then runs structural verification and writes `build/reports/version-change-report.txt`. It is idempotent at the target version.
+## Обновление версии в исходниках
 
-The controlled change covers reactor project versions, internal parents, and explicit internal reactor dependency/plugin references. It intentionally preserves:
+Версия сборки задана в корневом `pom.xml`. При сборке через Maven Webapp
+использует версию проекта в интерфейсе и в ключах обновления ресурсов.
+Скрипт `scripts/set-fork-version.sh`
+согласует версии модулей, родительских POM и внутренних зависимостей
+Maven reactor. Запускайте его из чистой рабочей копии базовой ревизии.
+Скрипт использует Maven Versions Plugin, проверяет результат и сохраняет
+отчёт `build/reports/version-change-report.txt`.
 
-- upstream SCM `<tag>7.24.0</tag>` metadata;
-- descriptive text identifying the last Camunda community release;
-- historical engine coordinates in database-migration fixtures;
-- third-party dependency and plugin versions in the existing modules.
-  The separate Boot 4 line follows `ci/spring-boot-4-dependencies.json` and
-  [its architecture decision](ADR-SPRING-BOOT-4.md).
+При обновлении версии сохраняются исходные SCM-метаданные Camunda,
+исторические координаты в тестах миграции и версии сторонних зависимостей.
+Для Spring Boot 4 действует [политика зависимостей](../ci/spring-boot-4-dependencies.json),
+описанная в [архитектурном решении](ADR-SPRING-BOOT-4.md).
 
-`scripts/verify-fork-version.sh` rejects missing modules, partial reactor version changes, unknown old internal references, and Versions Plugin backup files. `scripts/verify-third-party-versions.sh` compares version properties and explicitly versioned external dependency/plugin coordinates with `upstream/7.24`.
+`scripts/verify-fork-version.sh` проверяет согласованность Maven reactor
+и отсутствие резервных POM-файлов. `scripts/verify-third-party-versions.sh`
+сравнивает сторонние версии с базовой ревизией и согласованными обновлениями.

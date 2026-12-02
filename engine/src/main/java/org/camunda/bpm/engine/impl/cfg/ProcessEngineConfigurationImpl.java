@@ -1650,6 +1650,11 @@ public abstract class ProcessEngineConfigurationImpl extends ProcessEngineConfig
   // DataSource ///////////////////////////////////////////////////////////////
 
   protected void initDataSource() {
+    if (databaseType != null && !isSupportedDatabaseType(databaseType)) {
+      throw new ProcessEngineException("Unsupported database type '" + databaseType
+          + "'. Supported types are h2 and postgres.");
+    }
+
     if (dataSource == null) {
       if (dataSourceJndiName != null) {
         try {
@@ -1724,36 +1729,18 @@ public abstract class ProcessEngineConfigurationImpl extends ProcessEngineConfig
   }
 
   protected static Properties databaseTypeMappings = getDefaultDatabaseTypeMappings();
-  protected static final String MY_SQL_PRODUCT_NAME = "MySQL";
   protected static final String POSTGRES_DB_PRODUCT_NAME = "PostgreSQL";
 
   protected static Properties getDefaultDatabaseTypeMappings() {
     Properties databaseTypeMappings = new Properties();
-    databaseTypeMappings.setProperty("H2", "h2");
-    databaseTypeMappings.setProperty(MY_SQL_PRODUCT_NAME, "mysql");
-    databaseTypeMappings.setProperty("Oracle", "oracle");
-    databaseTypeMappings.setProperty(POSTGRES_DB_PRODUCT_NAME, "postgres");
-    databaseTypeMappings.setProperty("Microsoft SQL Server", "mssql");
-    databaseTypeMappings.setProperty("DB2", "db2");
-    databaseTypeMappings.setProperty("DB2", "db2");
-    databaseTypeMappings.setProperty("DB2/NT", "db2");
-    databaseTypeMappings.setProperty("DB2/NT64", "db2");
-    databaseTypeMappings.setProperty("DB2 UDP", "db2");
-    databaseTypeMappings.setProperty("DB2/LINUX", "db2");
-    databaseTypeMappings.setProperty("DB2/LINUX390", "db2");
-    databaseTypeMappings.setProperty("DB2/LINUXX8664", "db2");
-    databaseTypeMappings.setProperty("DB2/LINUXZ64", "db2");
-    databaseTypeMappings.setProperty("DB2/400 SQL", "db2");
-    databaseTypeMappings.setProperty("DB2/6000", "db2");
-    databaseTypeMappings.setProperty("DB2 UDB iSeries", "db2");
-    databaseTypeMappings.setProperty("DB2/AIX64", "db2");
-    databaseTypeMappings.setProperty("DB2/HPUX", "db2");
-    databaseTypeMappings.setProperty("DB2/HP64", "db2");
-    databaseTypeMappings.setProperty("DB2/SUN", "db2");
-    databaseTypeMappings.setProperty("DB2/SUN64", "db2");
-    databaseTypeMappings.setProperty("DB2/PTX", "db2");
-    databaseTypeMappings.setProperty("DB2/2", "db2");
+    databaseTypeMappings.setProperty("H2", DbSqlSessionFactory.H2);
+    databaseTypeMappings.setProperty(POSTGRES_DB_PRODUCT_NAME, DbSqlSessionFactory.POSTGRES);
     return databaseTypeMappings;
+  }
+
+  private static boolean isSupportedDatabaseType(String databaseType) {
+    return DbSqlSessionFactory.H2.equals(databaseType)
+        || DbSqlSessionFactory.POSTGRES.equals(databaseType);
   }
 
   public void initDatabaseType() {
@@ -1764,8 +1751,12 @@ public abstract class ProcessEngineConfigurationImpl extends ProcessEngineConfig
       String databaseProductName = databaseMetaData.getDatabaseProductName();
 
       LOG.debugDatabaseproductName(databaseProductName);
-      databaseType = databaseTypeMappings.getProperty(databaseProductName);
-      ensureNotNull("couldn't deduct database type from database product name '" + databaseProductName + "'", "databaseType", databaseType);
+      String detectedDatabaseType = databaseTypeMappings.getProperty(databaseProductName);
+      if (!isSupportedDatabaseType(detectedDatabaseType)) {
+        throw new ProcessEngineException("Unsupported database product '" + databaseProductName
+            + "'. Supported databases are H2 and PostgreSQL.");
+      }
+      databaseType = detectedDatabaseType;
       LOG.debugDatabaseType(databaseType);
 
       initDatabaseVendorAndVersion(databaseMetaData);
@@ -1910,7 +1901,6 @@ public abstract class ProcessEngineConfigurationImpl extends ProcessEngineConfig
       properties.put("authJoin1Separator", DbSqlSessionFactory.databaseSpecificAuth1JoinSeparator.get(databaseType));
 
       properties.put("extractTimeUnitFromDate", DbSqlSessionFactory.databaseSpecificExtractTimeUnitFromDate.get(databaseType));
-      properties.put("authCheckMethodSuffix", DbSqlSessionFactory.databaseSpecificAuthCheckMethodSuffix.getOrDefault(databaseType, ""));
 
       Map<String, String> constants = DbSqlSessionFactory.dbSpecificConstants.get(databaseType);
       for (Entry<String, String> entry : constants.entrySet()) {

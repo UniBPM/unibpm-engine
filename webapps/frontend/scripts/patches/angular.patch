@@ -1,0 +1,167 @@
+Origin: Debian angular.js 1.8.3-3 (MIT)
+Advisories: CVE-2022-25844, CVE-2023-26116, CVE-2023-26118, CVE-2024-21490, CVE-2024-8372, CVE-2024-8373, CVE-2025-0716
+CVE-2026-11998: https://github.com/brickhouse-tech/angular.js/commit/59df2bacbbd99eb5496adb12a542b516eccc68d7 (MIT)
+CVE-2022-25869: IE textarea backport adapted from https://github.com/brickhouse-tech/angular.js/commit/56f6220e0c403ca109effc053ad24ebd02af0730 (MIT)
+
+--- a/angular.js
++++ b/angular.js
+@@ -1138,7 +1138,7 @@
+         return new source.constructor(source.valueOf());
+ 
+       case '[object RegExp]':
+-        var re = new RegExp(source.source, source.toString().match(/[^/]*$/)[0]);
++        var re = new RegExp(source.source, source.flags);
+         re.lastIndex = source.lastIndex;
+         return re;
+ 
+@@ -9408,46 +9408,16 @@
+         throw $compileMinErr('srcset', 'Can\'t pass trusted values to `{0}`: "{1}"', invokeType, value.toString());
+       }
+ 
+-      // Such values are a bit too complex to handle automatically inside $sce.
+-      // Instead, we sanitize each of the URIs individually, which works, even dynamically.
+-
+-      // It's not possible to work around this using `$sce.trustAsMediaUrl`.
+-      // If you want to programmatically set explicitly trusted unsafe URLs, you should use
+-      // `$sce.trustAsHtml` on the whole `img` tag and inject it into the DOM using the
+-      // `ng-bind-html` directive.
+-
+-      var result = '';
+-
+-      // first check if there are spaces because it's not the same pattern
+-      var trimmedSrcset = trim(value);
+-      //                (   999x   ,|   999w   ,|   ,|,   )
+-      var srcPattern = /(\s+\d+x\s*,|\s+\d+w\s*,|\s+,|,\s+)/;
+-      var pattern = /\s/.test(trimmedSrcset) ? srcPattern : /(,)/;
+-
+-      // split srcset into tuple of uri and descriptor except for the last item
+-      var rawUris = trimmedSrcset.split(pattern);
+-
+-      // for each tuples
+-      var nbrUrisWith2parts = Math.floor(rawUris.length / 2);
+-      for (var i = 0; i < nbrUrisWith2parts; i++) {
+-        var innerIdx = i * 2;
+-        // sanitize the uri
+-        result += $sce.getTrustedMediaUrl(trim(rawUris[innerIdx]));
+-        // add the descriptor
+-        result += ' ' + trim(rawUris[innerIdx + 1]);
+-      }
+-
+-      // split the last item into uri and descriptor
+-      var lastTuple = trim(rawUris[i * 2]).split(/\s/);
+-
+-      // sanitize the last uri
+-      result += $sce.getTrustedMediaUrl(trim(lastTuple[0]));
+-
+-      // and add the last descriptor if any
+-      if (lastTuple.length === 2) {
+-        result += (' ' + trim(lastTuple[1]));
+-      }
+-      return result;
++      var srcSetValues = value.split(',')
++      var sanitisedSrcSet = [];
++      for (const srcSetValue of srcSetValues) {
++        const wellTrimmedSrcSetValue = srcSetValue.trim().replace(/\s{2,}/, ' ');
++        const srcSplit = wellTrimmedSrcSetValue.split(' ');
++        const uri = $sce.getTrustedMediaUrl(srcSplit[0]);
++        sanitisedSrcSet.push(`${uri}${srcSplit[1] !== undefined ? " " + srcSplit[1] : ""}`)
++      }
++
++      return sanitisedSrcSet.join(',');
+     }
+ 
+ 
+@@ -9587,7 +9557,7 @@
+         nodeName = nodeName_(this.$$element);
+ 
+         // Sanitize img[srcset] values.
+-        if (nodeName === 'img' && key === 'srcset') {
++        if ((nodeName === 'img' || nodeName === 'source') && key === 'srcset') {
+           this[key] = value = sanitizeSrcset(value, '$set(\'srcset\', value)');
+         }
+ 
+@@ -10116,7 +10086,10 @@
+           }
+           break;
+         case NODE_TYPE_TEXT: /* Text Node */
+-          addTextInterpolateDirective(directives, node.nodeValue);
++          // IE can restore user-supplied textarea contents from its page cache.
++          if (!msie || !node.parentNode || nodeName_(node.parentNode) !== 'textarea') {
++            addTextInterpolateDirective(directives, node.nodeValue);
++          }
+           break;
+         case NODE_TYPE_COMMENT: /* Comment */
+           if (!commentDirectivesEnabled) break;
+@@ -11159,6 +11132,11 @@
+           (nodeName === 'link' && attrNormalizedName === 'href')
+       ) {
+         return $sce.RESOURCE_URL;
++      } else if (
++          // SVG image href can be abused (content spoofing)
++          (nodeName === "image") && (attrNormalizedName === 'href' || attrNormalizedName === 'ngHref')
++      ) {
++        return $sce.MEDIA_URL;
+       } else if (nodeName === 'a' && (attrNormalizedName === 'href' ||
+                                  attrNormalizedName === 'ngHref')) {
+         return $sce.URL;
+@@ -20103,7 +20081,7 @@
+     // The only other type of matcher allowed is a Regexp.
+     // Match entire URL / disallow partial matches.
+     // Flags are reset (i.e. no global, ignoreCase or multiline)
+-    return new RegExp('^' + matcher.source + '$');
++    return new RegExp('^(?:' + matcher.source + ')$');
+   } else {
+     throw $sceMinErr('imatcher',
+         'Matchers may only be "self", string patterns or RegExp objects');
+@@ -22624,14 +22602,24 @@
+       fractionSize = formats.PATTERNS[1].maxFrac;
+     }
+ 
+-    // If the currency symbol is empty, trim whitespace around the symbol
+-    var currencySymbolRe = !currencySymbol ? /\s*\u00A4\s*/g : /\u00A4/g;
+-
+     // if null or undefined pass it through
+-    return (amount == null)
+-        ? amount
+-        : formatNumber(amount, formats.PATTERNS[1], formats.GROUP_SEP, formats.DECIMAL_SEP, fractionSize).
+-            replace(currencySymbolRe, currencySymbol);
++    if (amount === null || amount === undefined) {
++      return amount;
++    }
++
++    const formattedNumber = formatNumber(amount, formats.PATTERNS[1], formats.GROUP_SEP, formats.DECIMAL_SEP, fractionSize);
++    // Validate if currency symbol whitespace trimming is required by checking for the currency symbol first. Fixes potential ReDoS vulnerability - https://www.cve.org/CVERecord?id=CVE-2022-25844
++    if(!formattedNumber.includes("\u00A4")) return formattedNumber;
++    if(currencySymbol) return formattedNumber.replace(/\u00A4/g,currencySymbol);
++    /* here we know we have u00A4 so at least 2 splitted part and currency symbol is empty*/
++    let splitted = formattedNumber.split("\u00A4");
++    const splittedend = splitted.length - 1;
++    splitted[0] = splitted[0].trimEnd();
++    splitted[splittedend] = splitted[splittedend].trimStart();
++    if(splittedend > 1) {
++       for(let i=1;i < splittedend; i++) splitted[i] = splitted[i].trim();
++    }
++    return splitted.join('');
+   };
+ }
+ 
+@@ -25356,18 +25344,7 @@
+ // Regex code was initially obtained from SO prior to modification: https://stackoverflow.com/questions/3143070/javascript-regex-iso-datetime#answer-3143231
+ var ISO_DATE_REGEXP = /^\d{4,}-[01]\d-[0-3]\dT[0-2]\d:[0-5]\d:[0-5]\d\.\d+(?:[+-][0-2]\d:[0-5]\d|Z)$/;
+ // See valid URLs in RFC3987 (http://tools.ietf.org/html/rfc3987)
+-// Note: We are being more lenient, because browsers are too.
+-//   1. Scheme
+-//   2. Slashes
+-//   3. Username
+-//   4. Password
+-//   5. Hostname
+-//   6. Port
+-//   7. Path
+-//   8. Query
+-//   9. Fragment
+-//                 1111111111111111 222   333333    44444        55555555555555555555555     666     77777777     8888888     999
+-var URL_REGEXP = /^[a-z][a-z\d.+-]*:\/*(?:[^:@]+(?::[^@]+)?@)?(?:[^\s:/?#]+|\[[a-f\d:]+])(?::\d+)?(?:\/[^?#]*)?(?:\?[^#]*)?(?:#.*)?$/i;
++var URL_REGEXP = /^[a-z][a-z\d.+-]*:\/*(?:[^/:@][^:@]*(?::[^@]+)?@)?(?:[^\s:/?#]+|\[[a-f\d:]+])(?::\d+)?(?:\/[^?#]*)?(?:\?[^#]*)?(?:#.*)?$/i
+ // eslint-disable-next-line max-len
+ var EMAIL_REGEXP = /^(?=.{1,254}$)(?=.{1,64}@)[-!#$%&'*+/0-9=?A-Z^_`a-z{|}~]+(\.[-!#$%&'*+/0-9=?A-Z^_`a-z{|}~]+)*@[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?(\.[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?)*$/;
+ var NUMBER_REGEXP = /^\s*(-|\+)?(\d+|(\d*(\.\d*)))([eE][+-]?\d+)?\s*$/;

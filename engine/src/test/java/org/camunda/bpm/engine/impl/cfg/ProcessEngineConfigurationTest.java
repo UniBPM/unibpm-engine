@@ -21,9 +21,13 @@ import static org.camunda.bpm.engine.impl.ProcessEngineLogger.CONFIG_LOGGER;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import java.sql.Connection;
+import java.sql.DatabaseMetaData;
+import java.sql.SQLException;
+import javax.sql.DataSource;
 import org.apache.ibatis.datasource.pooled.PooledDataSource;
 import org.camunda.bpm.engine.ProcessEngineConfiguration;
 import org.camunda.bpm.engine.ProcessEngineException;
@@ -107,5 +111,36 @@ public class ProcessEngineConfigurationTest {
         .createProcessEngineConfigurationFromResource("camunda.cfg.skipIsolationLevelCheckEnabled.xml");
     // then
     assertTrue(engineConfiguration.skipIsolationLevelCheck);
+  }
+
+  @Test
+  public void shouldRejectAnExplicitUnsupportedDatabaseTypeBeforeConnecting() {
+    DataSource dataSource = mock(DataSource.class);
+    engineConfiguration.setDataSource(dataSource);
+    engineConfiguration.setDatabaseType("mysql");
+
+    assertThatThrownBy(() -> engineConfiguration.initDataSource())
+        .isInstanceOf(ProcessEngineException.class)
+        .hasMessageContaining("Unsupported database type 'mysql'")
+        .hasMessageContaining("h2 and postgres");
+    verifyNoInteractions(dataSource);
+  }
+
+  @Test
+  public void shouldRejectAnUnsupportedDatabaseProductFromJdbcMetadata() throws SQLException {
+    DataSource dataSource = mock(DataSource.class);
+    Connection connection = mock(Connection.class);
+    DatabaseMetaData metadata = mock(DatabaseMetaData.class);
+    when(dataSource.getConnection()).thenReturn(connection);
+    when(connection.getTransactionIsolation()).thenReturn(Connection.TRANSACTION_READ_COMMITTED);
+    when(connection.getMetaData()).thenReturn(metadata);
+    when(metadata.getDatabaseProductName()).thenReturn("MariaDB");
+    engineConfiguration.setDataSource(dataSource);
+    engineConfiguration.setDatabaseType(null);
+
+    assertThatThrownBy(() -> engineConfiguration.initDataSource())
+        .isInstanceOf(ProcessEngineException.class)
+        .hasMessageContaining("Unsupported database product 'MariaDB'")
+        .hasMessageContaining("H2 and PostgreSQL");
   }
 }

@@ -41,7 +41,8 @@ public class ExceptionUtilTest {
     assertThat(ExceptionUtil.checkConstraintViolationException(new ProcessEngineException(new PersistenceException(mock(SQLException.class))))).isFalse();
 
     SQLException constraintViolation = mock(SQLException.class);
-    doReturn("ora-00001").when(constraintViolation).getMessage();
+    doReturn("duplicate key value violates unique constraint")
+        .when(constraintViolation).getMessage();
     assertThat(ExceptionUtil.checkConstraintViolationException(new ProcessEngineException(new PersistenceException(constraintViolation)))).isTrue();
   }
 

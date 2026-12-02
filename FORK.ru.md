@@ -6,7 +6,7 @@ fork, границы поддержки и правила безопасного
 runbook и ADR остаются нормативными источниками для конкретных процедур.
 
 Переход на Boot 4 описан в [инструкции](docs/SPRING-BOOT-4-MIGRATION.md) и
-[новом ADR](docs/ADR-SPRING-BOOT-4.md). Boot 3 сохраняется отдельной линией.
+[архитектурном решении](docs/ADR-SPRING-BOOT-4.md).
 
 ## 1. Назначение
 
@@ -19,7 +19,7 @@ UniBPM Engine — сопровождаемый командой UniBPM fork Camu
 
 - upstream baseline: Camunda Platform `7.24.0`;
 - commit baseline: `2d8b7ed86ba912991613a99eea25ce7c486604d9`;
-- сборка и CI: JDK 17; запуск готового Camunda Run на Boot 3/4: JDK 17 или 21;
+- сборка: JDK 17, запуск готового Run 4: JDK 17–27;
 - целевая СУБД для обязательной интеграционной проверки: PostgreSQL 16.
 
 Исходный код ведётся в корпоративном GitLab-проекте
@@ -29,7 +29,7 @@ Registry являются внешними настройками GitLab и не
 
 ## 2. Upstream baseline
 
-В репозитории сохранены импортированная Git-история и исходное дерево Camunda.
+В репозитории сохранена импортированная Git-история Camunda.
 Ветка совместимости `upstream/7.24` закреплена на неизменяемом commit baseline.
 Скрипт [`scripts/ci/prepare-baseline.sh`](scripts/ci/prepare-baseline.sh)
 проверяет наличие этого commit, точное положение baseline ref и то, что текущий
@@ -50,21 +50,21 @@ security backport, проверки совместимости и аудита �
 - runtime использует Cockpit, Admin, объединённые ресурсы Tasklist и Spin JSON;
 - образ приложения собирается в consumer-репозитории с помощью Jib.
 
-Для других проектов дополнительно собирается самостоятельный Camunda BPM Run
-на Boot 3 и Boot 4 в ZIP/TAR.GZ (по умолчанию Boot 4): [сборка и локальный запуск](docs/BUILDING.md). Его внутренние
-модули не входят в публичные 46 Maven-координаты. Репозиторий не собирает
+Для автономного запуска CI собирает UniBPM Engine Run 4 в ZIP и TAR.GZ
+для публикации в GitHub Releases. [Сборка и запуск](docs/BUILDING.md).
+Maven-пакеты для встраивания описаны в разделе [Maven Registry и consumer model](#15-maven-registry-и-consumer-model).
+Репозиторий не собирает
 production-образ и не задаёт standalone runtime для Tomcat, WildFly или
 JBoss. Проверка реального Jib-образа, Compose/Helm и окружений dev/stage относится
 к consumer/deployment stage.
 
 ## 4. Стратегия module scope
 
-**Исходный код неиспользуемых модулей физически не удалён.** Проверка diff с
-`upstream/7.24` не показывает удалённых файлов, а
+Из исходного дерева и сборки исключены Quarkus, WildFly, JBoss, standalone Tomcat и прежняя линия Spring.
 [`scripts/compatibility/verify-no-module-removal.sh`](scripts/compatibility/verify-no-module-removal.sh)
-запрещает удаление baseline POM.
+проверяет сохранность остальных модулей относительно `upstream/7.24`.
 
-Граница fork задаётся не удалением каталогов, а пятью независимыми механизмами:
+Границы поддерживаемых модулей и релиза проверяют пять механизмов:
 
 1. consumer-facing BOM;
 2. deny-by-default publication allowlist;
@@ -79,16 +79,8 @@ JBoss. Проверка реального Jib-образа, Compose/Helm и о�
 
 ## 5. Поддерживаемые runtime-артефакты
 
-Авторитетный список — 29 строк `runtime` в
-[`ci/maven-publication-allowlist.txt`](ci/maven-publication-allowlist.txt). BOM
-управляет теми же 29 координатами.
-
-### Spring Boot
-
-- `org.camunda.bpm.springboot:camunda-bpm-spring-boot-starter-rest`
-- `org.camunda.bpm.springboot:camunda-bpm-spring-boot-starter`
-- `org.camunda.bpm.springboot:camunda-bpm-spring-boot-starter-webapp`
-- `org.camunda.bpm.springboot:camunda-bpm-spring-boot-starter-webapp-core`
+Состав внутренней публикации задают строки `runtime` в allowlist. Внутренний
+BOM управляет теми же координатами. [Allowlist](ci/maven-publication-allowlist.txt).
 
 ### Spring Boot 4
 
@@ -100,8 +92,8 @@ JBoss. Проверка реального Jib-образа, Compose/Helm и о�
 
 ### Engine и интеграция
 
-- `org.camunda.bpm:camunda-engine-spring-6`
 - `org.camunda.bpm:camunda-engine`
+- `org.camunda.bpm:camunda-mybatis`
 - `org.camunda.bpm:camunda-engine-rest-core-jakarta`
 
 ### Model API
@@ -137,8 +129,16 @@ JBoss. Проверка реального Jib-образа, Compose/Helm и о�
 ### Spin
 
 - `org.camunda.spin:camunda-spin-dataformat-json-jackson`
+- `org.camunda.spin:camunda-spin-dataformat-xml-dom-jakarta`
 - `org.camunda.spin:camunda-spin-core`
 - `org.camunda.bpm:camunda-engine-plugin-spin`
+
+### Connect
+
+- `org.camunda.connect:camunda-connect-core`
+- `org.camunda.connect:camunda-connect-http-client`
+- `org.camunda.connect:camunda-connect-soap-http-client`
+- `org.camunda.bpm:camunda-engine-plugin-connect`
 
 Тип и classifier входят в идентичность coordinate; особенно
 важен classifier `classes` у `camunda-webapp-jakarta`.
@@ -156,7 +156,7 @@ JBoss. Проверка реального Jib-образа, Compose/Helm и о�
 - `org.camunda.bpm:camunda-engine-plugins`
 - `org.camunda.bpm:camunda-engine-rest-root`
 - `org.camunda.spin:camunda-spin-root`
-- `org.camunda.bpm.springboot.project:camunda-bpm-spring-boot-starter-root`
+- `org.camunda.connect:camunda-connect-root`
 - `org.camunda.bpm.springboot.project:camunda-bpm-spring-boot-4-starter-root`
 - `org.camunda.bpm.webapp:camunda-webapp-root`
 - `org.camunda.bpm:camunda-bom-root`
@@ -168,26 +168,22 @@ JBoss. Проверка реального Jib-образа, Compose/Helm и о�
 runtime surface:
 
 ```text
-30 runtime + 16 supporting POM = 46 publication coordinates
+31 runtime + 16 supporting POM = 47 coordinates in the internal GitLab registry
 ```
 
-## 7. Scope вне публичной Maven-публикации
+## 7. Компоненты вне публикации Maven
 
-Run 4 поддерживается отдельным дистрибутивом; включённые в него Connect, LDAP,
-Spin XML и OAuth2 проверяются в составе Run, без публикации как отдельных библиотек.
+Run 4 проверяет встроенные Connect, LDAP, Spin XML и OAuth2.
+Публичный Maven-комплект включает Connect и Spin Jakarta XML.
 
 Следующие семейства сохранены в исходном дереве, но не входят в supported BOM и
 publication allowlist:
 
-- Connect;
 - CDI;
 - Java EE/EJB;
-- WildFly, WildFly 26 и JBoss;
-- standalone Tomcat distributions;
-- Quarkus extension;
 - legacy Javax REST/Webapps;
 - официальные standalone External Task clients;
-- Spin XML и all-formats;
+- Spin XML для Javax и Spin all-formats;
 - examples, QA projects и test utilities;
 - Enterprise Edition artifacts.
 
@@ -198,27 +194,16 @@ Publication allowlist работает по принципу deny-by-default.
 
 ## 8. Spin и Connect
 
-Spin сохранён намеренно. Архитектурный аудит consumer подтвердил прямое
-использование Spin JSON/Jackson и engine plugin, а также сериализацию object
-variables. Поэтому `camunda-spin-dataformat-json-jackson`, `camunda-spin-core` и
-`camunda-engine-plugin-spin` входят в supported runtime closure.
-
-Connect напрямую consumer не объявляет. В upstream Spring Boot starter остаётся
-неизменённая optional-зависимость на Connect plugin, но Maven optional dependency
-не распространяется downstream. Поэтому Connect может собираться в verification
-reactor, однако отсутствует в BOM и allowlist.
+В Maven-комплект входят форматы Spin JSON и Jakarta XML, общий Spin API и
+плагин движка. HTTP и SOAP Connect доступны как отдельные зависимости.
+Плагин Connect в базовом стартере объявлен как optional. Приложение с
+коннекторами указывает нужные модули явно. [Подключение в Maven](docs/INTEGRATION.md).
 
 ## 9. Два разных Tomcat
 
-Нужно различать:
-
-- `distro/tomcat` — standalone-дистрибутив Camunda; он не поддерживается и не
-  публикуется;
-- `tomcat-embed-*` — обычные runtime-зависимости Spring Boot web application.
-
-Исключение standalone-дистрибутива не означает удаление embedded Tomcat из
-consumer runtime. `tomcat-embed-*` является частью стороннего dependency closure
-Spring Boot, а не отдельным поддерживаемым fork artifact из allowlist.
+Модуль standalone-дистрибутива `distro/tomcat` и его тестовые профили удалены.
+Spring Boot и Run используют встроенный Tomcat из `tomcat-embed-*`.
+Интеграционные тесты Java External Task Client поднимают встроенный Tomcat с двумя движками.
 
 ## 10. External Tasks
 
@@ -236,8 +221,8 @@ scope по процедуре из раздела 19.
 Поддерживаемый embedded Webapp path состоит из двух артефактов:
 
 ```text
-org.camunda.bpm.webapp:camunda-webapp-jakarta:jar:classes:7.25.1
-org.camunda.bpm.webapp:camunda-webapp-webjar:jar:7.25.1
+org.camunda.bpm.webapp:camunda-webapp-jakarta:jar:classes:7.25.2
+org.camunda.bpm.webapp:camunda-webapp-webjar:jar:7.25.2
 ```
 
 `classes` JAR содержит Jakarta-классы и ресурсы Cockpit/Admin/Tasklist, а Webjar
@@ -245,9 +230,9 @@ org.camunda.bpm.webapp:camunda-webapp-webjar:jar:7.25.1
 `camunda-webapp-jakarta` WAR используется в build path, но не публикуется.
 Standalone WAR и legacy Javax Webapps не входят в supported release.
 
-Именно обязательная compile-зависимость starter на Webjar была причиной
-исправления ранней модели с 23 до 24 runtime-координат. Отдельная интеграция
-Spring Boot 4 добавляет ещё пять координат, доводя текущий список до 29.
+Внутренний allowlist включает Webjar как обязательную compile-зависимость
+Webapp starter. Публичная карта преобразует `classes` в основной JAR
+`unibpm-engine-webapp-jakarta-classes`. [Карта координат](ci/public-maven-coordinate-map.txt).
 
 ## 12. Совместимость с базой данных
 
@@ -256,10 +241,11 @@ Spring Boot 4 добавляет ещё пять координат, довод�
 версию сервера и выполняет `camunda-engine` reactor с upstream-профилями
 `database,postgresql`. Production database не используется.
 
-Fork не содержит намеренного изменения Camunda schema, таблиц `ACT_*` или
-собственной Camunda database migration. Текущий guard сравнивает 607
-управляемых database resources с `upstream/7.24`: 546 SQL, 57 XML/MyBatis с
-`ACT_*`, три Liquibase resource и один другой database resource.
+Основная СУБД — PostgreSQL. H2 используется в тестах и локальном Run.
+Сборка исключает
+Oracle, Db2, SQL Server, MySQL и MariaDB. Проверка совместимости
+сравнивает сохранённые SQL-файлы PostgreSQL и H2, правила MyBatis и Liquibase
+с `upstream/7.24`. Идентификаторы миграций и схема `ACT_*` сохранены.
 
 Изменять `ACT_*`, SQL, MyBatis mappings, schema или migration resources без
 отдельного архитектурного решения нельзя.
@@ -270,7 +256,7 @@ Job `fork:compatibility` проверяет:
 
 - fork version и целостность Maven reactor;
 - отсутствие изменений прежних third-party versions и точную политику новых модулей Boot 4;
-- точное совпадение BOM с 30 runtime coordinates;
+- точное совпадение BOM с runtime-координатами из allowlist;
 - publication manifest и dependency closure;
 - database resources и `ACT_*` mappings;
 - объявления Java packages;
@@ -291,34 +277,25 @@ version, удаление module POM и удаление Webjar из allowlist.
 Consumer-facing BOM:
 
 ```text
-org.camunda.bpm:camunda-bom:7.25.1
+org.camunda.bpm:camunda-bom:7.25.2
 ```
 
-Он управляет ровно 30 runtime coordinates и не рекламирует retained modules.
+Он управляет runtime-координатами из внутреннего allowlist.
 Для Boot 4 используется `org.camunda.bpm:camunda-bom-spring-boot-4`: он также
 управляет версиями Spring Boot, Tomcat и HTTP-транспорта.
 
 ## 15. Maven Registry и consumer model
 
-Для текущего GitLab-проекта publication endpoint вычисляется из predefined CI
-variables как `${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/maven`.
-Проверки фиксируют project ID `14`, project path `reunico/unibpm-engine` и тот же
-origin, что даёт текущий endpoint:
+Внутренний GitLab Maven Registry получает 47 координат под `org.camunda.*`
+по [allowlist](ci/maven-publication-allowlist.txt). Проверка потребителя с пустым
+кешем покрывает встроенный движок и Spring Boot 4. Настройка реестра и политика доступа описаны в
+[инструкции мейнтейнера](docs/GITLAB-CI-RELEASE.md).
 
-```text
-https://scm.reunico.com/api/v4/projects/14/packages/maven
-```
-
-UniBPM подключает этот Maven repository, импортирует custom BOM и использует
-поддерживаемые starters/plugins с одной fork-версией. Fresh-consumer test
-проверяет `dependency:tree`, `dependency:go-offline` и tests с пустым Maven
-cache, все 46 publication coordinates, отдельные runtime-графы Boot 3 и Boot 4, Webjar,
-Jakarta classes classifier, REST, Spring 6/7 и Spin JSON; выполняет запуск, транзакции, job executor и Webapp login.
-
-Режим чтения Registry не задаётся репозиторием. Если в текущем окружении GitLab
-Package Registry настроен на anonymous read, эта настройка является внешней
-GitLab-конфигурацией; код fork её не включает и не доказывает. Для production
-consumer необходимо отдельно подтвердить фактическую политику доступа GitLab.
+Публичный комплект Maven Central использует `com.unibpm.engine`
+и его подгруппами. Правила переименования и состав комплекта задаёт
+[карта координат](ci/public-maven-coordinate-map.txt). В комплект входят общие
+runtime-библиотеки, артефакты Spring Boot 4, два BOM и родительский POM Boot 4.
+Подключение описано в [руководстве по интеграции](docs/INTEGRATION.md).
 
 ## 16. Безопасность Maven publication
 
@@ -334,7 +311,7 @@ GitLab header `Job-Token`. Статический Deploy Token для publicatio
 2. вычисляет SHA-256 всех primary artifacts и POM;
 3. делает authenticated preflight каждой удалённой координаты;
 4. принимает только полностью `ABSENT` или byte-identical `IDENTICAL` state;
-5. через GitLab GraphQL требует `SAFE_TARGETED_IMMUTABLE` для всех 46 packages;
+5. через GitLab GraphQL требует `SAFE_TARGETED_IMMUTABLE` для всех пакетов из allowlist;
 6. публикует только allowlist через `deploy:deploy-file` в dependency order, BOM
    последним;
 7. немедленно делает readback и сравнивает SHA-256;
@@ -381,34 +358,32 @@ Read-only verification set после `pipeline:start`:
 - `fork:camunda-run` — запуск готового архива, Webapp/REST, H2 и опциональные модули;
 - `fork:docker-scope` — подтверждение отсутствия Docker target в fork repo.
 
-Текущий verification reactor содержит 50 Maven projects и зафиксированный
-успешный отчёт с 21 603 tests. Reactor шире publication scope: это ожидаемо.
+Состав Maven reactor расширяется зависимостями выбранных модулей.
+Фактический состав и результаты тестов фиксируются в отчёте сборки.
 
 Только protected `development` дополнительно получает:
 
 - `release:maven-policy` — live-проверка targeted immutability;
-- manual `release:maven-publish` — publication 46 coordinates.
+- ручная job `release:maven-publish` — публикация по внутреннему allowlist.
 
-Pipeline release tag также ожидает `pipeline:start`, затем выполняет read-only
-verification и не публикует Maven artifacts.
+Pipeline защищённого тега `7.25.x` проверяет публичный ZIP и предоставляет
+ручные jobs для публикации прошедшего аудит тега на GitHub, подписи
+артефактов и публикации в Maven Central. [Процедура выпуска](docs/GITLAB-CI-RELEASE.md#publish-to-maven-central-from-gitlab).
 
 ## 18. Dependency scanning
 
 `fork:sbom` создаёт **FORK PUBLICATION DEPENDENCY-EXPOSURE SBOM** для
 synthetic consumer graph, а не SBOM фактического UniBPM Jib image. SBOM обязан
-содержать все 30 runtime artifacts с правильной версией/classifier и не должен
-содержать неподдерживаемые fork modules. В том же job проверяются полнота license
+содержать все runtime-артефакты из allowlist с правильной версией и classifier. В том же job проверяются полнота license
 metadata и точное соответствие approved license labels.
 
-`fork:dependency-scan` использует OSV-Scanner `2.4.0`. Binary и официальный
-checksum input проверяются до запуска. Для первого релиза действует политика
-`REPORT_ONLY_FOR_FINDINGS`: корректно полученные findings сохраняются в отчёте,
-но сами по себе не делают job failed. Это не означает, что CVE исправлены или
-приняты навсегда.
-
-Ошибки скачивания, checksum, запуска scanner, сети/advisory service, пустой или
-повреждённый SBOM, malformed output и противоречивый result fail closed.
-Полный JSON и summary с уровнями severity сохраняются как CI artifacts.
+`fork:dependency-scan` сверяет контрольную сумму OSV-Scanner `2.4.0` до
+запуска. Для публичного выпуска он проверяет Maven-комплект с Boot 4, Run 4
+и Webapp. Critical, находки без известного уровня и ошибки сканирования
+блокируют выпуск. Для High требуется исправление или согласованное исключение
+для конкретной версии и advisory. Medium оформляются как дефекты, Low
+сохраняются в отчёте. Для внутреннего стека CI выпускает отдельный отчёт.
+[Политика и реестр исключений](docs/GITLAB-CI-RELEASE.md#sbom-and-dependency-scan-scope).
 
 ## 19. Как добавить ранее неподдерживаемый artifact
 
@@ -444,7 +419,7 @@ checksum input проверяются до запуска. Для первого
 - добавлять новые app-server/Docker runtime или расширять состав Run без обновления его проверок;
 - коммитить secrets, access tokens, Maven settings с credentials, private keys
   или environment dumps;
-- публиковать из feature branch, tag pipeline или unprotected ref;
+- публиковать вне разрешённых веток и тегов для выбранного реестра;
 - перезаписывать уже опубликованную release-версию.
 
 Без изменения runtime-кода обычно безопасны уточнения документации и отчётов,

@@ -231,10 +231,7 @@ Databases are selected using maven profiles:
 
 ```Shell
 mvn clean install -Pbenchmark,h2
-mvn clean install -Pbenchmark,mysql
 mvn clean install -Pbenchmark,postgresql
-mvn clean install -Pbenchmark,oracle
-mvn clean install -Pbenchmark,db2
 ```
 
 The connection properties can be set
@@ -246,9 +243,9 @@ The connection properties can be set
 Example for command line parameters:
 
 ```Shell
-mvn clean install -Pbenchmark,mysql \
-                  -Ddatabase.driver=com.mysql.jdbc.Driver \
-                  -Ddatabase.url=jdbc:mysql://localhost:3306:camunda \
+mvn clean install -Pbenchmark,postgresql \
+                  -Ddatabase.driver=org.postgresql.Driver \
+                  -Ddatabase.url=jdbc:postgresql://localhost:5432/camunda \
                   -Ddatabase.username=oscar \
                   -Ddatabase.password=s3cret \
 ```
@@ -259,8 +256,8 @@ mvn clean install -Pbenchmark,mysql \
 History levels can be selected using a maven profile:
 
 ```Shell
-mvn clean install -Pbenchmark,mysql,history-level-none
-mvn clean install -Pbenchmark,mysql,history-level-full
+mvn clean install -Pbenchmark,postgresql,history-level-none
+mvn clean install -Pbenchmark,postgresql,history-level-full
 ```
 
 <a name="configuration-tests" />
@@ -269,14 +266,14 @@ mvn clean install -Pbenchmark,mysql,history-level-full
 A test or a group of tests can be selected using the properties `test.includes` and `test.excludes`:
 
 ```Shell
-mvn clean install -Pbenchmark,mysql -Dtest.includes=dmn
+mvn clean install -Pbenchmark,postgresql -Dtest.includes=dmn
 ```
 
 Or use one of the predefined maven profiles:
 
 ```Shell
-mvn clean install -Pbenchmark,mysql,testBpmn
-mvn clean install -Pbenchmark,mysql,testDmn
+mvn clean install -Pbenchmark,postgresql,testBpmn
+mvn clean install -Pbenchmark,postgresql,testDmn
 ```
 
 [1]: docs/benchmark-report.png

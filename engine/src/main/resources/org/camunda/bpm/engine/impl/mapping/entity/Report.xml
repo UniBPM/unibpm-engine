@@ -42,19 +42,6 @@
       PERIOD_ 
   </select>
 
-  <select id="selectHistoricProcessInstanceDurationReport_oracle" parameterType="org.camunda.bpm.engine.impl.HistoricProcessInstanceReportImpl" resultMap="durationReportResultMap">
-    SELECT
-      MIN(RES.DURATION_) AS MIN_, MAX(RES.DURATION_) AS MAX_, AVG(RES.DURATION_) AS AVG_, RES.PERIOD_, '${reportPeriodUnitName}' AS PERIOD_UNIT_
-    FROM
-      (
-        SELECT
-          ${datepart1}HPI.START_TIME_${datepart2}<include refid="org.camunda.bpm.engine.impl.persistence.entity.Commons.periodUnitFunction"/>${datepart3} AS PERIOD_, HPI.DURATION_
-          <include refid="selectHistoricProcessInstancesByCriteria"/>
-       ) RES
-    GROUP BY
-      PERIOD_ 
-  </select>
-
   <sql id="selectHistoricProcessInstancesByCriteria">
     FROM
       ${prefix}ACT_HI_PROCINST HPI

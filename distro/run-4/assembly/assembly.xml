@@ -17,21 +17,21 @@
       <includes>
         <include>org.camunda.bpm.run:camunda-bpm-run-4-core</include>
       </includes>
-      <outputFileNameMapping>${artifact.artifactId}.${artifact.extension}</outputFileNameMapping>
+      <outputFileNameMapping>unibpm-engine-run-boot4-core.${artifact.extension}</outputFileNameMapping>
     </dependencySet>
     <dependencySet>
       <outputDirectory>internal/oauth2/</outputDirectory>
       <includes>
         <include>org.camunda.bpm.run:camunda-bpm-run-4-modules-oauth2</include>
       </includes>
-      <outputFileNameMapping>${artifact.artifactId}.${artifact.extension}</outputFileNameMapping>
+      <outputFileNameMapping>unibpm-engine-run-boot4-oauth2.${artifact.extension}</outputFileNameMapping>
     </dependencySet>
     <dependencySet>
       <outputDirectory>internal/example/</outputDirectory>
       <includes>
         <include>org.camunda.bpm.run:camunda-bpm-run-4-modules-example-invoice</include>
       </includes>
-      <outputFileNameMapping>${artifact.artifactId}.${artifact.extension}</outputFileNameMapping>
+      <outputFileNameMapping>unibpm-engine-run-boot4-example-invoice.${artifact.extension}</outputFileNameMapping>
     </dependencySet>
     <dependencySet>
       <outputDirectory />
@@ -65,11 +65,11 @@
       <outputDirectory>configuration/</outputDirectory>
     </file>
     <file>
-      <source>../../run/assembly/resources/production.yml</source>
+      <source>resources/production.yml</source>
       <outputDirectory>configuration/</outputDirectory>
     </file>
     <file>
-      <source>../../run/assembly/resources/keystore.p12</source>
+      <source>resources/keystore.p12</source>
       <outputDirectory>configuration/keystore/</outputDirectory>
     </file>
     <file>
@@ -97,13 +97,13 @@
       <fileMode>0755</fileMode>
     </file>
     <file>
-      <source>../../run/assembly/resources/start.bat</source>
+      <source>resources/start.bat</source>
       <filtered>true</filtered>
       <outputDirectory />
       <fileMode>0755</fileMode>
     </file>
     <file>
-      <source>../../run/assembly/resources/shutdown.bat</source>
+      <source>resources/shutdown.bat</source>
       <filtered>true</filtered>
       <outputDirectory />
       <fileMode>0755</fileMode>
@@ -139,7 +139,7 @@
     </fileSet>
     <!-- create empty resource folder -->
     <fileSet>
-      <directory>../../run/assembly/resources/dummyResource</directory>
+      <directory>resources/dummyResource</directory>
       <outputDirectory>configuration/resources/</outputDirectory>
       <excludes>
         <exclude>*/**</exclude>

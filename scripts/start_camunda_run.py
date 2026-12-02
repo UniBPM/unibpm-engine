@@ -27,10 +27,10 @@ def check_java():
                             stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, check=False)
     match = re.search(r"^\s*java.specification.version\s*=\s*(\S+)", result.stdout, re.MULTILINE)
     version = match.group(1) if match else "unknown"
-    if result.returncode != 0 or version not in ("17", "21"):
+    supported = tuple(map(str, range(17, 28)))
+    if result.returncode != 0 or version not in supported:
         raise RuntimeError(
-            f"This Camunda Run distribution requires JDK 17 or JDK 21; selected Java {version}: {java}. "
-            "Its bundled GraalJS/Truffle is incompatible with JDK 22 and later. "
+            f"Run 4 requires JDK 17 through 27; selected Java {version}: {java}. "
             "Set JAVA_HOME to a supported JDK and remove any conflicting JAVA override. "
             "On macOS: JAVA_HOME=$(/usr/libexec/java_home -v 17) ./start.sh")
     # Use the same executable after switching to the runtime working directory.
@@ -139,9 +139,9 @@ def serve(home):
 def main():
     parser = argparse.ArgumentParser(
         prog="./start.sh",
-        description="Build and start local Camunda Run (Webapps, REST and Invoice).",
-        epilog="Example: ./start.sh --boot 3 --rebuild -- -s /path/to/settings.xml")
-    parser.add_argument("--boot", choices=("3", "4"), default="4", help="Spring Boot major (default: 4)")
+        description="Build and start local UniBPM Engine Run (Webapps, REST and Invoice).",
+        epilog="Example: ./start.sh --rebuild -- -s /path/to/settings.xml")
+    parser.add_argument("--boot", choices=("4",), default="4")
     parser.add_argument("--rebuild", action="store_true", help="rebuild from current sources; keep local data/settings")
     parser.add_argument("maven_options", nargs=argparse.REMAINDER, help="build options after --")
     args = parser.parse_args()
@@ -154,10 +154,8 @@ def main():
     # Cached distributions bypass Maven's toolchain check, so validate every start.
     check_java()
     version = ET.parse(ROOT / "pom.xml").getroot().findtext("{http://maven.apache.org/POM/4.0.0}version")
-    run_module = "run" if args.boot == "3" else "run-4"
-    artifact = "camunda-bpm-run" if args.boot == "3" else "camunda-bpm-run-4"
-    archive = ROOT / f"distro/{run_module}/distro/target/{artifact}-{version}.zip"
-    home = ROOT / ".camunda-run" / f"boot-{args.boot}" / version
+    archive = ROOT / f"distro/run-4/distro/target/unibpm-engine-run-boot4-{version}.zip"
+    home = ROOT / ".camunda-run" / "boot-4" / version
     home.mkdir(parents=True, exist_ok=True)
     with (home / ".launcher.lock").open("a") as lock:
         try:
@@ -165,14 +163,13 @@ def main():
         except BlockingIOError:
             raise RuntimeError(f"Run is already starting or running in {home}; stop it first") from None
         if args.rebuild or not archive.is_file():
-            # Both Boot variants build shared reactor modules in this checkout.
             with (ROOT / ".camunda-run/.build.lock").open("a") as build_lock:
                 try:
                     fcntl.flock(build_lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
                 except BlockingIOError:
                     raise RuntimeError("Another Run launcher is building this checkout; retry when it finishes") from None
-                print(f"Building Camunda Run on Boot {args.boot}; first build downloads dependencies.", flush=True)
-                subprocess.run([str(ROOT / "scripts/build-camunda-run.sh"), "--boot", args.boot,
+                print("Building UniBPM Engine Run 4; first build downloads dependencies.", flush=True)
+                subprocess.run([str(ROOT / "scripts/build-camunda-run.sh"),
                                 "-DskipTests", *maven_options], cwd=ROOT, check=True)
         prepare(archive, home)
         return serve(home)

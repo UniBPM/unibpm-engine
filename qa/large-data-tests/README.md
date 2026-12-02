@@ -23,5 +23,5 @@ where `${database-id}` is for example `h2`.
 You can select which database to test against by combining the respective database profile
 with the optimize tests (the database needs to run locally):
 ```bash
-mvn clean test -Plarge-data-tests,mysql
+./mvnw clean test -f qa/large-data-tests/pom.xml -Plarge-data-tests,postgresql
 ```

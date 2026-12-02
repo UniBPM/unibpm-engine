@@ -107,13 +107,7 @@ def main() -> None:
     lines.extend(f"- {item}" for item in test_lines)
     lines.extend([
         "",
-        "Connect resolution evidence:",
-        "- Both starter lines declare Connect as optional; it remains outside the runtime closure.",
-        "- Optional dependencies do not propagate to the UniBPM downstream dependency path.",
-        "- Connect is absent from both the supported BOM and publication allowlist.",
-        "",
-        "Publication note:",
-        "- Reactor inclusion does not grant publication permission; only the exact 46-entry allowlist does.",
+        "Maven publication scope is defined in ci/maven-publication-allowlist.txt.",
     ])
     output = ROOT / "build/reports/verification-reactor.txt"
     output.parent.mkdir(parents=True, exist_ok=True)

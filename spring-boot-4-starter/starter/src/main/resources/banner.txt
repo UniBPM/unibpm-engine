@@ -1,0 +1,4 @@
+
+  UniBPM Engine ${camunda.bpm.formatted-version}
+  UniBPM Engine Spring Boot Starter (v@project.version@)
+  Spring Boot ${spring-boot.formatted-version}

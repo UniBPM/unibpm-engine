@@ -9,6 +9,7 @@ import contextlib
 import hashlib
 import http.client
 import http.cookiejar
+import io
 import json
 import os
 from pathlib import Path
@@ -28,12 +29,21 @@ import zipfile
 
 
 ROOT = Path(__file__).resolve().parents[2]
-REST_AUTH_WARNING = "Camunda Run REST API authentication is disabled"
+REST_AUTH_WARNING = "UniBPM Engine Run REST API authentication is disabled"
 BPMN = '''<?xml version="1.0" encoding="UTF-8"?>
 <definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL"
  xmlns:camunda="http://camunda.org/schema/1.0/bpmn" targetNamespace="run-smoke">
  <process id="runSmoke" isExecutable="true" camunda:historyTimeToLive="1">
-  <startEvent id="start"/><sequenceFlow id="a" sourceRef="start" targetRef="work"/>
+  <startEvent id="start"/><sequenceFlow id="a" sourceRef="start" targetRef="script"/>
+  <scriptTask id="script" scriptFormat="javascript"><script><![CDATA[
+    var items = new (Java.type('java.util.ArrayList'))();
+    items.add('graaljs-ok');
+    execution.setVariable('javascriptResult', items.get(0));
+    var connectors = Java.type('org.camunda.connect.Connectors');
+    execution.setVariable('httpConnector', connectors.http().getId());
+    execution.setVariable('soapConnector', connectors.soap().getId());
+  ]]></script></scriptTask>
+  <sequenceFlow id="fromScript" sourceRef="script" targetRef="work"/>
   <userTask id="work" name="Run smoke task" camunda:assignee="demo"/>
   <sequenceFlow id="b" sourceRef="work" targetRef="end"/><endEvent id="end"/>
  </process>
@@ -46,7 +56,7 @@ class Client:
         self.cookies = http.cookiejar.CookieJar()
         self.opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(self.cookies))
 
-    def request(self, path, data=None, *, form=False, basic=False, expected=200):
+    def request(self, path, data=None, *, form=False, basic=False, expected=200, timeout=10):
         headers = {}
         if data is not None:
             headers["Content-Type"] = ("application/x-www-form-urlencoded" if form
@@ -59,7 +69,7 @@ class Client:
                 headers["X-XSRF-TOKEN"] = cookie.value
         request = urllib.request.Request(self.base + path, data=data, headers=headers)
         try:
-            response = self.opener.open(request, timeout=10)
+            response = self.opener.open(request, timeout=timeout)
         except urllib.error.HTTPError as error:
             response = error
         with response:
@@ -72,7 +82,6 @@ class Client:
 
 
 class PackagedRunTest(unittest.TestCase):
-    boot_major: str
     core_jar: str
     archive: Path
     reports: Path
@@ -137,25 +146,40 @@ class PackagedRunTest(unittest.TestCase):
             self.assertEqual(zip_files, tar_files)
             self.assertTrue(tar.getmember("start.sh").mode & 0o111)
             self.assertTrue(zipped.getinfo("start.sh").external_attr >> 16 & 0o111)
+            for member in tar.getmembers():
+                if not member.isfile():
+                    continue
+                with zipped.open(member.name) as zip_entry, tar.extractfile(member) as tar_entry:
+                    self.assertEqual(hashlib.file_digest(zip_entry, "sha256").digest(),
+                                     hashlib.file_digest(tar_entry, "sha256").digest(), member.name)
         jars = sorted(self.home.rglob("*.jar"))
         names = [p.name for p in jars]
         with zipfile.ZipFile(self.home / f"internal/{self.core_jar}") as core:
             core_names = [Path(n).name for n in core.namelist()
                           if n.startswith("BOOT-INF/lib/") and n.endswith(".jar")]
+            mybatis = [entry for entry in core.namelist()
+                       if entry.startswith("BOOT-INF/lib/camunda-mybatis-") and entry.endswith(".jar")]
+            self.assertEqual(1, len(mybatis), "Expected one patched MyBatis JAR")
+            with zipfile.ZipFile(io.BytesIO(core.read(mybatis[0]))) as runtime:
+                ognl = runtime.read("META-INF/maven/ognl/ognl/pom.properties")
+                self.assertIn(b"version=3.4.16", ognl.splitlines())
+        self.assertFalse(any(name.startswith("mybatis-") for name in names + core_names))
         self.assertEqual([], sorted(set(names) & set(core_names)), "Duplicate core libraries")
         self.assertEqual(len(names), len(set(names)), "Libraries duplicated across optional modules")
         names += core_names
-        expected = {
-            "3": ("3.5.5", "6.2.10", "10.1.60"),
-            "4": ("4.1.2", "7.0.10", "11.0.27"),
-        }[self.boot_major]
+        jaxb = sorted(name for name in names if name.startswith(("jaxb-runtime-", "jaxb-impl-")))
+        self.assertEqual(["jaxb-runtime-4.0.9.jar"], jaxb, "Expected one JAXB runtime provider")
+        expected = ("4.1.3", "7.0.11", "11.0.29")
         for artifact, version in zip(("spring-boot", "spring-core", "tomcat-embed-core"), expected):
             self.assertIn(f"{artifact}-{version}.jar", names)
-        if self.boot_major == "4":
-            self.assertIn(f"spring-boot-starter-security-oauth2-client-{expected[0]}.jar", names)
-            self.assertNotIn(f"spring-boot-starter-oauth2-client-{expected[0]}.jar", names)
-        else:
-            self.assertIn(f"spring-boot-starter-oauth2-client-{expected[0]}.jar", names)
+        self.assertIn(f"spring-boot-starter-security-oauth2-client-{expected[0]}.jar", names)
+        self.assertNotIn(f"spring-boot-starter-oauth2-client-{expected[0]}.jar", names)
+        self.assertEqual(["js-scriptengine-25.0.5.1.jar"],
+                         sorted(name for name in names if name.startswith("js-scriptengine-")))
+        self.assertIn("js-language-25.0.5.1.jar", names)
+        for library in ("jackson-core-2.21.8", "jackson-databind-2.21.8",
+                        "commons-lang3-3.20.0", "log4j-api-2.25.5", "log4j-to-slf4j-2.25.5"):
+            self.assertIn(f"{library}.jar", names)
         # Check all Boot, Framework and embedded Tomcat JARs against the selected stack.
         for name in names:
             match = re.match(
@@ -167,17 +191,21 @@ class PackagedRunTest(unittest.TestCase):
                 index = 0 if artifact.startswith("spring-boot") else 2 if artifact.startswith("tomcat-") else 1
                 self.assertEqual(expected[index], version, f"Unexpected stack dependency: {name}")
         (self.reports / "packaged-jars.txt").write_text("\n".join(sorted(names)) + "\n")
-        (self.reports / "archive.sha256").write_text(
-            hashlib.sha256(self.archive.read_bytes()).hexdigest() + "  " + self.archive.name + "\n")
+        with (self.reports / "archive.sha256").open("w") as checksums:
+            for archive in (self.archive, self.archive.with_suffix(".tar.gz")):
+                with archive.open("rb") as stream:
+                    digest = hashlib.file_digest(stream, "sha256").hexdigest()
+                checksums.write(f"{digest}  {archive.name}\n")
 
     def test_rejects_unsupported_java_before_application_start(self):
         # Simulate the first incompatible JVM at the executable boundary to
         # exercise the actual packaged scripts, including their version parsing.
+        version, requirement = (28, "JDK 17 through 27")
         fake_java = Path(self.temp.name) / "unsupported java"
-        fake_java.write_text('''#!/bin/bash
+        fake_java.write_text(f'''#!/bin/bash
 if [[ "$*" == *-version* ]]; then
-  echo 'openjdk version "22.0.1"' >&2
-  echo '    java.specification.version = 22' >&2
+  echo 'openjdk version "{version}.0.1"' >&2
+  echo '    java.specification.version = {version}' >&2
   exit 0
 fi
 touch unexpected-jvm-start
@@ -188,21 +216,28 @@ exit 93
                                 cwd=self.home, env=dict(os.environ, JAVA=str(fake_java)),
                                 capture_output=True, text=True, timeout=15)
         self.assertEqual(1, result.returncode, result.stdout + result.stderr)
-        self.assertIn("JDK 17 or JDK 21", result.stderr)
+        self.assertIn(requirement, result.stderr)
         self.assertFalse((self.home / "unexpected-jvm-start").exists())
 
     def test_process_webapps_and_restart(self):
+        version = ET.parse(ROOT / "pom.xml").getroot().findtext("{http://maven.apache.org/POM/4.0.0}version")
         with self.running("webapps-rest", ["--webapps", "--rest"]) as client:
             self.assertEqual([{"name": "default"}], client.request("/engine-rest/engine"))
-            for app in ("cockpit", "tasklist", "admin"):
-                self.assertIn("<html", client.request(f"/camunda/app/{app}/default/").lower())
+            for app in ("cockpit", "tasklist", "admin", "welcome"):
+                page = client.request(f"/camunda/app/{app}/default/")
+                self.assertIn(f"<title>UniBPM Engine {app.capitalize()}</title>", page)
+                self.assertIn(f'version="v{version}"', page)
+                self.assertIn(f"?bust={version}", page)
+            welcome = client.request("/camunda-welcome/index.html")
+            self.assertIn("<title>Welcome to UniBPM Engine</title>", welcome)
+            self.assertNotIn("migrate to Camunda 8", welcome)
             client.request("/camunda/api/admin/auth/user/default/login/cockpit",
                            {"username": "demo", "password": "demo"}, form=True)
             users = client.request("/camunda/api/engine/engine/default/user")
             self.assertTrue(any(user["id"] == "demo" for user in users))
             started = client.request("/engine-rest/process-definition/key/runSmoke/start", {
                 "variables": {"payload": {"type": "Json", "value": '{"ok":true}'},
-                              "document": {"type": "Xml", "value": "<ok/>"}}})
+                              "document": {"type": "Xml", "value": "<ok/>"}}}, timeout=60)
             instance = started["id"]
             tasks = client.request(f"/engine-rest/task?processInstanceId={instance}")
             self.assertEqual("Run smoke task", tasks[0]["name"])
@@ -216,6 +251,9 @@ exit 93
             self.assertEqual({"ok": True}, json.loads(variables["payload"]["value"]))
             self.assertEqual("Xml", variables["document"]["type"])
             self.assertEqual("ok", ET.fromstring(variables["document"]["value"]).tag)
+            self.assertEqual("graaljs-ok", variables["javascriptResult"]["value"])
+            self.assertEqual("http-connector", variables["httpConnector"]["value"])
+            self.assertEqual("soap-http-connector", variables["soapConnector"]["value"])
             client.request(f"/engine-rest/task/{task_id}/complete", {}, basic=True, expected=204)
             history = client.request(f"/engine-rest/history/process-instance/{instance}", basic=True)
             self.assertEqual("COMPLETED", history["state"])
@@ -259,6 +297,8 @@ exit 93
     def test_webapps_only_and_invoice(self):
         with self.running("webapps-example", ["--webapps", "--example"]) as client:
             self.assertIn("<html", client.request("/camunda/app/cockpit/default/").lower())
+            invoice = client.request("/camunda-invoice/index.html")
+            self.assertIn("<title>UniBPM Engine Invoice Example</title>", invoice)
             client.request("/engine-rest/engine", expected=404)
             client.request("/camunda/api/admin/auth/user/default/login/cockpit",
                            {"username": "demo", "password": "demo"}, form=True)
@@ -269,17 +309,15 @@ exit 93
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--boot", choices=("3", "4"), default="4")
+    parser.add_argument("--boot", choices=("4",), default="4")
     parser.add_argument("--archive", type=Path)
     parser.add_argument("--reports", type=Path)
     args = parser.parse_args()
-    run_directory = "run" if args.boot == "3" else "run-4"
-    artifact_id = "camunda-bpm-run" if args.boot == "3" else "camunda-bpm-run-4"
+    artifact_id = "unibpm-engine-run-boot4"
     args.reports = args.reports or ROOT / "build/reports/camunda-run" / f"boot-{args.boot}"
-    archives = sorted((ROOT / "distro" / run_directory / "distro/target").glob(f"{artifact_id}-*.zip"))
+    archives = sorted((ROOT / "distro/run-4/distro/target").glob(f"{artifact_id}-*.zip"))
     if args.archive is None and len(archives) != 1:
         parser.error("build one Run ZIP first, or specify --archive")
-    PackagedRunTest.boot_major = args.boot
     PackagedRunTest.core_jar = f"{artifact_id}-core.jar"
     PackagedRunTest.archive = (args.archive or archives[0]).resolve()
     PackagedRunTest.reports = args.reports.resolve()

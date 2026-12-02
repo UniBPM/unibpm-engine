@@ -6,7 +6,7 @@
   <parent>
     <groupId>org.camunda.bpm</groupId>
     <artifactId>camunda-database-settings</artifactId>
-    <version>7.25.1</version>
+    <version>7.25.2</version>
     <relativePath>../database</relativePath>
   </parent>
 
@@ -361,17 +361,7 @@
       </dependency>
       <dependency>
         <groupId>org.testcontainers</groupId>
-        <artifactId>mysql</artifactId>
-        <version>${version.testcontainers}</version>
-      </dependency>
-      <dependency>
-        <groupId>org.testcontainers</groupId>
         <artifactId>postgresql</artifactId>
-        <version>${version.testcontainers}</version>
-      </dependency>
-      <dependency>
-        <groupId>org.testcontainers</groupId>
-        <artifactId>mssqlserver</artifactId>
         <version>${version.testcontainers}</version>
       </dependency>
       <dependency>
@@ -506,7 +496,7 @@
             </goals>
             <phase>generate-resources</phase>
             <configuration>
-              <arguments>ci</arguments>
+              <arguments>ci --no-audit</arguments>
             </configuration>
           </execution>
           <execution>
@@ -537,6 +527,9 @@
             <phase>generate-resources</phase>
             <configuration>
               <arguments>run build</arguments>
+              <environmentVariables>
+                <UNIBPM_ENGINE_VERSION>${project.version}</UNIBPM_ENGINE_VERSION>
+              </environmentVariables>
             </configuration>
           </execution>
         </executions>

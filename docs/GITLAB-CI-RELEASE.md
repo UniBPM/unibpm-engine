@@ -1,8 +1,8 @@
 # GitLab CI and protected release runbook
 
-This runbook applies to the `reunico/unibpm-engine` fork release prepared by
-task 8037. The pipeline verifies the accepted 30-runtime-artifact, 15-supporting-
-POM, 46-coordinate Maven surface and the separate Boot 3 and Boot 4 Run distributions.
+This runbook applies to releases of `reunico/unibpm-engine`.
+The pipeline verifies the accepted 31-runtime-artifact, 16-supporting-
+POM, 47-coordinate internal Maven surface and the Run 4 distribution.
 Run does not broaden the public Maven surface; retained modules outside these
 explicit boundaries remain unsupported.
 
@@ -48,28 +48,22 @@ succeed. The publisher repeats all three ref checks before any network write.
 It is never started automatically on a `development` commit.
 
 An exact tag matching `^(7\.24\.0-unibpm\.[0-9]+|7\.25\.[0-9]+)$` creates a pipeline that waits
-at `pipeline:start`, then runs the same read-only
-verification set. Tag pipelines contain neither Maven policy nor Maven
-publication jobs and therefore cannot overwrite the artifacts published before
-consumer migration. The final release tag is created later, after dev
-and stage verification, on the exact commit recorded by the publication
-receipt.
+at `pipeline:start`, then runs the same verification set. GitLab Maven Registry
+publication stays on protected `development`. A protected `7.25.x` tag also
+offers the manual [Maven Central publication job](#publish-to-maven-central-from-gitlab).
+Create the final release tag after dev and stage verification on the exact
+commit recorded by the GitLab publication receipt.
 
 ## Runner requirements
 
-The eight heavy jobs explicitly select the `ci-build` runner tag:
-`fork:checkstyle`, `fork:maven-verify`, `fork:postgresql16`,
-`fork:fresh-consumer`, `fork:camunda-run`, `fork:sbom`, `fork:dependency-scan`,
-and `release:maven-publish`, which rebuilds the verification reactor before publication.
-The other seven jobs inherit `stage` from `.gitlab-ci.yml`, including
-`pipeline:start` and the protected Maven policy job. The start job skips repository
-checkout, tool installation, and cache access. Runner selection uses `tags`;
-the `stage` keyword only determines the pipeline phase.
+All jobs inherit the `stage` runner tag from `.gitlab-ci.yml`, including
+`pipeline:start`, the protected Maven policy check, and `release:maven-publish`.
+The start job skips repository checkout, tool installation, and cache access.
+Runner selection uses `tags`. The `stage` keyword determines the pipeline phase.
 
-The `ci-build` runner must be enabled for this project and eligible for the
-branch, merge request, or tag being built. A runner restricted to protected refs cannot run
-ordinary feature-branch jobs. Apply routing changes in a new pipeline on the
-updated commit; retrying an existing job retains that pipeline's configuration.
+The runner tagged `stage` must be enabled for this project and eligible for the
+branch, merge request, or tag being built. A new pipeline on the updated commit
+uses the new routing. Retried jobs use their original pipeline configuration.
 
 Jobs explicitly use the Linux `maven:3.9-eclipse-temurin-17-noble` image and the
 repository Maven Wrapper. The wrapper, not the image's `mvn` command, is the
@@ -102,7 +96,7 @@ violation.
 Normal Maven verification uses a branch-scoped `.m2/repository` cache for
 third-party downloads only. Targets and staged fork artifacts are not cached.
 
-After `fork:maven-verify` succeeds, a helper packages exactly the 30 allowlisted
+After `fork:maven-verify` succeeds, a helper packages exactly the 31 allowlisted
 runtime build outputs and records their SHA-256 values. Downstream fresh-
 consumer and SBOM jobs accept only that exact archive membership and verify
 every digest before restoring it.
@@ -110,9 +104,21 @@ every digest before restoring it.
 `fork:fresh-consumer` then uses temporary staging, bootstrap, and consumer Maven
 repositories created by `scripts/test-publication-consumer.sh`. Its cache is
 disabled, so the shared runner cache cannot provide any fork artifact. The
-temporary consumer verifies all 46 publication coordinates, the complete
-30-coordinate runtime inventory across separate Boot 3 and Boot 4 applications, the Webjar-to-Jakarta-classes path, and the absence
+temporary consumer verifies all 47 publication coordinates, the complete
+31-coordinate runtime inventory for the Boot 4 application, the Webjar-to-Jakarta-classes path, and the absence
 of excluded fork modules or upstream fork versions.
+
+On protected `development`, `release:maven-publish` receives the archive and
+reports forwarded by `fork:fresh-consumer`. It verifies the pipeline, commit,
+JAR and source POM digests and checks that the successful consumer report
+identifies that bundle before contacting the Registry.
+
+On protected `7.25.x` tags, `fork:maven-verify` also stages the public Maven
+ZIP with Sources and Javadoc from its verified reactor. `fork:fresh-consumer`
+resolves the public artifacts from that ZIP, tests the embedded engine and both
+Spring Boot 4 integration paths, and records its SHA-256. Public test reports
+and dependency trees are available under `build/reports/public-maven-consumers/`.
+`release:central-prepare` validates the recorded digests and retains the ZIP.
 
 ## PostgreSQL 16 gate
 
@@ -129,10 +135,21 @@ by those tests. The result is evidence for PostgreSQL 16 compatibility only
 after a real GitLab job succeeds. Local implementation without the GitLab
 service is not such a claim.
 
+The same job deploys BPMN and DMN on the original Camunda 7.24.0 engine and
+starts an instance with a Spin JSON variable. UniBPM Boot 4 opens the copy with
+schema updates and auto-deployment disabled. It completes the original task over
+REST, evaluates the original DMN and calls a JavaDelegate compiled against
+Camunda 7.24.0. The assertions cover resource bytes, persisted identities,
+decision and task history, the delegate result and the original JSON variable.
+The schema dumps before and after the test must match. To run this scenario on a local PostgreSQL 16 test
+server, set `PGHOST=127.0.0.1`, `PGPORT`, `PGUSER` and `PGDATABASE`, then run
+`./scripts/ci/run-postgresql16-upgrade.sh` from the repository root. The database
+role needs permission to create the two temporary test databases.
+
 ## SBOM and dependency-scan scope
 
 `fork:sbom` generates CycloneDX 1.6 JSON with the CycloneDX Maven plugin from
-the separately resolved Boot 3 and Boot 4 consumer graphs. Their merged SBOM is a release inventory, not one application classpath. It validates that all 30 supported fork
+the Boot 4 consumer graph and adds the libraries embedded in MyBatis. It validates that all 31 supported fork
 runtime coordinates are present at the version selected by the manifest, the Jakarta Webapp entry
 is the `classes` classifier, and no extra or forbidden fork module appears.
 The SBOM and its SHA-256 are retained as job artifacts and are not uploaded.
@@ -142,30 +159,86 @@ new, prohibited, or stale-approved labels fail closed and the compliance report
 is retained with the SBOM.
 
 This artifact is the **FORK PUBLICATION DEPENDENCY-EXPOSURE SBOM**. It describes
-the synthetic consumers, all 30 supported runtime fork artifacts, and their
+the synthetic consumers, all 31 supported runtime fork artifacts, and their
 direct/transitive Maven dependency closure without test scope or the Maven
-plugin graph. Retained source modules such as WildFly, Java EE, Quarkus,
+plugin graph. Retained source modules such as Java EE,
 the separate Run distribution, and QA utilities are not presented as the Maven publication
 surface.
 
 `fork:dependency-scan` downloads the platform binary from the pinned official
 OSV-Scanner `v2.4.0` release. Before execution it verifies the committed
 official `osv-scanner_SHA256SUMS` data by its published SHA-256 and then verifies
-the binary. It scans `build/reports/unibpm-release-sbom.cdx.json`, validates a
-non-zero Maven component universe, and retains the complete JSON result plus a
+the binary. The public Maven gate uses
+`build/reports/unibpm-public-maven-sbom.cdx.json` from `fork:fresh-consumer`.
+It inventories compile and runtime dependencies from the embedded, Boot 4 BOM
+and Boot 4 parent consumers of the public ZIP. It also reads the embedded
+libraries from the staged MyBatis JAR. CI checks the fork coordinates against
+the shared and Boot 4 entries in the public coordinate map. The scan validates
+a non-zero Maven component universe and retains the complete JSON result plus a
 summary containing scanner version, scan time, SBOM path, component count, and
-Critical/High/Medium/Low/Unknown counts.
+Critical/High/Medium/Low/Unknown counts. The build job also extracts
+`build/reports/unibpm-run-4-sbom.cdx.json` from the packaged Run 4 ZIP using
+packaged Maven metadata and the build's resolved Maven cache. The Run inventory
+includes the HTTP and SOAP Connect libraries and records the ZIP SHA-256.
 
-The task-8037 first-release policy is `REPORT_ONLY_FOR_FINDINGS`: a valid OSV
-exit code `1` and parsed findings are reported but do not fail the job. No
-severity threshold or vulnerability exception is introduced. Binary download,
-checksum, execution, advisory/network, absent/malformed/empty SBOM, malformed
-scanner output, or inconsistent exit/result failures all fail closed. OSV's
-official [return-code contract](https://google.github.io/osv-scanner/output/#return-codes)
-defines `0` as a valid clean scan and `1` as a valid scan with findings; all
-other codes are operational/result errors for this job. The pinned release and
-official verification guidance are recorded in the [OSV-Scanner v2.4.0 release](https://github.com/google/osv-scanner/releases/tag/v2.4.0)
-and [installation documentation](https://google.github.io/osv-scanner/installation/#verifying-builds).
+The build also retains `webapp-dependencies.cdx.json` from the installed
+production npm dependencies. On a protected public release tag the
+dependency-scan job downloads the public Maven and npm advisory databases and
+matches them offline against the Run and Webapp inventories. Reports are kept
+under `build/reports/run-4-dependency-scan/` and
+`build/reports/webapp-dependency-scan/`. Match the reported package
+versions against the backports applied to the Webapp bundle when reviewing
+findings. [OSV-Scanner offline mode](https://google.github.io/osv-scanner/usage/offline-mode/).
+
+On branch pipelines the internal Maven inventory is scanned
+for internal diagnostics under `build/reports/internal-dependency-scan/`.
+Operational errors in that scan fail the job. Its findings remain visible in
+the report. The internal inventory mode is disabled on public release tags.
+
+The dependency scan gates the public Maven, Run 4 and Webapp inventories. The public
+tag job processes all three inventories and fails if any of them blocks the
+release. GitLab retains the raw OSV JSON, the summary and the
+`fork-dependency-scan-triage.json` report for each completed scan.
+The job checks that all inputs are from the same verified build. Before
+allowing publication, `release:central-prepare` checks the successful scan
+reports against the verified public Maven ZIP digest.
+
+| Result | Release action |
+| --- | --- |
+| Critical | Block publication |
+| High | Block publication unless a current, approved exception matches the finding |
+| Medium | Register a defect using the advisory and package identity in the triage report |
+| Low | Retain in the report for information |
+| Unknown severity or scan error | Block publication pending classification or a successful scan |
+
+The wrapper treats OSV exit `0` as clean and exit `1` as findings when
+the severity groups cover every reported advisory. Both codes require an
+error-free scan. The error-only log can reveal a partial scan even when OSV
+returns `1`. The wrapper also checks the scanner SHA-256, SBOM, raw result and
+exit status. An additional severity vector that OSV did not score is reported
+as Unknown unless a Critical rating is already known. OSV runs with the
+repository's [scan configuration](../ci/osv-release-scan.toml)
+so the raw findings remain available for review. [OSV return codes](https://google.github.io/osv-scanner/output/#return-codes).
+
+Use the [exception registry](../ci/dependency-scan-exceptions.json) for
+formally approved High findings. Each entry records the exact `scope`
+(`maven`, `run4` or `webapp`), `ecosystem` (`maven` or `npm`),
+`package` (Maven `groupId:artifactId` or npm name), `version` and
+`advisory` (CVE, or GHSA if no CVE is assigned). Record a `reason`, an
+`approval` reference and an `expires` date in UTC in `YYYY-MM-DD` format.
+Proposed entries use `null` for both fields and grant no exception.
+For `kind: backport`, also give the applied `patch` path in the repository,
+its `patchSha256`, and the `verification` test of the shipped code.
+Use `kind: risk-acceptance` for
+an explicit decision to accept the residual risk temporarily.
+
+After reviewing the candidate's artifacts, set the protected
+`DEPENDENCY_SCAN_EXCEPTION_APPROVAL` CI variable to
+`<candidate-commit-SHA>:<registry-SHA-256>`. The approval must match the
+checked-out commit and registry bytes on a protected ref. The approval should
+refer to the tested patch and release evidence.
+Register the Medium findings marked `REGISTER_DEFECT` and record their
+references in release review.
 
 This is not the actual UniBPM Jib image SBOM and makes no deployed-runtime
 claim. Scanning and validating the real custom Spring Boot Jib image remains a
@@ -209,7 +282,7 @@ the instance version from the same GraphQL response and fails closed for an
 older or unrecognized version.
 
 `release:maven-policy` queries this setting immediately before publication can
-be offered. The task-8037 release caller accepts only
+be offered. The release caller accepts only
 `SAFE_TARGETED_IMMUTABLE`. Missing, partial, ambiguous, unauthorized,
 malformed, network, TLS, or server-error results all fail closed. The currently
 configured live state cannot be proven from repository evidence; duplicates ON
@@ -226,7 +299,7 @@ or change the live setting.
 Protect both `7.24.0-unibpm.*` and `7.25.*`, or the stricter equivalents supported by the installed
 GitLab version, and limit tag creation to release maintainers. Verify that an
 exact release tag pipeline points at the commit from the retained publication
-receipt. The tag pipeline is read-only for Maven packages.
+receipt. The tag pipeline can publish to Maven Central after manual approval.
 
 ### CI authentication and protected variables
 
@@ -264,6 +337,75 @@ them separately after confirming that no unrelated pipeline uses them. GitLab
 deploy-token authentication remains supported by GitLab but is not used here
 because it would introduce a long-lived same-project credential.
 
+## Publish to Maven Central from GitLab
+
+Verify the `com.unibpm.engine` namespace or its parent in
+[Central Portal](https://central.sonatype.org/register/namespace/).
+Restrict the release environments to authorized maintainers. Scope new
+protected variables to the jobs' environments as shown below. Existing
+protected variables in the default `*` scope are also available. Disable
+expansion for credentials and keep debug tracing disabled.
+
+| Scope | Variable | Value |
+| --- | --- | --- |
+| `*` | `PUBLIC_SOURCE_GITHUB_URL` | Public HTTPS project URL without `.git`, used in generated Maven POMs |
+| `public-sources` | `PUBLIC_SOURCE_APPROVED_TAG_OBJECT` | Full output of `git rev-parse refs/tags/<version>` after reviewing the tag, its commit for GitHub `main`, and the reachable history |
+| `public-sources` | `PUBLIC_SOURCE_GITHUB_TOKEN` | Masked GitHub token scoped to the public repository, with Contents write access and Workflows write access when publishing workflow files |
+| `public-maven-signing` | `GPG_PRIVATE_KEY` | File variable containing the exported secret signing key |
+| `public-maven-signing` | `GPG_KEY_FINGERPRINT`, `MAVEN_GPG_PASSPHRASE` | Full fingerprint and masked passphrase for an encrypted key |
+| `maven-central` | `MAVEN_CENTRAL_USERNAME`, `MAVEN_CENTRAL_PASSWORD` | Masked Central Portal user token pair |
+
+After GitLab Maven publication and dev/stage smoke tests, protect the release
+tag matching the Maven version before tagging the release commit. On the
+protected `7.25.x` tag, play `pipeline:start`. `fork:maven-verify` builds
+the candidate and stages the unsigned public Maven ZIP with Sources and Javadoc.
+Its manifest identifies the version, tag object, commit, pipeline and SHA-256 of the ZIP and
+of the build inputs. `fork:fresh-consumer` uses that ZIP as a Maven repository for
+the embedded engine, Spring Boot 4 BOM and Spring Boot 4 parent. It verifies that
+consumers resolve UniBPM JARs and POMs from the ZIP with one engine on the
+classpath. After verification and security checks pass, `release:central-prepare`
+checks the build and ZIP digests against the successful consumer report
+and retains the verified ZIP.
+
+Merge request pipelines stage the same public runtime coordinates locally and
+run the consumer tests, the extension probes and the Enforcer negative
+control. The protected tag adds the documentation JARs and binds the test
+results to the release ZIP checksum.
+
+1. Review the tagged tree, its entire reachable Git history and the verified
+   ZIP for public disclosure. Include deleted files, commit and tag messages,
+   source JARs and generated POMs. The POMs use the public GitHub project URL
+   and version tag as SCM metadata. If the branch history is unsuitable for
+   disclosure, prepare a candidate based on public upstream history and run
+   the release checks against that candidate's exact commit.
+2. Record the approved tag object in `PUBLIC_SOURCE_APPROVED_TAG_OBJECT`.
+   Play `release:public-sources`. It pushes the exact tag object and advances
+   GitHub `main` to the same commit using an atomic, fast-forward push.
+   GitHub must allow that branch update. The job verifies both refs
+   anonymously and retains `public-source-publication.json`.
+3. Play `release:public-maven-sign` after public access to the tag is verified.
+   Keep its manifest and ZIP together in GitLab.
+4. Play `release:central-publish` to submit the signed ZIP for automatic
+   publication. After Central Portal reports `PUBLISHED`, the job verifies the
+   public JARs, POMs and signatures against the ZIP. Keep the receipt with the
+   deployment ID and signed ZIP hash.
+5. After `release:public-sources`, play `release:public-run`. The job checks
+   both ZIP and TAR.GZ against the successful Java 17–27 smoke reports and
+   matches the Run ZIP and Webapp inventories with the dependency scan evidence.
+   It uploads the archives, `SHA256SUMS` and the tagged release notes to
+   GitHub Releases, and verifies all four downloads anonymously.
+   Retain `public-run-publication.json`. A retry can complete a draft
+   with matching notes and asset checksums. It retries an expected empty asset
+   left in the draft by an interrupted upload.
+
+If a Central job stops after uploading, check Central Portal for the existing deployment.
+Pass its ID as `MAVEN_CENTRAL_DEPLOYMENT_ID` to `release:central-publish` on the
+same pipeline to resume polling and complete the anonymous verification. Use
+`release:central-status` for status checks after the preparation artifacts
+expire. For an upload that returned no ID, use the deployment name printed in
+the job log to find it before retrying. Reuse the original signing job artifact
+for retries after a public upload.
+
 ## Evidence retention
 
 Verification jobs retain compatibility reports, publication manifests, fresh-
@@ -272,7 +414,7 @@ checksum, and the Docker scope decision. A manually executed publication job
 also retains normalized publication checksums, the append-only progress report,
 and JSON/text publication receipts. The receipt records the exact fork version,
 source commit/ref, pipeline, repository URL, publication-manifest SHA-256,
-46-coordinate count, and publication time. It contains no credentials and must
+47-coordinate count, and publication time. It contains no credentials and must
 be preserved for the later GitLab Release. Credentials, settings files, private
 keys, and environment dumps are never archived.
 
@@ -284,7 +426,7 @@ passes for the latest MR commit and review succeeds; protect
 read-only `GITLAB_API_TOKEN`; and require the protected `development` pipeline,
 including `fork:dependency-scan`, to pass.
 
-1. Manually publish the 46 Maven artifacts from the protected `development`
+1. Manually publish the 47 Maven artifacts from the protected `development`
    commit.
 2. Preserve the publication receipt and its exact source SHA.
 3. Switch the separate UniBPM consumer BOM/version to the published version.
@@ -296,33 +438,32 @@ including `fork:dependency-scan`, to pass.
 9. Deploy and smoke-test dev.
 10. Deploy and smoke-test stage.
 11. Create the final release tag on the exact published fork commit.
-12. Prepare the GitLab Release and attach/preserve the release evidence.
+12. On the protected tag pipeline, wait for `release:central-prepare` to validate
+    and archive the verified public Maven bundle. Approve the audited tag and
+    verify public access on GitHub before signing and publishing to Central.
+    Preserve the source and Maven publication receipts.
+13. Prepare the GitLab Release and attach the release evidence.
 
-Steps 3-12 are not performed by this change. In particular, consumer migration,
-Jib image validation, dev, stage, the final tag, and the GitLab Release remain
-pending.
+The release maintainer performs steps 3–13.
 
 ## Standalone Run build and verification
 
-`fork:maven-verify` also builds `:camunda-bpm-run` and `:camunda-bpm-run-4` with
-tests enabled and retains their ZIP/TAR.GZ in `distro/run/distro/target` and
-`distro/run-4/distro/target` as pipeline artifacts for seven days.
-The Boot 3 security module also runs its OAuth2 integration tests during normal
-`verify`; the upstream profile that skips unit tests is not required.
-`fork:camunda-run` consumes those exact archives with its Maven cache disabled.
-It runs the same checks with `--boot 3` and `--boot 4`, storing separate reports
-in `build/reports/camunda-run/boot-3/` and `boot-4/`. It checks archive layout,
+`fork:maven-verify` builds `:camunda-bpm-run-4` with tests enabled and
+retains its ZIP and TAR.GZ under `distro/run-4/distro/target` for seven days.
+`fork:camunda-run` exercises both archives on Java 17–27. The job uses the
+image's JDK 17 and verifies the SHA-256 of downloaded Temurin GA runtimes.
+Reports are in `build/reports/camunda-run/boot-4-java-<major>/`. The smoke checks archive layout,
 Boot/Framework/Tomcat versions, Webapp login, REST
-process/task operations, JSON/XML variables, H2 restart persistence, Basic auth,
+process/task operations, a JavaScript task using a Java class, JSON/XML variables,
+H2 restart persistence, Basic auth,
 REST-only with unconfigured OAuth2, the login redirect with a registered OAuth2
 client, and Webapps with the Invoice example.
 JUnit, server logs, library inventory and archive checksum are retained for
-14 days. Both Maven release jobs require this gate. Large artifacts require a
-GitLab artifact size limit sufficient for the publication bundle plus all four Run
-archives (ZIP and TAR.GZ for each Boot line).
+14 days. Both Maven release jobs require this gate. Configure the GitLab artifact
+size limit for the runtime publication inputs, both Run archives and the
+public Maven ZIP on protected release tags.
 
-The Maven publication SBOM remains scoped to its 46 coordinates; it must not be
-presented as a complete Run distribution SBOM. Run adds LDAP, Connect, XML,
-scripting and optional OAuth2 libraries. Archive verification inventories the
+The Run distribution has its own SBOM for packaged components, including
+LDAP, Connect, Spin XML, scripting and optional OAuth2 libraries. Archive verification inventories the
 packaged JARs; project release acceptance must scan the selected Run deployment,
 including JDBC drivers and any userlib extensions. See [BUILDING.md](BUILDING.md).

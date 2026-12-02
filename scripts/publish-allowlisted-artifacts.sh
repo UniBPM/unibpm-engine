@@ -6,7 +6,7 @@ set +x
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$repo_root"
 
-fork_version="7.25.1"
+fork_version="7.25.2"
 release_branch="${CI_COMMIT_BRANCH:-}"
 release_tag="${CI_COMMIT_TAG:-}"
 protected_ref="${CI_COMMIT_REF_PROTECTED:-false}"
@@ -101,11 +101,12 @@ if gitlab_base_path and not repository.path.startswith(gitlab_base_path + "/"):
 PY
 
 ./scripts/verify-build-toolchain.sh
-./scripts/verify-supported-scope.sh
+python3 scripts/lib/fork_release.py verify-supported-static
 ./scripts/verify-fork-version.sh
 ./scripts/verify-third-party-versions.sh
 ./scripts/verify-bom-scope.sh
 ./scripts/verify-publication-manifest.sh
+python3 scripts/ci/publication_input_bundle.py restore-for-publication
 
 allowlist_row() {
   local key="$1"
@@ -169,8 +170,8 @@ publication_order=(
   'org.camunda.bpm.dmn:camunda-engine-dmn-root:pom:-'
   'org.camunda.bpm:camunda-engine-plugins:pom:-'
   'org.camunda.bpm:camunda-engine-rest-root:pom:-'
+  'org.camunda.connect:camunda-connect-root:pom:-'
   'org.camunda.spin:camunda-spin-root:pom:-'
-  'org.camunda.bpm.springboot.project:camunda-bpm-spring-boot-starter-root:pom:-'
   'org.camunda.bpm.springboot.project:camunda-bpm-spring-boot-4-starter-root:pom:-'
   'org.camunda.bpm.webapp:camunda-webapp-root:pom:-'
   'org.camunda.bpm:camunda-bom-root:pom:-'
@@ -186,18 +187,19 @@ publication_order=(
   'org.camunda.bpm.dmn:camunda-engine-feel-juel:jar:-'
   'org.camunda.bpm.dmn:camunda-engine-feel-scala:jar:-'
   'org.camunda.bpm.dmn:camunda-engine-dmn:jar:-'
+  'org.camunda.bpm:camunda-mybatis:jar:-'
   'org.camunda.bpm:camunda-engine:jar:-'
-  'org.camunda.bpm:camunda-engine-spring-6:jar:-'
   'org.camunda.bpm:camunda-engine-rest-core-jakarta:jar:-'
   'org.camunda.spin:camunda-spin-core:jar:-'
   'org.camunda.spin:camunda-spin-dataformat-json-jackson:jar:-'
   'org.camunda.bpm:camunda-engine-plugin-spin:jar:-'
+  'org.camunda.connect:camunda-connect-core:jar:-'
+  'org.camunda.connect:camunda-connect-http-client:jar:-'
+  'org.camunda.connect:camunda-connect-soap-http-client:jar:-'
+  'org.camunda.bpm:camunda-engine-plugin-connect:jar:-'
+  'org.camunda.spin:camunda-spin-dataformat-xml-dom-jakarta:jar:-'
   'org.camunda.bpm.webapp:camunda-webapp-jakarta:jar:classes'
   'org.camunda.bpm.webapp:camunda-webapp-webjar:jar:-'
-  'org.camunda.bpm.springboot:camunda-bpm-spring-boot-starter:jar:-'
-  'org.camunda.bpm.springboot:camunda-bpm-spring-boot-starter-rest:jar:-'
-  'org.camunda.bpm.springboot:camunda-bpm-spring-boot-starter-webapp-core:jar:-'
-  'org.camunda.bpm.springboot:camunda-bpm-spring-boot-starter-webapp:jar:-'
   'org.camunda.bpm:camunda-engine-spring-7:jar:-'
   'org.camunda.bpm.springboot:camunda-bpm-spring-boot-starter-4:jar:-'
   'org.camunda.bpm.springboot:camunda-bpm-spring-boot-starter-4-rest:jar:-'
@@ -209,8 +211,8 @@ publication_order=(
   'org.camunda.bpm:camunda-spring-boot-4-parent:pom:-'
 )
 
-if [[ "${#publication_order[@]}" -ne 46 ]]; then
-  echo "ERROR: publication order must contain exactly 46 entries" >&2
+if [[ "${#publication_order[@]}" -ne 47 ]]; then
+  echo "ERROR: publication order must contain exactly 47 entries" >&2
   exit 1
 fi
 
@@ -219,7 +221,7 @@ for key in "${publication_order[@]}"; do
   rows+=("$(allowlist_row "$key")")
 done
 
-# Finish every local and consumer check before the first remote request or upload.
+# Validate the exact inputs exercised by fork:fresh-consumer before accessing the registry.
 for row in "${rows[@]}"; do
   IFS='|' read -r kind module_path group_id artifact_id version packaging classifier expected_output publication_reason consumer_path <<< "$row"
   pom_file="$module_path/pom.xml"
@@ -256,15 +258,13 @@ for row in "${rows[@]}"; do
   fi
 done
 
-./scripts/test-publication-consumer.sh
-
 if [[ ! -e "$progress_report" ]]; then
   printf '%s\n' "$progress_header" >> "$progress_report"
 elif [[ "$(head -n 1 "$progress_report")" != "$progress_header" ]]; then
   echo "ERROR: existing publication progress report has an unexpected format" >&2
   exit 1
 fi
-progress "RUN_STARTED" "-" "LOCAL_VALIDATED" "46 coordinates built, checksummed, and consumer-tested"
+progress "RUN_STARTED" "-" "LOCAL_VALIDATED" "47 coordinates restored, checksummed, and consumer-tested in this pipeline"
 
 # Preflight every primary file and POM before uploading any coordinate.
 states=()
@@ -323,7 +323,7 @@ case "$policy_result" in
     ;;
 esac
 printf '%s\n' "$policy_result"
-progress "POLICY_VERIFIED" "-" "$policy_mode" "GitLab server rejects duplicates for all 46 release packages"
+progress "POLICY_VERIFIED" "-" "$policy_mode" "GitLab server rejects duplicates for all 47 release packages"
 
 # Create credentials only after every local and server-side release gate has
 # passed. The file references GitLab's ephemeral CI_JOB_TOKEN environment
@@ -379,8 +379,8 @@ python3 scripts/ci/write_maven_publication_receipt.py \
   --git-ref "$release_branch" \
   --pipeline-id "$ci_pipeline_id" \
   --pipeline-url "$ci_pipeline_url" \
-  --coordinate-count 46 \
+  --coordinate-count 47 \
   --json-output build/reports/maven-publication-receipt.json \
   --text-output build/reports/maven-publication-receipt.txt
-progress "RUN_COMPLETED" "-" "SUCCESS" "all 46 coordinates are remotely identical and receipt is written"
-echo "Published or safely resumed and verified exactly 46 allowlisted Maven coordinates for $fork_version"
+progress "RUN_COMPLETED" "-" "SUCCESS" "all 47 coordinates are remotely identical and receipt is written"
+echo "Published or safely resumed and verified exactly 47 allowlisted Maven coordinates for $fork_version"

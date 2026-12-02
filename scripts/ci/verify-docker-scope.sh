@@ -26,7 +26,7 @@ Fork Maven release Docker target present: NO
 Camunda Run production image introduced: NO
 Docker image built: NO
 Docker image published: NO
-Reason: fork outputs are the 46-coordinate Maven release and Run ZIP/TAR.GZ; neither is a Docker image.
+Reason: fork outputs are the 47-coordinate Maven release and Run ZIP/TAR.GZ; neither is a Docker image.
 Required follow-up: verify the consumer-owned Jib image in the subsequent UniBPM migration MR.
 EOF
 

@@ -1,0 +1,3 @@
+
+  UniBPM Engine Run ${camunda.bpm.formatted-version}
+  Spring Boot ${spring-boot.formatted-version}

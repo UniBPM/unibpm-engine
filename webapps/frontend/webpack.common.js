@@ -25,11 +25,12 @@ const ESLintPlugin = require('eslint-webpack-plugin');
 const path = require('path');
 const webpack = require('webpack');
 
-const {version} = require(path.resolve(__dirname, './package.json'));
+const {version: packageVersion} = require('./package.json');
 
 module.exports = (_env, argv = {}) => {
   const eeBuild = !!argv.eeBuild;
   const devMode = !!argv.devMode;
+  const version = process.env.UNIBPM_ENGINE_VERSION || packageVersion;
 
   return {
     entry: {
@@ -123,16 +124,7 @@ module.exports = (_env, argv = {}) => {
           use: [
             MiniCssExtractPlugin.loader,
             'css-loader',
-            {
-              loader: 'less-loader',
-              options: {
-                lessOptions: {
-                  globalVars: {
-                    'ce-banner-height': eeBuild ? '0' : '20px'
-                  }
-                }
-              }
-            }
+            'less-loader'
           ]
         },
         {
@@ -217,7 +209,7 @@ module.exports = (_env, argv = {}) => {
         ]
       }),
       new webpack.DefinePlugin({
-        CAMUNDA_VERSION: `'${version}'`,
+        CAMUNDA_VERSION: JSON.stringify(version),
         CAMUNDA_EDITION: eeBuild ? '"EE"' : '"CE"',
         DEV_MODE: devMode,
         _import: 'function(filePath) { return import(filePath) }' // dynamic import workaround
