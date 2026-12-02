@@ -10,8 +10,8 @@
     "patch": "webapps/frontend/scripts/patches/angular.patch",
     "patchSha256": "bec650a9429cf5b7acde5fdd7af7fdb2e173323ae2b6b203754a7b1991e44ac8",
     "verification": "fork:maven-verify runs apply-browser-security-patches.js --verify after the Webapp build. Review its output and the packaged lib/deps.js for the candidate.",
-    "approval": null,
-    "expires": null
+    "approval": "UniBPM Engine 7.25.2 maintainer approval, release conversation, 2026-12-02",
+    "expires": "2026-12-31"
   },
   {
     "scope": "webapp",
@@ -24,7 +24,7 @@
     "patch": "webapps/frontend/scripts/patches/angular.patch",
     "patchSha256": "bec650a9429cf5b7acde5fdd7af7fdb2e173323ae2b6b203754a7b1991e44ac8",
     "verification": "fork:maven-verify runs apply-browser-security-patches.js --verify after the Webapp build. Review its output and the packaged lib/deps.js for the candidate.",
-    "approval": null,
-    "expires": null
+    "approval": "UniBPM Engine 7.25.2 maintainer approval, release conversation, 2026-12-02",
+    "expires": "2026-12-31"
   }
 ]
