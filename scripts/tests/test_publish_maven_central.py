@@ -1,5 +1,5 @@
 import base64
-from contextlib import redirect_stderr
+from contextlib import redirect_stderr, redirect_stdout
 from io import StringIO
 import json
 import os
@@ -114,13 +114,16 @@ class CentralPublicationTest(unittest.TestCase):
         message = f"Unexpected error {user} {password} {authorization}\n{encoded_token}"
         ray = "0123456789abcdef-HEL"
         cases = (
-            (403, "text/html", b"<html>private HTML response</html>", False),
-            (401, "application/json", b'{"error":{"message":"Invalid auth"}}', True),
-            (403, "application/json", json.dumps({"error": {"message": message}}).encode(), False),
-            (403, "application/json", b"incomplete JSON", False),
+            (403, "text/html", b"<html>private HTML response</html>", "runner's network access", False),
+            (401, "application/json", b'{"error":{"message":"Invalid auth"}}', "Central Portal user token pair", True),
+            (403, "application/json", json.dumps({"error": {"message": message}}).encode(), "namespace", False),
+            (403, "application/json", b"incomplete JSON", "namespace", False),
+            (413, "text/plain", b"", "signed ZIP size", False),
+            (429, "text/plain", b"", "rate-limited", False),
+            (502, "text/html", b"", "gateway failed", False),
         )
-        for status, content_type, payload, invalid_auth in cases:
-            with self.subTest(status=status, payload=payload), redirect_stderr(StringIO()) as log, patch.object(
+        for status, content_type, payload, hint, invalid_auth in cases:
+            with self.subTest(status=status, content_type=content_type), patch.object(
                 publisher.http.client, "HTTPSConnection",
             ) as connect:
                 response = connect.return_value.getresponse.return_value
@@ -128,11 +131,14 @@ class CentralPublicationTest(unittest.TestCase):
                 response.read.return_value = payload
                 response_headers = {"Content-Type": f"{content_type}; charset=utf-8", "CF-Ray": ray}
                 response.getheader.side_effect = response_headers.get
-                self.assertEqual((status, payload), publisher.central_post("status", authorization))
-                logged = log.getvalue()
-                self.assertIn(f"HTTP {status}", logged)
+                with self.assertRaises(publisher.CentralRequestError) as failure:
+                    publisher.central_post(f"status?id={DEPLOYMENT_ID}", authorization)
+                logged = str(failure.exception)
+                self.assertIn(f"Central Portal status: HTTP {status}", logged)
                 self.assertIn(f"Content-Type={content_type}", logged)
                 self.assertIn(f"CF-Ray={ray}", logged)
+                self.assertIn(hint, logged)
+                self.assertEqual(status in (429, 502), failure.exception.retryable)
                 self.assertEqual(invalid_auth, "error=Invalid auth" in logged)
                 self.assertEqual(1, len(logged.splitlines()))
                 for secret in (user, password, token, encoded_token, "private HTML response", "Unexpected error"):
@@ -158,10 +164,15 @@ class CentralPublicationTest(unittest.TestCase):
             with patch.object(publisher, "central_post", side_effect=post) as request:
                 self.assertEqual(DEPLOYMENT_ID, publisher.upload_bundle(archive, DEPLOYMENT_NAME, "Bearer example"))
                 request.assert_called_once()
-            with patch.object(publisher, "central_post", side_effect=ConnectionResetError) as request:
-                with self.assertRaisesRegex(RuntimeError, "Before retrying, look for"):
+            with patch.object(publisher.http.client, "HTTPSConnection") as connect:
+                request = connect.return_value.request
+                request.side_effect = ConnectionResetError("untrusted exception text")
+                with self.assertRaisesRegex(
+                    RuntimeError, r"upload: HTTPS request failed \(ConnectionResetError\).*Before retrying, look for",
+                ) as failure:
                     publisher.upload_bundle(archive, DEPLOYMENT_NAME, "Bearer example")
                 request.assert_called_once()
+                self.assertNotIn("untrusted exception text", str(failure.exception))
 
     def test_poll_waits_for_published_and_records_receipt(self):
         states = ("VALIDATING", "PUBLISHING", "PUBLISHED")
@@ -169,7 +180,9 @@ class CentralPublicationTest(unittest.TestCase):
             "deploymentId": DEPLOYMENT_ID, "deploymentName": DEPLOYMENT_NAME, "deploymentState": state,
         }).encode()) for state in states]
         with tempfile.TemporaryDirectory() as directory, patch.object(
-            publisher, "central_post", side_effect=[(503, b""), *responses],
+            publisher, "central_post", side_effect=[
+                publisher.CentralRequestError("HTTP 503. Gateway failure.", retryable=True), *responses,
+            ],
         ), patch.object(publisher.time, "sleep"):
             report = Path(directory) / "reports/publication.json"
             publisher.wait_for_publication(DEPLOYMENT_ID, DEPLOYMENT_NAME, COMMIT, "Bearer example", report)
@@ -177,6 +190,93 @@ class CentralPublicationTest(unittest.TestCase):
                 "deploymentId": DEPLOYMENT_ID, "deploymentState": "PUBLISHED",
                 "forkVersion": publisher.FORK_VERSION, "gitCommitSha": COMMIT,
             }, json.loads(report.read_text()))
+
+    def test_failed_deployment_reports_validation_reasons_and_redacts_credentials(self):
+        user, password = "test+username", "test/password"
+        token = base64.b64encode(f"{user}:{password}".encode()).decode("ascii")
+        authorization = f"Bearer {token}"
+        component = "pkg:maven/com.example/test-engine@7.25.3"
+        second_component = "pkg:maven/com.example/test-bom@7.25.3"
+        body = json.dumps({
+            "deploymentId": DEPLOYMENT_ID,
+            "deploymentName": DEPLOYMENT_NAME,
+            "deploymentState": "FAILED",
+            "errors": {
+                component: [
+                    "Missing signature for test-engine.jar",
+                    f"\nAuthorization={authorization}\x1b\n{quote(user, safe='')} {password}",
+                    "Token password: " + quote(password, safe="").replace("%2F", "%2f"),
+                ],
+                second_component: ["Missing license information in the POM"],
+                "unexpected": {"private": "do not log this object"},
+            },
+        }).encode()
+        with tempfile.TemporaryDirectory() as directory, patch.object(
+            publisher, "central_post", return_value=(200, body),
+        ), redirect_stderr(StringIO()) as log:
+            report = Path(directory) / "publication.json"
+            with self.assertRaisesRegex(RuntimeError, rf"FAILED.*{DEPLOYMENT_ID}"):
+                publisher.wait_for_publication(
+                    DEPLOYMENT_ID, DEPLOYMENT_NAME, COMMIT, authorization, report, credentials=(user, password),
+                )
+            receipt = report.read_text()
+            self.assertEqual({
+                "deploymentId": DEPLOYMENT_ID, "gitCommitSha": COMMIT, "forkVersion": publisher.FORK_VERSION,
+                "deploymentState": "FAILED", "validationErrors": {
+                    component: [
+                        "Missing signature for test-engine.jar",
+                        "Authorization=[redacted] [redacted] [redacted]",
+                        "Token password: [redacted]",
+                    ],
+                    second_component: ["Missing license information in the POM"],
+                },
+            }, json.loads(receipt))
+            self.assertIn(f"{component}: Missing signature for test-engine.jar", log.getvalue())
+            self.assertIn(f"{second_component}: Missing license information in the POM", log.getvalue())
+            for value in (user, quote(user, safe=""), password, "test%2fpassword", token, "\x1b",
+                          "do not log this object"):
+                self.assertNotIn(value, log.getvalue())
+                self.assertNotIn(value, receipt)
+
+    def test_poll_timeout_includes_last_state_and_request_error(self):
+        body = json.dumps({
+            "deploymentId": DEPLOYMENT_ID, "deploymentName": DEPLOYMENT_NAME, "deploymentState": "VALIDATING",
+        }).encode()
+        detail = "Central Portal status: HTTP 503. Gateway failure."
+        with tempfile.TemporaryDirectory() as directory, patch.object(
+            publisher, "central_post", side_effect=[
+                (200, body), publisher.CentralRequestError(detail, retryable=True),
+            ],
+        ), patch.object(
+            publisher.time, "monotonic", side_effect=(0, 0, 10, 1800),
+        ), patch.object(publisher.time, "sleep"), redirect_stderr(StringIO()) as log, redirect_stdout(StringIO()):
+            report = Path(directory) / "publication.json"
+            with self.assertRaisesRegex(RuntimeError, "Last known state: VALIDATING.*HTTP 503"):
+                publisher.wait_for_publication(DEPLOYMENT_ID, DEPLOYMENT_NAME, COMMIT, "Bearer example", report)
+            self.assertIn("Retrying the status check", log.getvalue())
+            self.assertEqual("VALIDATING", json.loads(report.read_text())["deploymentState"])
+
+    def test_public_download_errors_identify_the_file_and_published_state(self):
+        artifact = "com/example/test-engine/1.0.0/test-engine-1.0.0.pom"
+        with tempfile.TemporaryDirectory() as directory:
+            bundle = Path(directory) / "bundle.zip"
+            with ZipFile(bundle, "w") as archive:
+                archive.writestr(artifact, b"expected POM")
+            for status, error, expected in (
+                (200, ValueError, "Verify the deployment ID and signed ZIP checksum"),
+                (404, RuntimeError, "Last public download response: HTTP 404. Resume by deployment ID"),
+            ):
+                with self.subTest(status=status), patch.object(
+                    publisher.http.client, "HTTPSConnection",
+                ) as connect, patch.object(publisher.time, "monotonic", side_effect=(0, 600)):
+                    response = connect.return_value.getresponse.return_value
+                    response.status = status
+                    response.read.side_effect = (b"different POM", b"")
+                    with self.assertRaises(error) as failure:
+                        publisher.verify_central_downloads(bundle)
+                    self.assertIn(artifact, str(failure.exception))
+                    self.assertIn("PUBLISHED", str(failure.exception))
+                    self.assertIn(expected, str(failure.exception))
 
     def test_poll_rejects_a_deployment_from_another_release(self):
         body = json.dumps({
@@ -206,6 +306,7 @@ class CentralPublicationTest(unittest.TestCase):
             build.assert_not_called()
             upload.assert_not_called()
             self.assertEqual((DEPLOYMENT_ID, DEPLOYMENT_NAME, COMMIT), wait.call_args.args[:3])
+            self.assertEqual(("example-user", "example-password"), wait.call_args.kwargs["credentials"])
 
     def test_status_only_requires_existing_deployment(self):
         with patch.dict(os.environ, {
@@ -216,6 +317,102 @@ class CentralPublicationTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "MAVEN_CENTRAL_DEPLOYMENT_ID is required"):
                 publisher.main(status_only=True)
             upload.assert_not_called()
+
+    def test_preflight_checks_token_with_get_after_protecting_credentials(self):
+        variables = {
+            **self.release_environment(), "MAVEN_CENTRAL_USERNAME": "example-user",
+            "MAVEN_CENTRAL_PASSWORD": "example-password",
+        }
+        with patch.dict(os.environ, variables, clear=True), patch.object(
+            publisher.http.client, "HTTPSConnection",
+        ) as connect, redirect_stdout(StringIO()) as log:
+            response = connect.return_value.getresponse.return_value
+            response.status = 200
+            response.read.return_value = b'{"content":["private deployment name"]}'
+            publisher.preflight()
+            request = connect.return_value.request
+            self.assertEqual(("GET", "/api/v1/publisher/deployments"), request.call_args.args)
+            self.assertEqual("Bearer " + base64.b64encode(b"example-user:example-password").decode("ascii"),
+                             request.call_args.kwargs["headers"]["Authorization"])
+            self.assertNotIn("MAVEN_CENTRAL_PASSWORD", os.environ)
+            self.assertIn("user token was accepted", log.getvalue())
+            self.assertNotIn("private deployment name", log.getvalue())
+
+    def test_preflight_rejects_an_unexpected_response_without_printing_the_body(self):
+        variables = {
+            **self.release_environment(), "MAVEN_CENTRAL_USERNAME": "example-user",
+            "MAVEN_CENTRAL_PASSWORD": "example-password",
+        }
+        for body in (b"<html>private gateway text</html>", b'{"error":"private gateway text"}'):
+            with self.subTest(body=body), patch.dict(os.environ, variables, clear=True), patch.object(
+                publisher, "central_request", return_value=(200, body),
+            ):
+                with self.assertRaisesRegex(RuntimeError, "expected a JSON deployment list") as error:
+                    publisher.preflight()
+                self.assertNotIn("private gateway text", str(error.exception))
+
+    def test_upload_and_automatic_verification_use_one_deployment_and_exact_bundle(self):
+        variables = {
+            **self.release_environment(), "MAVEN_CENTRAL_USERNAME": "example-user",
+            "MAVEN_CENTRAL_PASSWORD": "example-password",
+        }
+        with tempfile.TemporaryDirectory() as directory:
+            work = Path(directory)
+            bundle = work / f"unibpm-engine-central-{publisher.FORK_VERSION}.zip"
+            bundle.write_bytes(b"synthetic signed bundle")
+            upload_report = work / "upload.json"
+            report = work / "publication.json"
+            with patch.dict(os.environ, variables, clear=True), patch.multiple(
+                publisher, BUNDLE_DIR=work, REPORT=report, UPLOAD_REPORT=upload_report,
+                SOURCE_RECEIPT=work / "source-mirrors.json",
+            ), patch.object(
+                publisher, "upload_bundle", return_value=DEPLOYMENT_ID,
+            ) as upload, patch.object(
+                publisher, "wait_for_publication",
+            ) as wait, patch.object(
+                publisher, "verify_central_downloads", return_value=3,
+            ) as verify_downloads:
+                self.write_source_receipt()
+                (work / publisher.SIGNED_MANIFEST_NAME).write_text(json.dumps({
+                    **publisher.release_identity(COMMIT), "sourceUrl": GITHUB,
+                    "signedSha256": publisher.sha256_file(bundle),
+                }))
+                publisher.main(upload_only=True)
+                self.assertEqual(0, wait.call_count)
+                self.assertEqual(DEPLOYMENT_ID, json.loads(upload_report.read_text())["deploymentId"])
+                self.assertFalse(report.exists())
+
+                with patch.dict(os.environ, {**variables, "MAVEN_CENTRAL_DEPLOYMENT_ID": "ignored-in-auto-verify"}):
+                    publisher.main(verify_upload=True)
+                self.assertEqual(DEPLOYMENT_ID, wait.call_args.args[0])
+                self.assertEqual(3, json.loads(report.read_text())["anonymousFilesVerified"])
+                verify_downloads.assert_called_once_with(bundle)
+
+                original = json.loads(upload_report.read_text())
+                for field, altered in (("pipelineId", "124"), ("signedSha256", "0" * 64), ("deploymentId", "wrong")):
+                    with self.subTest(field=field), patch.dict(os.environ, variables):
+                        upload_report.write_text(json.dumps({**original, field: altered}))
+                        with self.assertRaisesRegex(ValueError, "upload receipt"):
+                            publisher.main(verify_upload=True)
+                self.assertEqual(1, wait.call_count)
+                upload.assert_called_once()
+
+                resumed = {**variables, "MAVEN_CENTRAL_DEPLOYMENT_ID": DEPLOYMENT_ID}
+                state = {"deploymentId": DEPLOYMENT_ID, "deploymentName": DEPLOYMENT_NAME,
+                         "deploymentState": "PUBLISHING"}
+                with patch.dict(os.environ, resumed), patch.object(publisher, "central_post", return_value=(
+                    200, json.dumps({**state, "deploymentName": "another release"}).encode(),
+                )):
+                    with self.assertRaisesRegex(RuntimeError, "does not match"):
+                        publisher.main(upload_only=True)
+                    self.assertEqual("wrong", json.loads(upload_report.read_text())["deploymentId"])
+                with patch.dict(os.environ, resumed), patch.object(
+                    publisher, "central_post", return_value=(200, json.dumps(state).encode()),
+                ) as status:
+                    publisher.main(upload_only=True)
+                    status.assert_called_once()
+                self.assertEqual({**original, "deploymentState": "RESUMED"}, json.loads(upload_report.read_text()))
+                upload.assert_called_once()
 
     def test_upload_and_resume_require_verified_source_mirrors(self):
         for resume in (False, True):

@@ -5,17 +5,16 @@
     <groupId>org.camunda.bpm.model</groupId>
     <artifactId>camunda-model-apis</artifactId>
     <relativePath>../</relativePath>
-    <version>7.25.2</version>
+    <version>7.25.3</version>
   </parent>
 
-  <artifactId>camunda-bpmn-model</artifactId>
+  <groupId>com.unibpm.engine.model</groupId>
+  <artifactId>unibpm-engine-bpmn-model</artifactId>
   <packaging>jar</packaging>
 
-  <description>
-    Note: 7.24.0 is the last community edition release published on Maven Central. This library will not receive any new versions or releases. However, if you are interested in extended maintenance you could look into our enterprise edition. Get in touch with us: https://camunda.com/contact/
-  </description>
+  <description>Runtime module of UniBPM Engine.</description>
 
-  <name>Camunda Platform - BPMN Model API</name>
+  <name>UniBPM Engine - BPMN Model API</name>
   <inceptionYear>2014</inceptionYear>
   <properties>
     <camunda.artifact>org.camunda.bpm.model.bpmn</camunda.artifact>
@@ -27,8 +26,8 @@
   <dependencies>
 
     <dependency>
-      <groupId>org.camunda.bpm.model</groupId>
-      <artifactId>camunda-xml-model</artifactId>
+      <groupId>com.unibpm.engine.model</groupId>
+      <artifactId>unibpm-engine-xml-model</artifactId>
     </dependency>
 
     <dependency>
@@ -97,7 +96,13 @@
             <groupId>org.codehaus.mojo</groupId>
             <artifactId>clirr-maven-plugin</artifactId>
             <configuration>
-              <comparisonVersion>${camunda.version.old}</comparisonVersion>
+              <comparisonArtifacts>
+                <comparisonArtifact>
+                  <groupId>org.camunda.bpm.model</groupId>
+                  <artifactId>camunda-bpmn-model</artifactId>
+                  <version>${camunda.version.old}</version>
+                </comparisonArtifact>
+              </comparisonArtifacts>
               <logResults>true</logResults>
               <excludes>
                 <exclude>org/camunda/bpm/model/bpmn/impl/**</exclude>

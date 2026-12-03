@@ -42,9 +42,11 @@ Deploy BPMN and DMN on Camunda 7.24.0 and start a process. Start the candidate a
 
 ## Maven coordinates
 
-Public Maven groups replace the `org.camunda.bpm` prefix with `com.unibpm.engine`. For example, the model group becomes `com.unibpm.engine.model` and Spring Boot starters use `com.unibpm.engine.springboot`. Commons, Connect and Spin use the corresponding subgroups of `com.unibpm.engine`. The [coordinate map](../ci/public-maven-coordinate-map.txt) covers the full Maven publication allowlist, including the supporting POMs. Public dependencies and packaged Maven metadata use the mapped coordinates.
+The source reactor and Maven Central use the same Maven group and artifact IDs for the supported runtime libraries. Runtime groups use `com.unibpm.engine` and its subgroups, including `com.unibpm.engine.model` and `com.unibpm.engine.springboot`. The [coordinate map](../ci/public-maven-coordinate-map.txt) covers the entire publication allowlist.
 
-The `classes` attachment of `camunda-webapp-jakarta` becomes the primary JAR of `unibpm-engine-webapp-jakarta-classes`. The public Maven bundle includes Spin Jakarta XML and the Connect HTTP and SOAP providers. Run includes both formats and both providers. The FEEL implementation from `org.camunda.feel` is a separately versioned third-party dependency.
+Since 7.25.3, the reactor root, shared parent, BOMs and Spring Boot 4 application parent use UniBPM coordinates. Use the complete Maven set for a version from a single repository so its POMs and attachments resolve together.
+
+The `unibpm-engine-webapp-jakarta-classes` JAR uses the `classes` classifier in the reactor and GitLab Maven Registry. Maven Central publishes it as the primary JAR. The public Maven bundle includes Spin Jakarta XML and the Connect HTTP and SOAP providers. Run includes both formats and both providers. The FEEL implementation from `org.camunda.feel` is a separately versioned third-party dependency.
 
 | Consumer | Integration |
 | --- | --- |
@@ -82,9 +84,9 @@ An application that already manages its platform uses the new catalogue and decl
 Run these commands from a clean checkout to stage a local public Maven repository:
 
 ```bash
-selectors=":camunda-bom,:camunda-bom-spring-boot-4,:camunda-spring-boot-4-parent"
-selectors="$selectors,:camunda-engine-plugin-connect,:camunda-connect-soap-http-client"
-selectors="$selectors,:camunda-spin-dataformat-xml-dom-jakarta,:camunda-bpm-run-4,:camunda-platform-7-keycloak-spring-7"
+selectors=":unibpm-engine-bom,:unibpm-engine-bom-spring-boot-4,:unibpm-engine-spring-boot-4-parent"
+selectors="$selectors,:unibpm-engine-plugin-connect,:unibpm-engine-connect-soap-http-client"
+selectors="$selectors,:unibpm-engine-spin-dataformat-xml-dom-jakarta,:camunda-bpm-run-4,:unibpm-engine-keycloak-spring-7"
 ./scripts/verify-supported-scope.sh --public-release
 mkdir -p target
 ./mvnw -B -ntp -pl "$selectors" -am -Ppublic-release-docs \

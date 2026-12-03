@@ -2,21 +2,18 @@
   <modelVersion>4.0.0</modelVersion>
 
   <parent>
-    <groupId>org.camunda.bpm</groupId>
-    <artifactId>camunda-root</artifactId>
-    <version>7.25.2</version>
+    <groupId>com.unibpm.engine</groupId>
+    <artifactId>unibpm-engine-root</artifactId>
+    <version>7.25.3</version>
     <relativePath>../</relativePath>
   </parent>
 
-  <artifactId>camunda-parent</artifactId>
-  <name>Camunda Platform - Parent Pom</name>
+  <artifactId>unibpm-engine-parent</artifactId>
+  <name>UniBPM Engine - Parent POM</name>
   <inceptionYear>2013</inceptionYear>
   <packaging>pom</packaging>
 
-  <description>
-    This pom is the parent of all Camunda Platform projects.
-    Note: 7.24.0 is the last community edition release published on Maven Central. This library will not receive any new versions or releases. However, if you are interested in extended maintenance you could look into our enterprise edition. Get in touch with us: https://camunda.com/contact/
-  </description>
+  <description>Shared build and dependency management for UniBPM Engine modules.</description>
 
   <properties>
     <version.spring.framework>5.3.39</version.spring.framework>
@@ -117,8 +114,8 @@
 
       <!-- External constraints formerly exposed by the broad upstream BOM. -->
       <dependency>
-        <groupId>org.camunda.bpm</groupId>
-        <artifactId>camunda-mybatis</artifactId>
+        <groupId>com.unibpm.engine</groupId>
+        <artifactId>unibpm-engine-mybatis</artifactId>
         <version>${project.version}</version>
       </dependency>
       <dependency>
@@ -137,8 +134,8 @@
         These coordinates remain excluded from the supported BOM and publication.
       -->
       <dependency>
-        <groupId>org.camunda.bpm</groupId>
-        <artifactId>camunda-engine-plugin-connect</artifactId>
+        <groupId>com.unibpm.engine</groupId>
+        <artifactId>unibpm-engine-plugin-connect</artifactId>
         <version>${project.version}</version>
       </dependency>
       <dependency>
@@ -147,8 +144,8 @@
         <version>${project.version}</version>
       </dependency>
       <dependency>
-        <groupId>org.camunda.bpm.webapp</groupId>
-        <artifactId>camunda-webapp-webjar</artifactId>
+        <groupId>com.unibpm.engine.webapp</groupId>
+        <artifactId>unibpm-engine-webapp-webjar</artifactId>
         <version>${project.version}</version>
       </dependency>
       <dependency>
@@ -172,8 +169,8 @@
         <version>${project.version}</version>
       </dependency>
       <dependency>
-        <groupId>org.camunda.spin</groupId>
-        <artifactId>camunda-spin-dataformat-xml-dom-jakarta</artifactId>
+        <groupId>com.unibpm.engine.spin</groupId>
+        <artifactId>unibpm-engine-spin-dataformat-xml-dom-jakarta</artifactId>
         <version>${project.version}</version>
       </dependency>
 
@@ -231,8 +228,8 @@
         <type>war</type>
       </dependency>
       <dependency>
-        <groupId>org.camunda.bpm.webapp</groupId>
-        <artifactId>camunda-webapp-jakarta</artifactId>
+        <groupId>com.unibpm.engine.webapp</groupId>
+        <artifactId>unibpm-engine-webapp-jakarta-classes</artifactId>
         <version>${project.version}</version>
         <type>war</type>
       </dependency>
@@ -269,30 +266,30 @@
         <version>${project.version}</version>
       </dependency>
       <dependency>
-        <groupId>org.camunda.spin</groupId>
-        <artifactId>camunda-spin-core</artifactId>
+        <groupId>com.unibpm.engine.spin</groupId>
+        <artifactId>unibpm-engine-spin-core</artifactId>
         <type>test-jar</type>
         <version>${project.version}</version>
       </dependency>
       <dependency>
-        <groupId>org.camunda.connect</groupId>
-        <artifactId>camunda-connect-core</artifactId>
+        <groupId>com.unibpm.engine.connect</groupId>
+        <artifactId>unibpm-engine-connect-core</artifactId>
         <version>${project.version}</version>
       </dependency>
       <dependency>
-        <groupId>org.camunda.connect</groupId>
-        <artifactId>camunda-connect-http-client</artifactId>
+        <groupId>com.unibpm.engine.connect</groupId>
+        <artifactId>unibpm-engine-connect-http-client</artifactId>
         <version>${project.version}</version>
       </dependency>
       <dependency>
-        <groupId>org.camunda.connect</groupId>
-        <artifactId>camunda-connect-soap-http-client</artifactId>
+        <groupId>com.unibpm.engine.connect</groupId>
+        <artifactId>unibpm-engine-connect-soap-http-client</artifactId>
         <version>${project.version}</version>
       </dependency>
 
       <dependency>
-        <groupId>org.camunda.bpm</groupId>
-        <artifactId>camunda-bom</artifactId>
+        <groupId>com.unibpm.engine</groupId>
+        <artifactId>unibpm-engine-bom</artifactId>
         <version>${project.version}</version>
         <type>pom</type>
         <scope>import</scope>
@@ -460,8 +457,8 @@
             <rules>
               <jakartaDefaults>true</jakartaDefaults>
               <renames>
-                <rename>jar:file:${org.camunda.bpm:camunda-engine:jar}!/META-INF/jakarta-renames.properties</rename>
-                <rename>jar:file:${org.camunda.bpm:camunda-engine:jar}!/META-INF/camunda-renames.properties</rename>
+                <rename>jar:file:${com.unibpm.engine:unibpm-engine:jar}!/META-INF/jakarta-renames.properties</rename>
+                <rename>jar:file:${com.unibpm.engine:unibpm-engine:jar}!/META-INF/camunda-renames.properties</rename>
               </renames>
             </rules>
             <classifier>jakarta</classifier>
@@ -520,9 +517,9 @@
   </licenses>
 
   <organization>
-    <name>camunda services GmbH</name>
-    <url>http://www.camunda.com</url>
+    <name>REUNICO</name>
+    <url>https://reunico.com</url>
   </organization>
 
-  <url>http://www.camunda.org</url>
+  <url>https://github.com/UniBPM/unibpm-engine</url>
 </project>

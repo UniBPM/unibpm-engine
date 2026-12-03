@@ -63,7 +63,7 @@ def inspect_libraries(archive, cache):
             if path.endswith(".jar") and path != CORE:
                 inspect_jar(run, path)
     required = {
-        ("org.camunda.connect", f"camunda-connect-{provider}-client", FORK_VERSION)
+        ("com.unibpm.engine.connect", f"unibpm-engine-connect-{provider}-client", FORK_VERSION)
         for provider in ("http", "soap-http")
     }
     if not required <= libraries:

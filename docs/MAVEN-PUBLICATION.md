@@ -38,7 +38,7 @@ same-project CI can use a short-lived job token.
 
 ## Mandatory server-side Maven immutability
 
-GitLab matches the Maven duplicate exception independently against the complete package name and the complete version. GitLab's Maven package name is its slash-separated repository path without the version, such as `org/camunda/bpm/camunda-engine`; it is not only the artifact ID or `groupId:artifactId`. The current GitLab implementation wraps the configured expression in full-value anchors before testing `package.name` and `package.version`. The reverse ON-plus-blocking-exception behavior is required to be permanently available in GitLab 17.9 or newer; the checker verifies `metadata.version` before accepting that mode. It also accepts only a conservative RE2-compatible subset so a Python-only regex interpretation cannot prove an unsafe server policy safe. See the [GitLab Maven duplicate-package documentation](https://docs.gitlab.com/user/packages/maven_repository/#do-not-allow-duplicate-maven-packages) and the [GitLab package-setting implementation](https://gitlab.com/gitlab-org/gitlab/-/blob/master/app/models/namespace/package_setting.rb).
+GitLab matches the Maven duplicate exception independently against the complete package name and the complete version. GitLab's Maven package name is its slash-separated repository path without the version, such as `com/unibpm/engine/unibpm-engine`; it is not only the artifact ID or `groupId:artifactId`. The current GitLab implementation wraps the configured expression in full-value anchors before testing `package.name` and `package.version`. The reverse ON-plus-blocking-exception behavior is required to be permanently available in GitLab 17.9 or newer; the checker verifies `metadata.version` before accepting that mode. It also accepts only a conservative RE2-compatible subset so a Python-only regex interpretation cannot prove an unsafe server policy safe. See the [GitLab Maven duplicate-package documentation](https://docs.gitlab.com/user/packages/maven_repository/#do-not-allow-duplicate-maven-packages) and the [GitLab package-setting implementation](https://gitlab.com/gitlab-org/gitlab/-/blob/master/app/models/namespace/package_setting.rb).
 
 For the shared `reunico` group, the recommended configuration is:
 
@@ -116,7 +116,7 @@ The upload script invokes only `deploy:deploy-file`; it never runs reactor `depl
 
 Published root POMs are self-contained: any root that formerly imported the non-published `camunda-core-internal-dependencies` POM contains the corresponding upstream 7.24.0 dependency-management catalog. The shared parent carries only the narrower cross-reactor constraints needed by supported modules.
 
-The Webapp steps upload `camunda-webapp-jakarta` as packaging `jar`, classifier `classes`, followed by `camunda-webapp-webjar`, which the Spring Boot Webapp starter requires. The main Jakarta Webapp WAR is never uploaded.
+The Webapp steps upload `unibpm-engine-webapp-jakarta-classes` as packaging `jar`, classifier `classes`, followed by `unibpm-engine-webapp-webjar`, which the Spring Boot Webapp starter requires. The main Jakarta Webapp WAR is never uploaded.
 
 ## Manual GitLab steps
 

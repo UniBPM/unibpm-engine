@@ -11,7 +11,7 @@ The [Maven allowlist](../ci/maven-publication-allowlist.txt) defines the runtime
 - JUEL, DMN, JUEL FEEL, and Scala FEEL;
 - Commons logging, utilities, and typed values;
 - Jakarta REST core;
-- Jakarta Webapps through `camunda-webapp-jakarta:jar:classes` and the `camunda-webapp-webjar` required by the upstream Webapp starter; the primary WAR remains build-only;
+- Jakarta Webapps through `unibpm-engine-webapp-jakarta-classes:jar:classes` and the `unibpm-engine-webapp-webjar` required by the Webapp starter; the primary WAR remains build-only;
 - Spin core, Spin JSON/Jackson, Spin Jakarta XML, and the Spin engine plugin;
 - Connect core, HTTP and SOAP providers, and the optional Connect engine plugin;
 - the Spring 7 Keycloak identity provider (explicit opt-in; not bundled in Run).

@@ -4,7 +4,7 @@
 import argparse
 import base64
 import http.client
-from itertools import chain
+from itertools import chain, islice
 import json
 import os
 from pathlib import Path, PurePosixPath
@@ -15,7 +15,7 @@ import subprocess
 import sys
 import tempfile
 import time
-from urllib.parse import urlencode
+from urllib.parse import quote, urlencode
 from uuid import UUID, uuid4
 from zipfile import BadZipFile, ZIP_DEFLATED, ZipFile
 import publication_input_bundle as build_inputs
@@ -31,6 +31,7 @@ import public_maven_consumer  # noqa: E402
 CENTRAL_HOST = "central.sonatype.com"
 CENTRAL_USER_AGENT = f"UniBPM-Engine-Release/{FORK_VERSION}"
 REPORT = ROOT / "build/reports/maven-central-publication.json"
+UPLOAD_REPORT = ROOT / "build/reports/maven-central-upload.json"
 BUNDLE_DIR = ROOT / "target/public-maven"
 UNSIGNED_NAME = "unibpm-engine-public.zip"
 MANIFEST_NAME = "unibpm-engine-public.json"
@@ -41,14 +42,14 @@ RELEASE_CREDENTIALS = (
     "GPG_KEY_FINGERPRINT", "MAVEN_GPG_PASSPHRASE",
 )
 SELECTORS = ",".join((
-    ":camunda-bom",
-    ":camunda-bom-spring-boot-4",
-    ":camunda-spring-boot-4-parent",
-    ":camunda-engine-plugin-connect",
-    ":camunda-connect-soap-http-client",
-    ":camunda-spin-dataformat-xml-dom-jakarta",
+    ":unibpm-engine-bom",
+    ":unibpm-engine-bom-spring-boot-4",
+    ":unibpm-engine-spring-boot-4-parent",
+    ":unibpm-engine-plugin-connect",
+    ":unibpm-engine-connect-soap-http-client",
+    ":unibpm-engine-spin-dataformat-xml-dom-jakarta",
     ":camunda-bpm-run-4",
-    ":camunda-platform-7-keycloak-spring-7",
+    ":unibpm-engine-keycloak-spring-7",
 ))
 
 
@@ -129,10 +130,15 @@ def stage_repository(work: Path, release_source_url: str | None = None) -> Path:
     return repository
 
 
-def prepare_bundle() -> None:
+def bundle_manifest(identity: dict, zip_sha256: str, inputs_sha256: str, source_url: str) -> dict:
+    return {**identity, "sha256": zip_sha256, "inputsSha256": inputs_sha256, "sourceUrl": source_url}
+
+
+def prepare_bundle(*, identity: dict | None = None) -> None:
     for name in RELEASE_CREDENTIALS:
         os.environ.pop(name, None)
-    identity = release_identity(verify_release_ref())
+    if identity is None:
+        identity = release_identity(verify_release_ref())
     source_url = github_project_url()
     build_inputs.verify_current_outputs()
     inputs_sha256 = sha256_file(build_inputs.MANIFEST)
@@ -143,10 +149,8 @@ def prepare_bundle() -> None:
         archive = work / UNSIGNED_NAME
         pack_repository(repository, archive)
         manifest = work / MANIFEST_NAME
-        manifest.write_text(json.dumps({
-            **identity, "sha256": sha256_file(archive), "inputsSha256": inputs_sha256,
-            "sourceUrl": source_url,
-        }, indent=2) + "\n", encoding="utf-8")
+        evidence = bundle_manifest(identity, sha256_file(archive), inputs_sha256, source_url)
+        manifest.write_text(json.dumps(evidence, indent=2) + "\n", encoding="utf-8")
         archive.replace(BUNDLE_DIR / UNSIGNED_NAME)
         manifest.replace(BUNDLE_DIR / MANIFEST_NAME)
 
@@ -334,25 +338,52 @@ def checked_signed_bundle(commit: str) -> Path:
     return signed
 
 
-def central_error_summary(response: http.client.HTTPResponse, payload: bytes) -> str:
+class CentralRequestError(RuntimeError):
+    def __init__(self, message: str, *, retryable: bool = False):
+        super().__init__(message)
+        self.retryable = retryable
+
+
+def central_error_summary(operation: str, response: http.client.HTTPResponse, payload: bytes) -> str:
     media_type = response.getheader("Content-Type", "").partition(";")[0].strip().lower()
     ray = response.getheader("CF-Ray", "")
-    fields = [f"Central Portal HTTP {response.status}"]
+    status = response.status
+    fields = [f"Central Portal {operation}: HTTP {status}"]
     if media_type in ("application/json", "application/problem+json", "text/html", "text/plain"):
         fields.append(f"Content-Type={media_type}")
     if re.fullmatch(r"[a-f0-9]{16,32}(?:-[A-Z]{3})?", ray):
         fields.append(f"CF-Ray={ray}")
-    if response.status in (401, 403) and media_type == "application/json" and len(payload) <= 8192:
+    invalid_auth = False
+    if status in (401, 403) and media_type == "application/json" and len(payload) <= 8192:
         try:
-            message = json.loads(payload)["error"]["message"]
+            invalid_auth = json.loads(payload)["error"]["message"] == "Invalid auth"
         except (ValueError, KeyError, TypeError, RecursionError):
-            message = ""
-        if message == "Invalid auth":
-            fields.append("error=Invalid auth")
-    return " ".join(fields)
+            pass
+    if invalid_auth:
+        fields.append("error=Invalid auth")
+    if status == 401 or invalid_auth:
+        hint = ("Authentication failed. Verify the Central Portal user token pair in "
+                "MAVEN_CENTRAL_USERNAME and MAVEN_CENTRAL_PASSWORD.")
+    elif status == 403 and media_type == "text/html":
+        hint = "Access was denied with an HTML response. Check the runner's network access to Central Portal."
+    elif status >= 500:
+        hint = "Central Portal or its gateway failed to process the request."
+    else:
+        hint = {
+            400: "Central Portal rejected the request. Check the bundle format or deployment ID.",
+            403: "Access was denied. Check the token owner's publishing access to the namespace.",
+            404: "The endpoint or deployment was not found. Verify the deployment ID in Central Portal.",
+            409: "The request conflicts with an existing deployment or version. Check Central Portal.",
+            413: "The upload exceeded a request size limit. Check the signed ZIP size.",
+            415: "The request format was rejected. Check the multipart bundle upload.",
+            422: "Central Portal could not process the request. Check the bundle or deployment ID.",
+            429: "Central Portal rate-limited the request.",
+        }.get(status, "Central Portal returned an unexpected response. Check the deployment in Central Portal.")
+    return " ".join(fields) + ". " + hint
 
 
-def central_post(path: str, authorization: str, *, body=None, headers=None) -> tuple[int, bytes]:
+def central_request(method: str, path: str, authorization: str, *, body=None, headers=None) -> tuple[int, bytes]:
+    operation = path.partition("?")[0]
     request_headers = {
         **(headers or {}),
         "Authorization": authorization,
@@ -360,14 +391,27 @@ def central_post(path: str, authorization: str, *, body=None, headers=None) -> t
     }
     connection = http.client.HTTPSConnection(CENTRAL_HOST, timeout=60)
     try:
-        connection.request("POST", f"/api/v1/publisher/{path}", body=body, headers=request_headers)
+        connection.request(method, f"/api/v1/publisher/{path}", body=body, headers=request_headers)
         response = connection.getresponse()
         payload = response.read(1024 * 1024)
-        if response.status >= 400:
-            print(central_error_summary(response, payload), file=sys.stderr, flush=True)
+        if not 200 <= response.status < 300:
+            raise CentralRequestError(
+                central_error_summary(operation, response, payload),
+                retryable=response.status == 429 or response.status >= 500,
+            )
         return response.status, payload
+    except (OSError, http.client.HTTPException) as error:
+        raise CentralRequestError(
+            f"Central Portal {operation}: HTTPS request failed ({type(error).__name__}). "
+            f"Check connectivity from the runner to {CENTRAL_HOST}.",
+            retryable=True,
+        ) from None
     finally:
         connection.close()
+
+
+def central_post(path: str, authorization: str, *, body=None, headers=None) -> tuple[int, bytes]:
+    return central_request("POST", path, authorization, body=body, headers=headers)
 
 
 def upload_bundle(bundle: Path, deployment_name: str, authorization: str) -> str:
@@ -379,7 +423,6 @@ def upload_bundle(bundle: Path, deployment_name: str, authorization: str) -> str
     ).encode("ascii")
     suffix = f"\r\n--{boundary}--\r\n".encode("ascii")
     path = "upload?" + urlencode({"name": deployment_name, "publishingType": "AUTOMATIC"})
-    status = None
     try:
         with bundle.open("rb") as archive:
             status, response = central_post(path, authorization, body=chain(
@@ -389,12 +432,15 @@ def upload_bundle(bundle: Path, deployment_name: str, authorization: str) -> str
                 "Content-Length": str(len(prefix) + bundle.stat().st_size + len(suffix)),
             })
         if status != 201:
-            raise ValueError(f"HTTP {status}")
+            raise CentralRequestError(f"Central Portal upload: expected HTTP 201, received HTTP {status}.")
         return str(UUID(response.decode("ascii").strip()))
-    except (OSError, http.client.HTTPException, ValueError) as error:
-        detail = f"HTTP {status}" if status is not None else type(error).__name__
+    except CentralRequestError as error:
         raise RuntimeError(
-            f"Central upload did not return a deployment ID ({detail}). "
+            f"{error} Before retrying, look for {deployment_name} in Central Portal."
+        ) from None
+    except ValueError:
+        raise RuntimeError(
+            "Central Portal upload: the response did not contain a valid deployment UUID. "
             f"Before retrying, look for {deployment_name} in Central Portal."
         ) from None
 
@@ -412,35 +458,89 @@ def write_receipt(report: Path, deployment_id: str, commit: str, state: str, **e
     pending.replace(report)
 
 
+def validation_errors(errors: object, secret_values: tuple[str, ...]) -> dict[str, list[str]]:
+    if not isinstance(errors, dict):
+        return {}
+    secrets = {variant for value in secret_values if value for variant in (value, quote(value, safe=""))}
+    pattern = "|".join(re.escape(secret) for secret in sorted(secrets, key=len, reverse=True))
+    redact = re.compile(pattern, re.IGNORECASE) if pattern else None
+
+    def clean(value: str) -> str:
+        if redact is not None:
+            value = redact.sub("[redacted]", value)
+        value = "".join(character if character.isprintable() else " " for character in value)
+        return " ".join(value.split())[:600]
+
+    result: dict[str, list[str]] = {}
+    for component, messages in errors.items():
+        if not isinstance(component, str) or not isinstance(messages, list):
+            continue
+        details = [clean(message) for message in messages if isinstance(message, str)]
+        if any(details):
+            result.setdefault(clean(component) or "bundle", []).extend(filter(None, details))
+    return result
+
+
+def check_deployment(status: int, response: bytes, deployment_id: str, deployment_name: str) -> dict:
+    if status != 200:
+        raise RuntimeError(f"Central Portal status for {deployment_id}: expected HTTP 200, received HTTP {status}.")
+    try:
+        data = json.loads(response)
+    except (ValueError, RecursionError):
+        raise RuntimeError(f"Central Portal status for {deployment_id}: invalid JSON response.") from None
+    if (not isinstance(data, dict) or data.get("deploymentId") != deployment_id
+            or data.get("deploymentName") != deployment_name):
+        raise RuntimeError("Central deployment does not match the tagged release commit")
+    if data.get("deploymentState") not in ("PENDING", "VALIDATING", "VALIDATED", "PUBLISHING", "PUBLISHED", "FAILED"):
+        raise RuntimeError(f"Central Portal returned an unsupported state for deployment {deployment_id}.")
+    return data
+
+
 def wait_for_publication(deployment_id: str, deployment_name: str, commit: str,
-                         authorization: str, report: Path) -> None:
+                         authorization: str, report: Path, *, credentials: tuple[str, ...] = ()) -> None:
     deadline = time.monotonic() + 30 * 60
     last_state = None
+    last_request_error = None
     while time.monotonic() < deadline:
         try:
             status, response = central_post(f"status?id={deployment_id}", authorization)
-        except (OSError, http.client.HTTPException):
-            status = 503
-        if status == 200:
-            data = json.loads(response)
-            if (not isinstance(data, dict) or data.get("deploymentId") != deployment_id
-                    or data.get("deploymentName") != deployment_name):
-                raise RuntimeError("Central deployment does not match the tagged release commit")
-            state = data.get("deploymentState")
-            if state not in ("PENDING", "VALIDATING", "VALIDATED", "PUBLISHING", "PUBLISHED", "FAILED"):
-                raise RuntimeError("Central returned an unknown deployment state")
-            if state != last_state:
-                write_receipt(report, deployment_id, commit, state)
-                print(f"Maven Central deployment {deployment_id}: {state}", flush=True)
-                last_state = state
-            if state == "PUBLISHED":
-                return
-            if state == "FAILED":
-                raise RuntimeError(f"Central publication failed. See deployment {deployment_id} in Central Portal.")
-        elif status != 429 and status < 500:
-            raise RuntimeError(f"Cannot check Central deployment {deployment_id}: HTTP {status}")
+        except CentralRequestError as error:
+            if not error.retryable:
+                raise RuntimeError(f"Cannot check deployment {deployment_id}. {error}") from None
+            if str(error) != last_request_error:
+                last_request_error = str(error)
+                print(f"{last_request_error} Retrying the status check.", file=sys.stderr, flush=True)
+            time.sleep(10)
+            continue
+
+        data = check_deployment(status, response, deployment_id, deployment_name)
+        state = data["deploymentState"]
+        last_request_error = None
+        if state == "FAILED":
+            details = validation_errors(data.get("errors"), (
+                authorization, authorization.removeprefix("Bearer "), *credentials,
+            ))
+            write_receipt(report, deployment_id, commit, state, validationErrors=details)
+            count = sum(map(len, details.values()))
+            print(f"Maven Central deployment {deployment_id}: FAILED ({count} reported errors in {report.name})",
+                  file=sys.stderr, flush=True)
+            entries = ((component, message) for component, messages in details.items() for message in messages)
+            for component, message in islice(entries, 20):
+                print(f"  {component}: {message}", file=sys.stderr, flush=True)
+            raise RuntimeError(f"Central Portal marked the deployment FAILED. See deployment {deployment_id}.")
+        if state != last_state:
+            write_receipt(report, deployment_id, commit, state)
+            print(f"Maven Central deployment {deployment_id}: {state}", flush=True)
+            last_state = state
+        if state == "PUBLISHED":
+            return
         time.sleep(10)
-    raise RuntimeError(f"Central deployment {deployment_id} is still pending. Check Central Portal before retrying.")
+    raise RuntimeError(
+        f"Timed out checking Central deployment {deployment_id}. "
+        f"Last known state: {last_state or 'unavailable'}. "
+        + (f"Last request error: {last_request_error} " if last_request_error else "")
+        + "Check the deployment in Central Portal before retrying."
+    )
 
 
 def verify_central_downloads(bundle: Path) -> int:
@@ -457,27 +557,93 @@ def verify_central_downloads(bundle: Path) -> int:
                     response = connection.getresponse()
                     if response.status == 200:
                         if sha256_stream(response) != expected:
-                            raise ValueError(f"public Maven Central file differs from the signed bundle: {path}")
+                            raise ValueError(
+                                f"Public download of {path} differs from the signed bundle after Central reported "
+                                "PUBLISHED. Verify the deployment ID and signed ZIP checksum."
+                            )
                         break
                     if response.status not in (404, 429) and response.status < 500:
-                        raise RuntimeError(f"Maven Central download returned HTTP {response.status}: {path}")
+                        raise RuntimeError(
+                            f"Public download of {path} failed with HTTP {response.status} after Central reported "
+                            "PUBLISHED. Check runner access to repo.maven.apache.org and resume by deployment ID."
+                        )
+                except (OSError, http.client.HTTPException) as error:
+                    raise RuntimeError(
+                        f"Public download of {path} failed after Central reported PUBLISHED "
+                        f"({type(error).__name__}). Check runner access to repo.maven.apache.org "
+                        "and resume by deployment ID."
+                    ) from None
                 finally:
                     connection.close()
                 if time.monotonic() >= deadline:
-                    raise RuntimeError(f"the published Maven Central file is not publicly available yet: {path}")
+                    raise RuntimeError(
+                        f"Timed out verifying {path} after Central reported PUBLISHED. "
+                        f"Last public download response: HTTP {response.status}. Resume by deployment ID."
+                    )
                 time.sleep(10)
     return len(paths)
 
 
-def main(status_only: bool = False) -> None:
+def central_credentials() -> tuple[str, str, str]:
     # Keep release credentials out of subprocess environments.
     username, password, *_ = (
         os.environ.pop(name, "") for name in RELEASE_CREDENTIALS
     )
-    commit = verify_release_ref()
     if not username or not password:
         raise ValueError("MAVEN_CENTRAL_USERNAME and MAVEN_CENTRAL_PASSWORD are required")
     authorization = "Bearer " + base64.b64encode(f"{username}:{password}".encode()).decode("ascii")
+    return username, password, authorization
+
+
+def preflight() -> None:
+    _, _, authorization = central_credentials()
+    verify_release_ref()
+    status, payload = central_request("GET", "deployments", authorization)
+    if status != 200:
+        raise RuntimeError(f"Central Portal preflight: expected HTTP 200, received HTTP {status}.")
+    try:
+        deployments = json.loads(payload)
+        if not isinstance(deployments, (dict, list)) or (
+            isinstance(deployments, dict) and (deployments.get("error") or deployments.get("errors"))
+        ):
+            raise ValueError
+    except (ValueError, RecursionError):
+        raise RuntimeError("Central Portal preflight: expected a JSON deployment list. "
+                           "Check the runner's access to the Publisher API.") from None
+    print("PASS: the runner can reach the Central Publisher API and the user token was accepted")
+
+
+def parse_deployment_id(value: str, source: str) -> str:
+    try:
+        return str(UUID(value))
+    except (ValueError, AttributeError, TypeError):
+        raise ValueError(f"{source} must contain a Central deployment UUID") from None
+
+
+def upload_binding(commit: str, bundle: Path, deployment_name: str) -> dict:
+    identity = release_identity(commit)
+    return {
+        "deploymentName": deployment_name,
+        "pipelineId": identity["pipelineId"],
+        "tagObject": identity["tagObject"],
+        "signedSha256": sha256_file(bundle),
+    }
+
+
+def read_upload_receipt(commit: str, binding: dict) -> str:
+    if not UPLOAD_REPORT.is_file():
+        raise ValueError("the Central upload receipt from this pipeline is required")
+    receipt = json.loads(UPLOAD_REPORT.read_text(encoding="utf-8"))
+    expected = {"forkVersion": FORK_VERSION, "gitCommitSha": commit, **binding}
+    if (not isinstance(receipt, dict) or receipt.get("deploymentState") not in ("UPLOADED", "RESUMED")
+            or any(receipt.get(key) != value for key, value in expected.items())):
+        raise ValueError("the Central upload receipt differs from the signed bundle or release pipeline")
+    return parse_deployment_id(receipt.get("deploymentId", ""), "the Central upload receipt")
+
+
+def main(status_only: bool = False, *, upload_only: bool = False, verify_upload: bool = False) -> None:
+    username, password, authorization = central_credentials()
+    commit = verify_release_ref()
     deployment_name = f"unibpm-engine-{FORK_VERSION}-{commit}"
     resume_id = os.environ.get("MAVEN_CENTRAL_DEPLOYMENT_ID")
     bundle = None
@@ -486,23 +652,33 @@ def main(status_only: bool = False) -> None:
     if not status_only:
         check_source_receipt(commit)
         bundle = checked_signed_bundle(commit)
-    if resume_id:
-        try:
-            deployment_id = str(UUID(resume_id))
-        except ValueError:
-            raise ValueError("MAVEN_CENTRAL_DEPLOYMENT_ID must be a Central deployment UUID") from None
+    binding = upload_binding(commit, bundle, deployment_name) if bundle is not None else {}
+    if verify_upload:
+        deployment_id = read_upload_receipt(commit, binding)
+    elif resume_id:
+        deployment_id = parse_deployment_id(resume_id, "MAVEN_CENTRAL_DEPLOYMENT_ID")
     else:
         deployment_id = upload_bundle(bundle, deployment_name, authorization)
         print(f"Maven Central deployment ID: {deployment_id}", flush=True)
-        write_receipt(REPORT, deployment_id, commit, "UPLOADED")
-    wait_for_publication(deployment_id, deployment_name, commit, authorization, REPORT)
+        if not upload_only:
+            write_receipt(REPORT, deployment_id, commit, "UPLOADED")
+    if upload_only:
+        state = "UPLOADED"
+        if resume_id:
+            status, response = central_post(f"status?id={deployment_id}", authorization)
+            check_deployment(status, response, deployment_id, deployment_name)
+            state = "RESUMED"
+        write_receipt(UPLOAD_REPORT, deployment_id, commit, state, **binding)
+        print(f"PASS: recorded Central deployment {deployment_id} for automatic verification", flush=True)
+        return
+    wait_for_publication(deployment_id, deployment_name, commit, authorization, REPORT,
+                         credentials=(username, password))
     if bundle is not None:
         count = verify_central_downloads(bundle)
-        identity = release_identity(commit)
         write_receipt(
             REPORT, deployment_id, commit, "PUBLISHED",
-            pipelineId=identity["pipelineId"], tagObject=identity["tagObject"],
-            signedSha256=sha256_file(bundle), anonymousFilesVerified=count,
+            pipelineId=binding["pipelineId"], tagObject=binding["tagObject"],
+            signedSha256=binding["signedSha256"], anonymousFilesVerified=count,
         )
         print(f"PASS: verified {count} Maven Central files through anonymous HTTPS")
 
@@ -515,6 +691,9 @@ if __name__ == "__main__":
     operation.add_argument("--verify-development-consumer", action="store_true")
     operation.add_argument("--validate-prepared", action="store_true")
     operation.add_argument("--sign", action="store_true")
+    operation.add_argument("--preflight", action="store_true")
+    operation.add_argument("--upload-only", action="store_true")
+    operation.add_argument("--verify-upload", action="store_true")
     operation.add_argument("--status-only", action="store_true")
     arguments = parser.parse_args()
     try:
@@ -528,8 +707,10 @@ if __name__ == "__main__":
             validate_prepared_bundle()
         elif arguments.sign:
             sign_verified_bundle()
+        elif arguments.preflight:
+            preflight()
         else:
-            main(status_only=arguments.status_only)
+            main(status_only=arguments.status_only, upload_only=arguments.upload_only, verify_upload=arguments.verify_upload)
     except (OSError, ValueError, RuntimeError, BadZipFile, http.client.HTTPException,
             subprocess.CalledProcessError) as error:
         raise SystemExit(f"ERROR: {error}") from None

@@ -1,18 +1,17 @@
 <project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
   <modelVersion>4.0.0</modelVersion>
 
-  <description>
-    Note: 7.24.0 is the last community edition release published on Maven Central. This library will not receive any new versions or releases. However, if you are interested in extended maintenance you could look into our enterprise edition. Get in touch with us: https://camunda.com/contact/
-  </description>
+  <description>Runtime module of UniBPM Engine.</description>
 
   <parent>
     <groupId>org.camunda.spin</groupId>
     <artifactId>camunda-spin-root</artifactId>
-    <version>7.25.2</version>
+    <version>7.25.3</version>
   </parent>
 
-  <artifactId>camunda-spin-dataformat-xml-dom-jakarta</artifactId>
-  <name>camunda Spin - DOM XML data format Jakarta</name>
+  <groupId>com.unibpm.engine.spin</groupId>
+  <artifactId>unibpm-engine-spin-dataformat-xml-dom-jakarta</artifactId>
+  <name>UniBPM Engine - Spin - DOM XML data format Jakarta</name>
 
   <properties>
     <jaxb-runtime.version>4.0.9</jaxb-runtime.version>
@@ -20,18 +19,18 @@
 
   <dependencies>
     <dependency>
-      <groupId>org.camunda.spin</groupId>
-      <artifactId>camunda-spin-core</artifactId>
+      <groupId>com.unibpm.engine.spin</groupId>
+      <artifactId>unibpm-engine-spin-core</artifactId>
     </dependency>
 
     <dependency>
-      <groupId>org.camunda.commons</groupId>
-      <artifactId>camunda-commons-logging</artifactId>
+      <groupId>com.unibpm.engine.commons</groupId>
+      <artifactId>unibpm-engine-commons-logging</artifactId>
     </dependency>
 
     <dependency>
-      <groupId>org.camunda.commons</groupId>
-      <artifactId>camunda-commons-utils</artifactId>
+      <groupId>com.unibpm.engine.commons</groupId>
+      <artifactId>unibpm-engine-commons-utils</artifactId>
     </dependency>
 
     <dependency>
@@ -114,8 +113,8 @@
     </dependency>
 
     <dependency>
-      <groupId>org.camunda.spin</groupId>
-      <artifactId>camunda-spin-core</artifactId>
+      <groupId>com.unibpm.engine.spin</groupId>
+      <artifactId>unibpm-engine-spin-core</artifactId>
       <type>test-jar</type>
       <scope>test</scope>
     </dependency>

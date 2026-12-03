@@ -43,7 +43,7 @@ for extension in ("zip", "tar.gz"):
         raise SystemExit(f"ERROR: distribution was not created: {artifact}")
     print(f"Built: {artifact}")
 with zipfile.ZipFile(directory / f"{artifact_id}-{version}.zip") as archive:
-    webjar = f"internal/webapps/camunda-webapp-webjar-{version}.jar"
+    webjar = f"internal/webapps/unibpm-engine-webapp-webjar-{version}.jar"
     with zipfile.ZipFile(io.BytesIO(archive.read(webjar))) as resources:
         for app in ("cockpit", "tasklist", "admin"):
             index = f"META-INF/resources/webjars/camunda/app/{app}/index.html"

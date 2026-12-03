@@ -4,33 +4,32 @@
   <parent>
     <artifactId>camunda-engine-plugins</artifactId>
     <groupId>org.camunda.bpm</groupId>
-    <version>7.25.2</version>
+    <version>7.25.3</version>
   </parent>
   <modelVersion>4.0.0</modelVersion>
 
-  <description>
-    Note: 7.24.0 is the last community edition release published on Maven Central. This library will not receive any new versions or releases. However, if you are interested in extended maintenance you could look into our enterprise edition. Get in touch with us: https://camunda.com/contact/
-  </description>
+  <description>Runtime module of UniBPM Engine.</description>
 
-  <artifactId>camunda-engine-plugin-connect</artifactId>
-  <name>Camunda Platform - engine plugins - connect</name>
+  <groupId>com.unibpm.engine</groupId>
+  <artifactId>unibpm-engine-plugin-connect</artifactId>
+  <name>UniBPM Engine - engine plugins - connect</name>
 
   <dependencies>
 
     <dependency>
-      <groupId>org.camunda.connect</groupId>
-      <artifactId>camunda-connect-core</artifactId>
+      <groupId>com.unibpm.engine.connect</groupId>
+      <artifactId>unibpm-engine-connect-core</artifactId>
     </dependency>
 
     <dependency>
-      <groupId>org.camunda.connect</groupId>
-      <artifactId>camunda-connect-http-client</artifactId>
+      <groupId>com.unibpm.engine.connect</groupId>
+      <artifactId>unibpm-engine-connect-http-client</artifactId>
       <scope>test</scope>
     </dependency>
 
     <dependency>
-      <groupId>org.camunda.connect</groupId>
-      <artifactId>camunda-connect-soap-http-client</artifactId>
+      <groupId>com.unibpm.engine.connect</groupId>
+      <artifactId>unibpm-engine-connect-soap-http-client</artifactId>
       <scope>test</scope>
     </dependency>
 

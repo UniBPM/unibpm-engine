@@ -96,9 +96,7 @@ def main() -> None:
             f"extra={sorted(extra)} forbidden={sorted(forbidden)}"
         )
 
-    webapp = ("com.unibpm.engine.webapp", "unibpm-engine-webapp-jakarta-classes") if args.public else (
-        "org.camunda.bpm.webapp", "camunda-webapp-jakarta",
-    )
+    webapp = ("com.unibpm.engine.webapp", "unibpm-engine-webapp-jakarta-classes")
     jakarta_components = [
         component
         for component in components

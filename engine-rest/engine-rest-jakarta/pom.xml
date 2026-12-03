@@ -1,19 +1,18 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
   <modelVersion>4.0.0</modelVersion>
-  <artifactId>camunda-engine-rest-core-jakarta</artifactId>
-  <name>Camunda Platform - engine - REST Jakarta</name>
+  <groupId>com.unibpm.engine</groupId>
+  <artifactId>unibpm-engine-rest-core-jakarta</artifactId>
+  <name>UniBPM Engine - engine - REST Jakarta</name>
   <packaging>jar</packaging>
 
-  <description>
-    Note: 7.24.0 is the last community edition release published on Maven Central. This library will not receive any new versions or releases. However, if you are interested in extended maintenance you could look into our enterprise edition. Get in touch with us: https://camunda.com/contact/
-  </description>
+  <description>Runtime module of UniBPM Engine.</description>
 
   <parent>
     <groupId>org.camunda.bpm</groupId>
     <artifactId>camunda-engine-rest-root</artifactId>
     <relativePath>../</relativePath>
-    <version>7.25.2</version>
+    <version>7.25.3</version>
   </parent>
 
   <properties>
@@ -106,8 +105,8 @@
     </dependency>
 
     <dependency>
-      <groupId>org.camunda.bpm</groupId>
-      <artifactId>camunda-engine</artifactId>
+      <groupId>com.unibpm.engine</groupId>
+      <artifactId>unibpm-engine</artifactId>
       <scope>provided</scope>
       <exclusions>
         <exclusion>
@@ -118,8 +117,8 @@
     </dependency>
 
     <dependency>
-      <groupId>org.camunda.commons</groupId>
-      <artifactId>camunda-commons-logging</artifactId>
+      <groupId>com.unibpm.engine.commons</groupId>
+      <artifactId>unibpm-engine-commons-logging</artifactId>
       <scope>provided</scope>
     </dependency>
 
@@ -128,8 +127,8 @@
       BOMs must be installed before this module is built
     -->
     <dependency>
-      <groupId>org.camunda.bpm</groupId>
-      <artifactId>camunda-bom</artifactId>
+      <groupId>com.unibpm.engine</groupId>
+      <artifactId>unibpm-engine-bom</artifactId>
       <version>${project.version}</version>
       <type>pom</type>
       <scope>test</scope>

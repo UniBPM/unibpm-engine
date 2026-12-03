@@ -84,71 +84,71 @@ BOM управляет теми же координатами. [Allowlist](ci/ma
 
 ### Spring Boot 4
 
-- `org.camunda.bpm.springboot:camunda-bpm-spring-boot-starter-4`
-- `org.camunda.bpm.springboot:camunda-bpm-spring-boot-starter-4-rest`
-- `org.camunda.bpm.springboot:camunda-bpm-spring-boot-starter-4-webapp`
-- `org.camunda.bpm.springboot:camunda-bpm-spring-boot-starter-4-webapp-core`
-- `org.camunda.bpm:camunda-engine-spring-7`
+- `com.unibpm.engine.springboot:unibpm-engine-spring-boot-starter-4`
+- `com.unibpm.engine.springboot:unibpm-engine-spring-boot-starter-4-rest`
+- `com.unibpm.engine.springboot:unibpm-engine-spring-boot-starter-4-webapp`
+- `com.unibpm.engine.springboot:unibpm-engine-spring-boot-starter-4-webapp-core`
+- `com.unibpm.engine:unibpm-engine-spring-7`
 
 ### Engine и интеграция
 
-- `org.camunda.bpm:camunda-engine`
-- `org.camunda.bpm:camunda-mybatis`
-- `org.camunda.bpm:camunda-engine-rest-core-jakarta`
+- `com.unibpm.engine:unibpm-engine`
+- `com.unibpm.engine:unibpm-engine-mybatis`
+- `com.unibpm.engine:unibpm-engine-rest-core-jakarta`
 
 ### Model API
 
-- `org.camunda.bpm.model:camunda-bpmn-model`
-- `org.camunda.bpm.model:camunda-xml-model`
-- `org.camunda.bpm.model:camunda-cmmn-model`
-- `org.camunda.bpm.model:camunda-dmn-model`
+- `com.unibpm.engine.model:unibpm-engine-bpmn-model`
+- `com.unibpm.engine.model:unibpm-engine-xml-model`
+- `com.unibpm.engine.model:unibpm-engine-cmmn-model`
+- `com.unibpm.engine.model:unibpm-engine-dmn-model`
 
 ### DMN, FEEL и JUEL
 
-- `org.camunda.bpm.juel:camunda-juel`
-- `org.camunda.bpm.dmn:camunda-engine-dmn`
-- `org.camunda.bpm.dmn:camunda-engine-feel-api`
-- `org.camunda.bpm.dmn:camunda-engine-feel-juel`
-- `org.camunda.bpm.dmn:camunda-engine-feel-scala`
+- `com.unibpm.engine.juel:unibpm-engine-juel`
+- `com.unibpm.engine.dmn:unibpm-engine-dmn`
+- `com.unibpm.engine.dmn:unibpm-engine-feel-api`
+- `com.unibpm.engine.dmn:unibpm-engine-feel-juel`
+- `com.unibpm.engine.dmn:unibpm-engine-feel-scala`
 
 ### Commons
 
-- `org.camunda.commons:camunda-commons-logging`
-- `org.camunda.commons:camunda-commons-utils`
-- `org.camunda.commons:camunda-commons-typed-values`
+- `com.unibpm.engine.commons:unibpm-engine-commons-logging`
+- `com.unibpm.engine.commons:unibpm-engine-commons-utils`
+- `com.unibpm.engine.commons:unibpm-engine-commons-typed-values`
 
 ### Webapps
 
-- `org.camunda.bpm.webapp:camunda-webapp-jakarta:jar:classes`
-- `org.camunda.bpm.webapp:camunda-webapp-webjar`
+- `com.unibpm.engine.webapp:unibpm-engine-webapp-jakarta-classes:jar:classes`
+- `com.unibpm.engine.webapp:unibpm-engine-webapp-webjar`
 
 ### Keycloak для Spring 7
 
-- `org.camunda.bpm.extension:camunda-platform-7-keycloak-spring-7`
+- `com.unibpm.engine.extension:unibpm-engine-keycloak-spring-7`
 
 ### Spin
 
-- `org.camunda.spin:camunda-spin-dataformat-json-jackson`
-- `org.camunda.spin:camunda-spin-dataformat-xml-dom-jakarta`
-- `org.camunda.spin:camunda-spin-core`
-- `org.camunda.bpm:camunda-engine-plugin-spin`
+- `com.unibpm.engine.spin:unibpm-engine-spin-dataformat-json-jackson`
+- `com.unibpm.engine.spin:unibpm-engine-spin-dataformat-xml-dom-jakarta`
+- `com.unibpm.engine.spin:unibpm-engine-spin-core`
+- `com.unibpm.engine:unibpm-engine-plugin-spin`
 
 ### Connect
 
-- `org.camunda.connect:camunda-connect-core`
-- `org.camunda.connect:camunda-connect-http-client`
-- `org.camunda.connect:camunda-connect-soap-http-client`
-- `org.camunda.bpm:camunda-engine-plugin-connect`
+- `com.unibpm.engine.connect:unibpm-engine-connect-core`
+- `com.unibpm.engine.connect:unibpm-engine-connect-http-client`
+- `com.unibpm.engine.connect:unibpm-engine-connect-soap-http-client`
+- `com.unibpm.engine:unibpm-engine-plugin-connect`
 
 Тип и classifier входят в идентичность coordinate; особенно
-важен classifier `classes` у `camunda-webapp-jakarta`.
+важен classifier `classes` у `unibpm-engine-webapp-jakarta-classes`.
 
 ## 6. Supporting POM
 
 Для разрешения parent chain и BOM публикуются 16 supporting POM:
 
-- `org.camunda.bpm:camunda-root`
-- `org.camunda.bpm:camunda-parent`
+- `com.unibpm.engine:unibpm-engine-root`
+- `com.unibpm.engine:unibpm-engine-parent`
 - `org.camunda.bpm:camunda-database-settings`
 - `org.camunda.bpm.model:camunda-model-apis`
 - `org.camunda.commons:camunda-commons-root`
@@ -159,10 +159,10 @@ BOM управляет теми же координатами. [Allowlist](ci/ma
 - `org.camunda.connect:camunda-connect-root`
 - `org.camunda.bpm.springboot.project:camunda-bpm-spring-boot-4-starter-root`
 - `org.camunda.bpm.webapp:camunda-webapp-root`
-- `org.camunda.bpm:camunda-bom-root`
-- `org.camunda.bpm:camunda-bom`
-- `org.camunda.bpm:camunda-bom-spring-boot-4`
-- `org.camunda.bpm:camunda-spring-boot-4-parent`
+- `com.unibpm.engine:unibpm-engine-bom-root`
+- `com.unibpm.engine:unibpm-engine-bom`
+- `com.unibpm.engine:unibpm-engine-bom-spring-boot-4`
+- `com.unibpm.engine:unibpm-engine-spring-boot-4-parent`
 
 Эти POM нужны для разрешимости поддерживаемых runtime-артефактов и не расширяют
 runtime surface:
@@ -208,7 +208,7 @@ Spring Boot и Run используют встроенный Tomcat из `tomcat
 ## 10. External Tasks
 
 Server-side API и реализация `ExternalTaskService` являются частью
-`camunda-engine` и могут использоваться embedded engine. Это не требует
+`unibpm-engine` и могут использоваться embedded engine. Это не требует
 публикации официального standalone Camunda External Task client.
 
 Официальные client-модули находятся вне supported BOM и allowlist. Если
@@ -221,13 +221,13 @@ scope по процедуре из раздела 19.
 Поддерживаемый embedded Webapp path состоит из двух артефактов:
 
 ```text
-org.camunda.bpm.webapp:camunda-webapp-jakarta:jar:classes:7.25.2
-org.camunda.bpm.webapp:camunda-webapp-webjar:jar:7.25.2
+com.unibpm.engine.webapp:unibpm-engine-webapp-jakarta-classes:jar:classes:7.25.3
+com.unibpm.engine.webapp:unibpm-engine-webapp-webjar:jar:7.25.3
 ```
 
 `classes` JAR содержит Jakarta-классы и ресурсы Cockpit/Admin/Tasklist, а Webjar
 содержит статические ресурсы, необходимые Spring Boot Webapp starter. Основной
-`camunda-webapp-jakarta` WAR используется в build path, но не публикуется.
+`unibpm-engine-webapp-jakarta-classes` WAR используется в build path, но не публикуется.
 Standalone WAR и legacy Javax Webapps не входят в supported release.
 
 Внутренний allowlist включает Webjar как обязательную compile-зависимость
@@ -238,7 +238,7 @@ Webapp starter. Публичная карта преобразует `classes` �
 
 Целевая интеграционная проверка выполняется с PostgreSQL 16 в job
 `fork:postgresql16`. Job запускает временный `postgres:16`, проверяет реальную
-версию сервера и выполняет `camunda-engine` reactor с upstream-профилями
+версию сервера и выполняет `unibpm-engine` reactor с upstream-профилями
 `database,postgresql`. Production database не используется.
 
 Основная СУБД — PostgreSQL. H2 используется в тестах и локальном Run.
@@ -277,17 +277,18 @@ version, удаление module POM и удаление Webjar из allowlist.
 Consumer-facing BOM:
 
 ```text
-org.camunda.bpm:camunda-bom:7.25.2
+com.unibpm.engine:unibpm-engine-bom:7.25.3
 ```
 
 Он управляет runtime-координатами из внутреннего allowlist.
-Для Boot 4 используется `org.camunda.bpm:camunda-bom-spring-boot-4`: он также
+Для Boot 4 используется `com.unibpm.engine:unibpm-engine-bom-spring-boot-4`: он также
 управляет версиями Spring Boot, Tomcat и HTTP-транспорта.
 
 ## 15. Maven Registry и consumer model
 
-Внутренний GitLab Maven Registry получает 47 координат под `org.camunda.*`
-по [allowlist](ci/maven-publication-allowlist.txt). Проверка потребителя с пустым
+Внутренний GitLab Maven Registry получает артефакты из
+[allowlist](ci/maven-publication-allowlist.txt). Общие родительские POM и BOM
+используют координаты UniBPM. Проверка потребителя с пустым
 кешем покрывает встроенный движок и Spring Boot 4. Настройка реестра и политика доступа описаны в
 [инструкции мейнтейнера](docs/GITLAB-CI-RELEASE.md).
 

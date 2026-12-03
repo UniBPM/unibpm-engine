@@ -196,9 +196,13 @@ class GitLabMavenPolicyTest(unittest.TestCase):
     def test_group_safe_on_with_all_package_names_protected_passes(self) -> None:
         state = self.check(Response(self.payload(
             allowed=True,
-            exception=r"org/camunda/.*",
+            exception=r"org/camunda/.*|com/unibpm/engine/.*",
         )))
         self.assertEqual(CHECK.PolicyState.SAFE_TARGETED_IMMUTABLE, state)
+
+    def test_group_safe_on_with_only_legacy_package_names_fails(self) -> None:
+        with self.assertRaisesRegex(CHECK.GitLabPolicyError, "only 10 of 47 packages"):
+            self.check(Response(self.payload(allowed=True, exception=r"org/camunda/.*")))
 
     def test_group_safe_on_with_partial_package_coverage_fails(self) -> None:
         with self.assertRaisesRegex(CHECK.GitLabPolicyError, "only 1 of 47 packages"):

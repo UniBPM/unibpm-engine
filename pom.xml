@@ -9,18 +9,14 @@
     <relativePath />
   </parent>
 
-  <groupId>org.camunda.bpm</groupId>
-  <artifactId>camunda-root</artifactId>
-  <version>7.25.2</version>
+  <groupId>com.unibpm.engine</groupId>
+  <artifactId>unibpm-engine-root</artifactId>
+  <version>7.25.3</version>
   <packaging>pom</packaging>
-  <name>Camunda Platform - Root Pom</name>
+  <name>UniBPM Engine - Root POM</name>
   <inceptionYear>2013</inceptionYear>
 
-  <description>
-    This pom defines the modules that make up the build.
-    The parent pom for all Camunda Platform projects can be found in the parent directory relative to this file.
-    Note: 7.24.0 is the last community edition release published on Maven Central. This library will not receive any new versions or releases. However, if you are interested in extended maintenance you could look into our enterprise edition. Get in touch with us: https://camunda.com/contact/
-  </description>
+  <description>Maven reactor for UniBPM Engine, an open-source fork of Camunda 7 Community Edition.</description>
 
   <properties>
     <license.includeTransitiveDependencies>false</license.includeTransitiveDependencies>
@@ -321,11 +317,11 @@
   </licenses>
 
   <organization>
-    <name>camunda services GmbH</name>
-    <url>http://www.camunda.com</url>
+    <name>REUNICO</name>
+    <url>https://reunico.com</url>
   </organization>
 
-  <url>http://www.camunda.org</url>
+  <url>https://github.com/UniBPM/unibpm-engine</url>
 
   <developers>
     <developer>

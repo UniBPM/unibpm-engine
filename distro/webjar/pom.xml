@@ -4,20 +4,18 @@
   <modelVersion>4.0.0</modelVersion>
 
   <parent>
-    <groupId>org.camunda.bpm</groupId>
-    <artifactId>camunda-parent</artifactId>
+    <groupId>com.unibpm.engine</groupId>
+    <artifactId>unibpm-engine-parent</artifactId>
     <relativePath>../../parent</relativePath>
-    <version>7.25.2</version>
+    <version>7.25.3</version>
   </parent>
 
-  <groupId>org.camunda.bpm.webapp</groupId>
-  <artifactId>camunda-webapp-webjar</artifactId>
+  <groupId>com.unibpm.engine.webapp</groupId>
+  <artifactId>unibpm-engine-webapp-webjar</artifactId>
   <packaging>jar</packaging>
 
-  <description>
-    Note: 7.24.0 is the last community edition release published on Maven Central. This library will not receive any new versions or releases. However, if you are interested in extended maintenance you could look into our enterprise edition. Get in touch with us: https://camunda.com/contact/
-  </description>
-  <name>Camunda Platform - webapp - webjar</name>
+  <description>Runtime module of UniBPM Engine.</description>
+  <name>UniBPM Engine - webapp - webjar</name>
 
   <properties>
     <skipTests>true</skipTests>
@@ -26,8 +24,8 @@
   <!-- add dependency so this is run after the war was build -->
   <dependencies>
     <dependency>
-      <groupId>org.camunda.bpm.webapp</groupId>
-      <artifactId>camunda-webapp-jakarta</artifactId>
+      <groupId>com.unibpm.engine.webapp</groupId>
+      <artifactId>unibpm-engine-webapp-jakarta-classes</artifactId>
       <version>${project.parent.version}</version>
       <type>jar</type>
       <classifier>classes</classifier>
@@ -49,8 +47,8 @@
             <configuration>
               <artifactItems>
                 <artifactItem>
-                  <groupId>org.camunda.bpm.webapp</groupId>
-                  <artifactId>camunda-webapp-jakarta</artifactId>
+                  <groupId>com.unibpm.engine.webapp</groupId>
+                  <artifactId>unibpm-engine-webapp-jakarta-classes</artifactId>
                   <version>${project.parent.version}</version>
                   <type>war</type>
                   <overWrite>true</overWrite>

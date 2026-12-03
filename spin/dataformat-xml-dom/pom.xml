@@ -8,7 +8,7 @@
   <parent>
     <groupId>org.camunda.spin</groupId>
     <artifactId>camunda-spin-root</artifactId>
-    <version>7.25.2</version>
+    <version>7.25.3</version>
   </parent>
 
   <artifactId>camunda-spin-dataformat-xml-dom</artifactId>
@@ -16,18 +16,18 @@
 
   <dependencies>
     <dependency>
-      <groupId>org.camunda.spin</groupId>
-      <artifactId>camunda-spin-core</artifactId>
+      <groupId>com.unibpm.engine.spin</groupId>
+      <artifactId>unibpm-engine-spin-core</artifactId>
     </dependency>
 
     <dependency>
-      <groupId>org.camunda.commons</groupId>
-      <artifactId>camunda-commons-logging</artifactId>
+      <groupId>com.unibpm.engine.commons</groupId>
+      <artifactId>unibpm-engine-commons-logging</artifactId>
     </dependency>
 
     <dependency>
-      <groupId>org.camunda.commons</groupId>
-      <artifactId>camunda-commons-utils</artifactId>
+      <groupId>com.unibpm.engine.commons</groupId>
+      <artifactId>unibpm-engine-commons-utils</artifactId>
     </dependency>
 
     <dependency>
@@ -97,8 +97,8 @@
     </dependency>
 
     <dependency>
-      <groupId>org.camunda.spin</groupId>
-      <artifactId>camunda-spin-core</artifactId>
+      <groupId>com.unibpm.engine.spin</groupId>
+      <artifactId>unibpm-engine-spin-core</artifactId>
       <type>test-jar</type>
       <scope>test</scope>
     </dependency>

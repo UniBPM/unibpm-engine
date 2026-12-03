@@ -14,15 +14,15 @@ camunda commons is a collection of shared libraries used by camunda open source 
 
 ## Getting started
 
-If your project is a maven project, start by importing the `camunda-commons-bom`.
-This will ensure that your project uses all commons libraries in the same version:
+When using Commons modules installed locally from the UniBPM Engine reactor,
+import `unibpm-engine-commons-bom` to align their versions:
 
 ```xml
 <dependencyManagement>
   <dependencies>
     <dependency>
-      <groupId>org.camunda.commons</groupId>
-      <artifactId>camunda-commons-bom</artifactId>
+      <groupId>com.unibpm.engine.commons</groupId>
+      <artifactId>unibpm-engine-commons-bom</artifactId>
       <version>${version}</version>
       <type>pom</type>
       <scope>import</scope>
@@ -35,8 +35,8 @@ Now you can reference individual commons projects:
 
 ```xml
 <dependency>
-  <groupId>org.camunda.commons</groupId>
-  <artifactId>camunda-commons-logging</artifactId>
+  <groupId>com.unibpm.engine.commons</groupId>
+  <artifactId>unibpm-engine-commons-logging</artifactId>
 </dependency>
 ```
 

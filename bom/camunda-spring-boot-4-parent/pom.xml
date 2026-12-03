@@ -7,11 +7,11 @@
     <version>4.1.3</version>
     <relativePath/>
   </parent>
-  <groupId>org.camunda.bpm</groupId>
-  <artifactId>camunda-spring-boot-4-parent</artifactId>
-  <version>7.25.2</version>
+  <groupId>com.unibpm.engine</groupId>
+  <artifactId>unibpm-engine-spring-boot-4-parent</artifactId>
+  <version>7.25.3</version>
   <packaging>pom</packaging>
-  <name>UniBPM - Spring Boot 4 Application Parent</name>
+  <name>UniBPM Engine - Spring Boot 4 Application Parent</name>
   <description>Spring Boot build defaults with the supported UniBPM runtime platform.</description>
   <properties>
     <!-- Inherited Boot management wins over imported BOMs. Override its
@@ -23,9 +23,9 @@
   <dependencyManagement>
     <dependencies>
       <dependency>
-        <groupId>org.camunda.bpm</groupId>
-        <artifactId>camunda-bom-spring-boot-4</artifactId>
-        <version>7.25.2</version>
+        <groupId>com.unibpm.engine</groupId>
+        <artifactId>unibpm-engine-bom-spring-boot-4</artifactId>
+        <version>7.25.3</version>
         <type>pom</type>
         <scope>import</scope>
       </dependency>

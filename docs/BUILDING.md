@@ -126,8 +126,8 @@ GraalJS 21.3.12 означает несовместимый JDK. Этот мет
 содержат одинаковые файлы.
 
 ```text
-distro/run-4/distro/target/unibpm-engine-run-boot4-7.25.2.zip
-distro/run-4/distro/target/unibpm-engine-run-boot4-7.25.2.tar.gz
+distro/run-4/distro/target/unibpm-engine-run-boot4-7.25.3.zip
+distro/run-4/distro/target/unibpm-engine-run-boot4-7.25.3.tar.gz
 ```
 
 Версия в имени совпадает с версией корневого POM. Скрипт печатает фактические

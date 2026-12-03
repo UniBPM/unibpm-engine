@@ -50,7 +50,7 @@ def merge(documents: list[dict]) -> dict:
 
 
 def add_embedded_mybatis_libraries(
-    document: dict, jar: Path, *, group_id: str = "org.camunda.bpm", artifact_id: str = "camunda-mybatis",
+    document: dict, jar: Path, *, group_id: str = "com.unibpm.engine", artifact_id: str = "unibpm-engine-mybatis",
 ) -> None:
     components = document["components"]
     mybatis, = (

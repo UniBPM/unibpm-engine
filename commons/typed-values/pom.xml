@@ -2,19 +2,17 @@
 
   <modelVersion>4.0.0</modelVersion>
 
-  <description>
-    Note: 7.24.0 is the last community edition release published on Maven Central. This library will not receive any new versions or releases. However, if you are interested in extended maintenance you could look into our enterprise edition. Get in touch with us: https://camunda.com/contact/
-  </description>
+  <description>Runtime module of UniBPM Engine.</description>
 
-  <groupId>org.camunda.commons</groupId>
-  <artifactId>camunda-commons-typed-values</artifactId>
-  <name>camunda Commons - Typed Values</name>
+  <groupId>com.unibpm.engine.commons</groupId>
+  <artifactId>unibpm-engine-commons-typed-values</artifactId>
+  <name>UniBPM Engine - Commons - Typed Values</name>
 
   <parent>
     <groupId>org.camunda.bpm</groupId>
     <artifactId>camunda-database-settings</artifactId>
     <relativePath>../../database</relativePath>
-    <version>7.25.2</version>
+    <version>7.25.3</version>
   </parent>
 
   <dependencyManagement>
@@ -361,8 +359,8 @@
   <dependencies>
 
     <dependency>
-      <groupId>org.camunda.commons</groupId>
-      <artifactId>camunda-commons-utils</artifactId>
+      <groupId>com.unibpm.engine.commons</groupId>
+      <artifactId>unibpm-engine-commons-utils</artifactId>
     </dependency>
 
     <dependency>
@@ -399,7 +397,13 @@
         <groupId>org.codehaus.mojo</groupId>
         <artifactId>clirr-maven-plugin</artifactId>
         <configuration>
-          <comparisonVersion>${camunda.version.old}</comparisonVersion>
+          <comparisonArtifacts>
+            <comparisonArtifact>
+              <groupId>org.camunda.commons</groupId>
+              <artifactId>camunda-commons-typed-values</artifactId>
+              <version>${camunda.version.old}</version>
+            </comparisonArtifact>
+          </comparisonArtifacts>
           <logResults>true</logResults>
           <excludes>
             <exclude>org/camunda/bpm/engine/impl/**</exclude>

@@ -69,7 +69,7 @@ Reproducible entry points:
 ./scripts/verify-supported-scope.sh
 
 # Targeted Boot 4 checks, after reactor dependencies have been built/installed:
-./mvnw -pl :camunda-engine-spring-7,:camunda-bpm-spring-boot-starter-4,:camunda-bpm-spring-boot-starter-4-rest,:camunda-bpm-spring-boot-starter-4-webapp-core,:camunda-bpm-spring-boot-starter-4-webapp verify -Duser.timezone=Europe/Berlin
+./mvnw -pl :unibpm-engine-spring-7,:unibpm-engine-spring-boot-starter-4,:unibpm-engine-spring-boot-starter-4-rest,:unibpm-engine-spring-boot-starter-4-webapp-core,:unibpm-engine-spring-boot-starter-4-webapp verify -Duser.timezone=Europe/Berlin
 
 # Explicit Boot 3 IT regression check (its original parent does not bind Failsafe):
 ./mvnw -pl :camunda-bpm-spring-boot-starter,:camunda-bpm-spring-boot-starter-rest,:camunda-bpm-spring-boot-starter-webapp-core org.apache.maven.plugins:maven-failsafe-plugin:3.5.6:integration-test org.apache.maven.plugins:maven-failsafe-plugin:3.5.6:verify -Duser.timezone=Europe/Berlin

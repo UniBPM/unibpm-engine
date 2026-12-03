@@ -16,7 +16,7 @@ import zipfile
 
 
 ROOT = Path(__file__).resolve().parents[2]
-VERSION = "7.25.2"
+VERSION = "7.25.3"
 
 
 class RunLauncherTest(unittest.TestCase):
@@ -44,7 +44,7 @@ with (root / "build-calls").open("a") as log:
     log.write(json.dumps(sys.argv[1:]) + "\\n")
 if os.environ.get("BUILD_EXIT") != "0":
     sys.exit(int(os.environ["BUILD_EXIT"]))
-target = root / "distro/run-4/distro/target/unibpm-engine-run-boot4-7.25.2.zip"
+target = root / "distro/run-4/distro/target/unibpm-engine-run-boot4-7.25.3.zip"
 target.parent.mkdir(parents=True, exist_ok=True)
 shutil.copyfile(root / "fixture-4.zip", target)
 ''')

@@ -2,18 +2,17 @@
 
   <modelVersion>4.0.0</modelVersion>
 
-  <description>
-    Note: 7.24.0 is the last community edition release published on Maven Central. This library will not receive any new versions or releases. However, if you are interested in extended maintenance you could look into our enterprise edition. Get in touch with us: https://camunda.com/contact/
-  </description>
+  <description>Runtime module of UniBPM Engine.</description>
 
-  <name>Camunda Platform - engine</name>
-  <artifactId>camunda-engine</artifactId>
+  <name>UniBPM Engine - engine</name>
+  <groupId>com.unibpm.engine</groupId>
+  <artifactId>unibpm-engine</artifactId>
 
   <parent>
     <groupId>org.camunda.bpm</groupId>
     <artifactId>camunda-database-settings</artifactId>
     <relativePath>../database</relativePath>
-    <version>7.25.2</version>
+    <version>7.25.3</version>
   </parent>
 
   <dependencyManagement>
@@ -372,23 +371,23 @@
     <!-- camunda dependencies -->
 
     <dependency>
-      <groupId>org.camunda.bpm.model</groupId>
-      <artifactId>camunda-bpmn-model</artifactId>
+      <groupId>com.unibpm.engine.model</groupId>
+      <artifactId>unibpm-engine-bpmn-model</artifactId>
     </dependency>
 
     <dependency>
-      <groupId>org.camunda.bpm.model</groupId>
-      <artifactId>camunda-cmmn-model</artifactId>
+      <groupId>com.unibpm.engine.model</groupId>
+      <artifactId>unibpm-engine-cmmn-model</artifactId>
     </dependency>
 
     <dependency>
-      <groupId>org.camunda.bpm.juel</groupId>
-      <artifactId>camunda-juel</artifactId>
+      <groupId>com.unibpm.engine.juel</groupId>
+      <artifactId>unibpm-engine-juel</artifactId>
     </dependency>
 
     <dependency>
-      <groupId>org.camunda.bpm.dmn</groupId>
-      <artifactId>camunda-engine-dmn</artifactId>
+      <groupId>com.unibpm.engine.dmn</groupId>
+      <artifactId>unibpm-engine-dmn</artifactId>
       <exclusions>
         <!-- these exclusions are needed when building with Maven >= 3.3
           see CAM-11822 for details -->
@@ -412,18 +411,18 @@
     </dependency>
 
     <dependency>
-      <groupId>org.camunda.commons</groupId>
-      <artifactId>camunda-commons-logging</artifactId>
+      <groupId>com.unibpm.engine.commons</groupId>
+      <artifactId>unibpm-engine-commons-logging</artifactId>
     </dependency>
 
     <dependency>
-      <groupId>org.camunda.commons</groupId>
-      <artifactId>camunda-commons-typed-values</artifactId>
+      <groupId>com.unibpm.engine.commons</groupId>
+      <artifactId>unibpm-engine-commons-typed-values</artifactId>
     </dependency>
 
     <dependency>
-      <groupId>org.camunda.bpm</groupId>
-      <artifactId>camunda-mybatis</artifactId>
+      <groupId>com.unibpm.engine</groupId>
+      <artifactId>unibpm-engine-mybatis</artifactId>
     </dependency>
 
     <dependency>
@@ -801,9 +800,10 @@
           <keepDependenciesWithProvidedScope>true</keepDependenciesWithProvidedScope>
           <artifactSet>
             <excludes>
-              <exclude>org.camunda.bpm.model:*</exclude>
-              <exclude>org.camunda.bpm.dmn:*</exclude>
-              <exclude>org.camunda.bpm.juel:*</exclude>
+              <exclude>com.unibpm.engine.model:*</exclude>
+              <exclude>com.unibpm.engine.dmn:*</exclude>
+              <exclude>com.unibpm.engine.juel:*</exclude>
+              <exclude>com.unibpm.engine.commons:*</exclude>
               <exclude>org.camunda.commons:*</exclude>
               <exclude>org.camunda.feel:*</exclude>
 
@@ -811,7 +811,7 @@
               <exclude>org.slf4j:*</exclude>
               <exclude>com.sun.mail:*</exclude>
               <exclude>javax.activation:*</exclude>
-              <exclude>org.camunda.bpm:camunda-mybatis:*</exclude>
+              <exclude>com.unibpm.engine:unibpm-engine-mybatis:*</exclude>
               <exclude>joda-time:*</exclude>
             </excludes>
           </artifactSet>
@@ -1018,11 +1018,18 @@
             <groupId>org.codehaus.mojo</groupId>
             <artifactId>clirr-maven-plugin</artifactId>
             <configuration>
-              <comparisonVersion>${camunda.version.old}</comparisonVersion>
+              <comparisonArtifacts>
+                <comparisonArtifact>
+                  <groupId>org.camunda.bpm</groupId>
+                  <artifactId>camunda-engine</artifactId>
+                  <version>${camunda.version.old}</version>
+                </comparisonArtifact>
+              </comparisonArtifacts>
               <logResults>true</logResults>
               <excludes>
                 <exclude>org/camunda/bpm/*/impl/**</exclude>
                 <exclude>org/camunda/bpm/engine/test/ProcessEngineRule</exclude>
+                <exclude>org/camunda/bpm/engine/test/ProcessEngineRule$1</exclude>
                 <exclude>camundajar/**/*</exclude>
               </excludes>
             </configuration>
@@ -1061,28 +1068,28 @@
       <id>check-plugins</id>
       <dependencies>
         <dependency>
-          <groupId>org.camunda.bpm</groupId>
-          <artifactId>camunda-engine-plugin-spin</artifactId>
+          <groupId>com.unibpm.engine</groupId>
+          <artifactId>unibpm-engine-plugin-spin</artifactId>
         </dependency>
         <dependency>
           <groupId>org.camunda.spin</groupId>
           <artifactId>camunda-spin-dataformat-all</artifactId>
         </dependency>
         <dependency>
-          <groupId>org.camunda.bpm</groupId>
-          <artifactId>camunda-engine-plugin-connect</artifactId>
+          <groupId>com.unibpm.engine</groupId>
+          <artifactId>unibpm-engine-plugin-connect</artifactId>
         </dependency>
         <dependency>
           <groupId>org.camunda.connect</groupId>
           <artifactId>camunda-connect-connectors-all</artifactId>
           <exclusions>
             <exclusion>
-              <groupId>org.camunda.connect</groupId>
-              <artifactId>camunda-connect-http-client</artifactId>
+              <groupId>com.unibpm.engine.connect</groupId>
+              <artifactId>unibpm-engine-connect-http-client</artifactId>
             </exclusion>
             <exclusion>
-              <groupId>org.camunda.connect</groupId>
-              <artifactId>camunda-connect-soap-http-client</artifactId>
+              <groupId>com.unibpm.engine.connect</groupId>
+              <artifactId>unibpm-engine-connect-soap-http-client</artifactId>
             </exclusion>
           </exclusions>
         </dependency>

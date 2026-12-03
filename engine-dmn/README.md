@@ -13,13 +13,14 @@ The Decision Engine can be used seamlessly in combination with BPMN and CMMN or 
 
 ## Standalone Usage
 
-Add the following Maven Coordinates to your project:
+Add the DMN engine dependency to your project. Set `unibpm.engine.version` to
+the release you use. [Maven integration guide](../docs/INTEGRATION.md)
 
 ```xml
 <dependency>
-  <groupId>org.camunda.bpm.dmn</groupId>
-  <artifactId>camunda-engine-dmn</artifactId>
-  <version>${version.camunda}</version>
+  <groupId>com.unibpm.engine.dmn</groupId>
+  <artifactId>unibpm-engine-dmn</artifactId>
+  <version>${unibpm.engine.version}</version>
 </dependency>
 ```
 
@@ -50,17 +51,18 @@ public class DmnApp {
 
 ## Use DMN Engine for implementing a BPMN Business Rule Task
 
-Add the following Maven Coordinates to your project:
+Add the UniBPM Engine dependency and H2 for the in-memory test.
+
 ```xml
 <dependency>
-  <groupId>org.camunda.bpm</groupId>
-  <artifactId>camunda-engine</artifactId>
-  <version>${version.camunda}</versions>
+  <groupId>com.unibpm.engine</groupId>
+  <artifactId>unibpm-engine</artifactId>
+  <version>${unibpm.engine.version}</version>
 </dependency>
 <dependency>
   <groupId>com.h2database</groupId>
   <artifactId>h2</artifactId>
-  <version>1.3.168</version>
+  <version>2.4.240</version>
   <scope>test</scope>
 </dependency>
 ```

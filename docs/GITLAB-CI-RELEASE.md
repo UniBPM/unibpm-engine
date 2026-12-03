@@ -94,7 +94,16 @@ violation.
 ## Maven cache and job hand-off
 
 Normal Maven verification uses a branch-scoped `.m2/repository` cache for
-third-party downloads only. Targets and staged fork artifacts are not cached.
+third-party downloads only. `fork:maven-verify` writes the cache and other
+jobs can read it. Targets and staged fork artifacts are not cached.
+
+To confirm cache sharing on `stage`, compare two successful jobs on the same
+ref on different pods. Check for an upload to the shared cache server in the
+first job and a successful extraction in the second. Compare cache transfer
+and Maven times. Keep the protected cache keys separate. An approved internal CI
+image with Java 17, Git and Python 3 can avoid repeated package installations
+through the existing bootstrap's tool checks. Keep release and signing tools
+available to the jobs that use them.
 
 After `fork:maven-verify` succeeds, a helper packages exactly the 31 allowlisted
 runtime build outputs and records their SHA-256 values. Downstream fresh-
@@ -107,6 +116,13 @@ disabled, so the shared runner cache cannot provide any fork artifact. The
 temporary consumer verifies all 47 publication coordinates, the complete
 31-coordinate runtime inventory for the Boot 4 application, the Webjar-to-Jakarta-classes path, and the absence
 of excluded fork modules or upstream fork versions.
+
+The job also runs both Clirr checks for the engine, BPMN, CMMN, and DMN models,
+and the DMN engine. It compares the staged JARs with their configured Camunda
+baselines. The comparison uses the original baseline JARs and their non-test
+dependencies. A missing comparison fails the job. The reports and input hashes
+are available under `build/reports/clirr/`. Retry `fork:fresh-consumer` while
+the verified `fork:maven-verify` artifacts are available.
 
 On protected `development`, `release:maven-publish` receives the archive and
 reports forwarded by `fork:fresh-consumer`. It verifies the pipeline, commit,
@@ -135,7 +151,7 @@ password or contact an external database. Before Maven starts, `psql` queries
 `server_version` and `server_version_num`; any major other than 16 fails.
 
 The job reuses the upstream engine's `database,postgresql` Maven profiles and
-runs the `camunda-engine` verification reactor with its existing PostgreSQL JDBC
+runs the `unibpm-engine` verification reactor with its existing PostgreSQL JDBC
 version. This covers schema lifecycle and the engine persistence test suite for
 runtime, history, jobs, tasks, and DMN-backed engine behavior already exercised
 by those tests. The result is evidence for PostgreSQL 16 compatibility only
@@ -365,12 +381,30 @@ expansion for credentials and keep debug tracing disabled.
 | `public-maven-signing` | `GPG_KEY_FINGERPRINT`, `MAVEN_GPG_PASSPHRASE` | Full fingerprint and masked passphrase for an encrypted key |
 | `maven-central` | `MAVEN_CENTRAL_USERNAME`, `MAVEN_CENTRAL_PASSWORD` | Masked Central Portal user token pair |
 
+To prepare a candidate once, create a pipeline on the protected `development`
+branch with the pipeline variable `UNIBPM_PREPARE_RELEASE_CANDIDATE=true`.
+Start it with `pipeline:start` and wait for `release:maven-policy` to pass.
+The Maven job does a full verification with Sources and Javadoc and
+retains the unsigned public ZIP, Run archives, inventories and build evidence.
+Set the variable when creating the pipeline so the job rules can use it.
+
 After GitLab Maven publication and dev/stage smoke tests, protect the release
-tag matching the Maven version before tagging the release commit. On the
-protected `7.25.x` tag, play `pipeline:start`. `fork:maven-verify` builds
-the candidate and stages the unsigned public Maven ZIP with Sources and Javadoc.
-Its manifest identifies the version, tag object, commit, pipeline and SHA-256 of the ZIP and
-of the build inputs. `fork:fresh-consumer` uses that ZIP as a Maven repository for
+tag matching the Maven version and tag the exact verified commit. Play
+`pipeline:start` on the protected `7.25.x` tag. The read-only
+`release:central-preflight` job checks runner connectivity and acceptance of the
+Central Portal token during validation, before the Maven reactor starts.
+Central checks the namespace and bundle when it receives the ZIP.
+
+`fork:maven-verify` uses the existing protected `GITLAB_API_TOKEN` to locate
+a successful candidate and Maven policy check on `development` for the same
+commit. The policy check must start after the candidate build finishes.
+The tag verifies the artifact digests and creates manifests for the current
+pipeline and exact tag object. The input manifest keeps the source pipeline,
+build job, policy job, and original manifest checksum. The source job retains
+its reactor test reports. If there is no usable candidate, for example after
+the source artifacts expire, the tag runs the full Maven verification.
+
+`fork:fresh-consumer` uses the unsigned public ZIP as a Maven repository for
 the embedded engine, Spring Boot 4 BOM and Spring Boot 4 parent. It verifies that
 consumers resolve UniBPM JARs and POMs from the ZIP with one engine on the
 classpath. After verification and security checks pass, `release:central-prepare`
@@ -379,8 +413,9 @@ and retains the verified ZIP.
 
 Merge request pipelines stage the same public runtime coordinates locally and
 run the consumer tests, the extension probes and the Enforcer negative
-control. The protected tag adds the documentation JARs and binds the test
-results to the release ZIP checksum.
+control. The public release bundle includes the documentation JARs and the
+tag pipeline binds its consumer, Run smoke and security checks to the
+artifacts selected for publication.
 
 1. Review the tagged tree, its entire reachable Git history and the verified
    ZIP for public disclosure. Include deleted files, commit and tag messages,
@@ -396,9 +431,11 @@ results to the release ZIP checksum.
 3. Play `release:public-maven-sign` after public access to the tag is verified.
    Keep its manifest and ZIP together in GitLab.
 4. Play `release:central-publish` to submit the signed ZIP for automatic
-   publication. After Central Portal reports `PUBLISHED`, the job verifies the
-   public JARs, POMs and signatures against the ZIP. Keep the receipt with the
-   deployment ID and signed ZIP hash.
+   publication and save `maven-central-upload.json`. The automatic
+   `release:central-verify` job checks that receipt against the signed ZIP and the
+   current tag, commit and pipeline. It polls the deployment and verifies the
+   public JARs, POMs and signatures against the ZIP after Central reports
+   `PUBLISHED`. Keep both receipts.
 5. After `release:public-sources`, play `release:public-run`. The job checks
    both ZIP and TAR.GZ against the successful Java 17–27 smoke reports and
    matches the Run ZIP and Webapp inventories with the dependency scan evidence.
@@ -408,13 +445,21 @@ results to the release ZIP checksum.
    with matching notes and asset checksums. It retries an expected empty asset
    left in the draft by an interrupted upload.
 
-If a Central job stops after uploading, check Central Portal for the existing deployment.
-Pass its ID as `MAVEN_CENTRAL_DEPLOYMENT_ID` to `release:central-publish` on the
-same pipeline to resume polling and complete the anonymous verification. Use
-`release:central-status` for status checks after the preparation artifacts
-expire. For an upload that returned no ID, use the deployment name printed in
-the job log to find it before retrying. Reuse the original signing job artifact
-for retries after a public upload.
+The Central jobs report whether a request failed during upload, status polling,
+or anonymous download. Publisher API HTTP failures include a troubleshooting
+hint and the Cloudflare request ID when available. When Central marks a deployment
+`FAILED`, the log shows up to 20 validation messages with the affected Maven
+coordinates. The job retains the sanitized messages in `validationErrors` in
+`build/reports/maven-central-publication.json`. Use the deployment ID to inspect
+the complete error in Central Portal.
+
+If verification stops after a successful upload, retry `release:central-verify`
+on the same pipeline with the original signing artifact and upload receipt.
+If the upload stopped before saving its receipt, look for the deployment name
+from the job log in Central Portal. Pass the existing ID as
+`MAVEN_CENTRAL_DEPLOYMENT_ID` when retrying `release:central-publish`.
+The job records that ID for automatic verification. Use `release:central-status`
+with the ID for a status check after the signing or upload artifacts expire.
 
 ## Evidence retention
 

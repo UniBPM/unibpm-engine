@@ -11,9 +11,9 @@ Use Java 17 or 21 and import the internal Boot 4 platform BOM:
 <dependencyManagement>
   <dependencies>
     <dependency>
-      <groupId>org.camunda.bpm</groupId>
-      <artifactId>camunda-bom-spring-boot-4</artifactId>
-      <version>7.25.2</version>
+      <groupId>com.unibpm.engine</groupId>
+      <artifactId>unibpm-engine-bom-spring-boot-4</artifactId>
+      <version>7.25.3</version>
       <type>pom</type>
       <scope>import</scope>
     </dependency>
@@ -28,25 +28,25 @@ If a separate Boot BOM import is retained, put the UniBPM platform import first.
 Explicit application dependency-management entries still take precedence;
 verify the resolved dependency tree when maintaining application overrides.
 If the application inherits `spring-boot-starter-parent`, replace that parent
-with `org.camunda.bpm:camunda-spring-boot-4-parent:7.25.2` (and an empty
+with `com.unibpm.engine:unibpm-engine-spring-boot-4-parent:7.25.3` (and an empty
 `relativePath`). It retains Boot's build defaults and supplies the platform BOM.
 Importing our BOM underneath the original Boot parent does not override its
 inherited management. With a custom parent, select the platform BOM at the level
 where Boot is managed and remove conflicting entries. Verify the resolved tree.
 
-UniBPM Engine 7.25.2 uses Spring Boot 4.1 and Spring Framework 7.
+UniBPM Engine 7.25.3 uses Spring Boot 4.1 and Spring Framework 7.
 For applications updating from an earlier starter, change the coordinates as follows.
 
 | Earlier artifact | Current artifact |
 | --- | --- |
-| `camunda-bpm-spring-boot-starter` | `camunda-bpm-spring-boot-starter-4` |
-| `camunda-bpm-spring-boot-starter-rest` | `camunda-bpm-spring-boot-starter-4-rest` |
-| `camunda-bpm-spring-boot-starter-webapp` | `camunda-bpm-spring-boot-starter-4-webapp` |
-| `camunda-bpm-spring-boot-starter-webapp-core` | `camunda-bpm-spring-boot-starter-4-webapp-core` |
-| `camunda-engine-spring-6` | `camunda-engine-spring-7` |
+| `camunda-bpm-spring-boot-starter` | `unibpm-engine-spring-boot-starter-4` |
+| `camunda-bpm-spring-boot-starter-rest` | `unibpm-engine-spring-boot-starter-4-rest` |
+| `camunda-bpm-spring-boot-starter-webapp` | `unibpm-engine-spring-boot-starter-4-webapp` |
+| `camunda-bpm-spring-boot-starter-webapp-core` | `unibpm-engine-spring-boot-starter-4-webapp-core` |
+| `camunda-engine-spring-6` | `unibpm-engine-spring-7` |
 
-Starter groupId remains `org.camunda.bpm.springboot`; Spring engine groupId
-remains `org.camunda.bpm`. Replace the legacy artifacts in the application classpath. Shared
+The starter group is `com.unibpm.engine.springboot`. The Spring engine
+integration uses `com.unibpm.engine`. Replace the legacy artifacts in the application classpath. Shared
 engine, model, REST, Webjar and Spin artifacts keep their coordinates.
 
 The Boot 4 starter includes JDBC autoconfiguration. JPA, Actuator and web
@@ -89,7 +89,7 @@ The [CI runbook](GITLAB-CI-RELEASE.md) describes the evidence to collect on the 
 ## Keycloak identity provider
 
 Для Boot 4 замените upstream `camunda-platform-7-keycloak:7.24.0` на
-`org.camunda.bpm.extension:camunda-platform-7-keycloak-spring-7:7.25.2`.
+`com.unibpm.engine.extension:unibpm-engine-keycloak-spring-7:7.25.3`.
 Не подключайте оба JAR одновременно. Настройки и Java-пакеты сохранены.
 Используйте внутренний Boot 4 BOM из этой инструкции для управления HTTP-зависимостями.
 Подробности: [модуль Keycloak](../extensions/keycloak-spring-7/README.md).

@@ -3,46 +3,44 @@
   <modelVersion>4.0.0</modelVersion>
 
   <parent>
-    <groupId>org.camunda.bpm</groupId>
-    <artifactId>camunda-root</artifactId>
-    <version>7.25.2</version>
+    <groupId>com.unibpm.engine</groupId>
+    <artifactId>unibpm-engine-root</artifactId>
+    <version>7.25.3</version>
     <relativePath>../../</relativePath>
   </parent>
 
-  <groupId>org.camunda.bpm.dmn</groupId>
-  <artifactId>camunda-engine-dmn-bom</artifactId>
-  <version>7.25.2</version>
-  <name>camunda DMN - engine - bom</name>
+  <groupId>com.unibpm.engine.dmn</groupId>
+  <artifactId>unibpm-engine-dmn-bom</artifactId>
+  <version>7.25.3</version>
+  <name>UniBPM Engine - DMN BOM</name>
   <packaging>pom</packaging>
 
-  <description>
-    Note: 7.24.0 is the last community edition release published on Maven Central. This library will not receive any new versions or releases. However, if you are interested in extended maintenance you could look into our enterprise edition. Get in touch with us: https://camunda.com/contact/
-  </description>
+  <description>Dependency management for the DMN reactor modules.</description>
 
   <dependencyManagement>
     <dependencies>
 
       <dependency>
-        <groupId>org.camunda.bpm.dmn</groupId>
-        <artifactId>camunda-engine-dmn</artifactId>
+        <groupId>com.unibpm.engine.dmn</groupId>
+        <artifactId>unibpm-engine-dmn</artifactId>
         <version>${project.version}</version>
       </dependency>
 
       <dependency>
-        <groupId>org.camunda.bpm.dmn</groupId>
-        <artifactId>camunda-engine-feel-api</artifactId>
+        <groupId>com.unibpm.engine.dmn</groupId>
+        <artifactId>unibpm-engine-feel-api</artifactId>
         <version>${project.version}</version>
       </dependency>
 
       <dependency>
-        <groupId>org.camunda.bpm.dmn</groupId>
-        <artifactId>camunda-engine-feel-juel</artifactId>
+        <groupId>com.unibpm.engine.dmn</groupId>
+        <artifactId>unibpm-engine-feel-juel</artifactId>
         <version>${project.version}</version>
       </dependency>
 
       <dependency>
-        <groupId>org.camunda.bpm.dmn</groupId>
-        <artifactId>camunda-engine-feel-scala</artifactId>
+        <groupId>com.unibpm.engine.dmn</groupId>
+        <artifactId>unibpm-engine-feel-scala</artifactId>
         <version>${project.version}</version>
       </dependency>
 

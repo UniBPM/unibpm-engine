@@ -2,12 +2,13 @@
   <modelVersion>4.0.0</modelVersion>
   <description>Spring Framework 7 integration using the shared engine Spring sources.</description>
   <name>UniBPM - engine - Spring 7</name>
-  <artifactId>camunda-engine-spring-7</artifactId>
+  <groupId>com.unibpm.engine</groupId>
+  <artifactId>unibpm-engine-spring-7</artifactId>
   <parent>
     <groupId>org.camunda.bpm</groupId>
     <artifactId>camunda-database-settings</artifactId>
     <relativePath>../../database</relativePath>
-    <version>7.25.2</version>
+    <version>7.25.3</version>
   </parent>
   <properties>
     <maven.compiler.release>17</maven.compiler.release>
@@ -45,8 +46,8 @@
   </dependencyManagement>
   <dependencies>
     <dependency>
-      <groupId>org.camunda.bpm</groupId>
-      <artifactId>camunda-engine</artifactId>
+      <groupId>com.unibpm.engine</groupId>
+      <artifactId>unibpm-engine</artifactId>
     </dependency>
     <dependency>
       <groupId>org.springframework</groupId>

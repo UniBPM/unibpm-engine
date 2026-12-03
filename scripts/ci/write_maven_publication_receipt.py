@@ -45,7 +45,7 @@ def parse_args() -> argparse.Namespace:
 
 def main() -> int:
     arguments = parse_args()
-    if arguments.fork_version != "7.25.2":
+    if arguments.fork_version != "7.25.3":
         raise SystemExit("ERROR: receipt fork version is not the approved release version")
     if not re.fullmatch(r"[0-9a-f]{40}", arguments.git_commit_sha):
         raise SystemExit("ERROR: receipt Git commit SHA is invalid")

@@ -25,9 +25,11 @@ class PostgreSQLVerificationReuseTest(unittest.TestCase):
         context = {"id": PIPELINE_ID, "project_id": 14, "ref": "development", "sha": COMMIT}
         self.jobs = [
             {"id": POSTGRES_JOB_ID, "name": reuse.POSTGRES_JOB, "status": "success",
-             "ref": "development", "allow_failure": False, "pipeline": context.copy()},
+             "ref": "development", "allow_failure": False, "pipeline": context.copy(),
+             "finished_at": "2026-12-03T08:00:00.001Z"},
             {"id": 202, "name": reuse.POLICY_JOB, "status": "success",
-             "ref": "development", "allow_failure": False, "pipeline": context.copy()},
+             "ref": "development", "allow_failure": False, "pipeline": context.copy(),
+             "started_at": "2026-12-03T08:00:01.000Z"},
         ]
         self.pipeline = PIPELINE.copy()
         self.report = REPORT

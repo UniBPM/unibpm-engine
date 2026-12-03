@@ -38,7 +38,7 @@ class PublicMavenRepositoryTest(unittest.TestCase):
             write_jar(donor, {ognl: "synthetic"})
             stem = root / "candidate"
             row = {
-                "artifact_id": "camunda-mybatis", "group_id": "org.camunda.bpm",
+                "artifact_id": "unibpm-engine-mybatis", "group_id": "com.unibpm.engine",
                 "expected_output": str(runtime.relative_to(root)),
             }
             args = (stem, row, ("com.unibpm.engine", "unibpm-engine-mybatis"), b"<project/>",
@@ -59,22 +59,47 @@ class PublicMavenRepositoryTest(unittest.TestCase):
     def test_public_names_use_the_product_prefix(self):
         allowlist = staging["read_allowlist"]()
         mapping = staging["read_coordinate_map"](allowlist)
-        self.assertEqual("unibpm-engine", mapping["org.camunda.bpm", "camunda-engine"]["target_artifact_id"])
+        self.assertEqual("unibpm-engine", mapping["com.unibpm.engine", "unibpm-engine"]["target_artifact_id"])
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
             path = root / "ci/public-maven-coordinate-map.txt"
             path.parent.mkdir()
             original = staging["ROOT"] / path.relative_to(root)
-            path.write_text(original.read_text().replace("|unibpm-engine-bom|", "|unibpm-bom|"))
+            path.write_text(original.read_text().replace(
+                "|-|com.unibpm.engine|unibpm-engine-bom|-|shared",
+                "|-|com.unibpm.engine|unibpm-bom|-|shared",
+            ))
             with patch.dict(staging["read_coordinate_map"].__globals__, {"ROOT": root}):
                 with self.assertRaisesRegex(ValueError, "invalid public coordinate"):
                     staging["read_coordinate_map"](allowlist)
 
+    def test_public_boot4_parent_imports_the_reactor_bom_coordinate(self):
+        rows = staging["read_allowlist"]()
+        mapping = staging["read_coordinate_map"](rows)
+        owned = staging["internal_coordinates"](staging["pom_roots"]())
+        coordinate = ("com.unibpm.engine", "unibpm-engine-spring-boot-4-parent")
+        row = next(row for row in rows if (row["group_id"], row["artifact_id"]) == coordinate)
+        model = ET.Element(tag("project"))
+        licenses = ET.SubElement(model, tag("licenses"))
+        ET.SubElement(ET.SubElement(licenses, tag("license")), tag("name")).text = "Apache License 2.0"
+        version = staging["FORK_VERSION"]
+        pom = ET.fromstring(staging["make_pom"](
+            row, coordinate, model, mapping, owned, "https://github.com/example/engine", version,
+        ))
+
+        self.assertEqual(coordinate, staging["coordinate"](pom))
+        self.assertEqual(("org.springframework.boot", "spring-boot-starter-parent"),
+                         staging["coordinate"](pom.find(tag("parent"))))
+        dependency = pom.find(f"{tag('dependencyManagement')}/{tag('dependencies')}/{tag('dependency')}")
+        self.assertEqual(("com.unibpm.engine", "unibpm-engine-bom-spring-boot-4"),
+                         staging["coordinate"](dependency))
+        self.assertEqual(version, dependency.findtext(tag("version")))
+
     def test_classified_dependency_becomes_primary_jar(self):
         source = ET.Element(tag("dependencies"))
         dependency = ET.SubElement(source, tag("dependency"))
-        group = "org.camunda.bpm.webapp"
-        artifact = "camunda-webapp-jakarta"
+        group = "com.unibpm.engine.webapp"
+        artifact = "unibpm-engine-webapp-jakarta-classes"
         for name, value in {"groupId": group, "artifactId": artifact, "classifier": "classes"}.items():
             ET.SubElement(dependency, tag(name)).text = value
         spin = ("org.camunda.spin", "camunda-spin-core")
@@ -169,6 +194,35 @@ class PublicMavenRepositoryTest(unittest.TestCase):
                 archive.writestr("META-INF/TEST.SF", b"signature")
             with self.assertRaisesRegex(ValueError, "signed JAR"):
                 staging["stage_jar"](source, output, row, public_coordinate, b"new POM")
+
+    def test_staging_updates_metadata_when_reactor_and_public_coordinates_match(self):
+        group, artifact = "com.unibpm.engine", "unibpm-engine"
+        version = staging["FORK_VERSION"]
+        row = {"group_id": group, "artifact_id": artifact}
+        prefix = f"META-INF/maven/{group}/{artifact}/"
+        raw_pom = (
+            f'<project xmlns="{staging["MAVEN_NS"]}"><groupId>{group}</groupId>'
+            f"<artifactId>{artifact}</artifactId><version>{version}</version></project>"
+        )
+        third_party = "META-INF/maven/org.mybatis/mybatis/pom.properties"
+        bytecode = "org/camunda/bpm/engine/ProcessEngine.class"
+        with tempfile.TemporaryDirectory() as folder:
+            source = Path(folder) / "reactor.jar"
+            output = Path(folder) / "public.jar"
+            with ZipFile(source, "w") as archive:
+                archive.writestr(prefix, b"")
+                archive.writestr(prefix + "pom.xml", raw_pom)
+                archive.writestr(prefix + "pom.properties", b"reactor metadata")
+                archive.writestr(third_party, b"third-party metadata")
+                archive.writestr(bytecode, b"class bytes")
+            staging["stage_jar"](source, output, row, (group, artifact), b"public POM")
+            with ZipFile(output) as archive:
+                self.assertEqual(1, archive.namelist().count(prefix + "pom.xml"))
+                self.assertEqual(b"public POM", archive.read(prefix + "pom.xml"))
+                self.assertEqual(f"artifactId={artifact}\ngroupId={group}\nversion={version}\n".encode(),
+                                 archive.read(prefix + "pom.properties"))
+                self.assertEqual(b"third-party metadata", archive.read(third_party))
+                self.assertEqual(b"class bytes", archive.read(bytecode))
 
 
 if __name__ == "__main__":

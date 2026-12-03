@@ -8,7 +8,7 @@
   <parent>
     <groupId>org.camunda.connect</groupId>
     <artifactId>camunda-connect-root</artifactId>
-    <version>7.25.2</version>
+    <version>7.25.3</version>
   </parent>
 
   <artifactId>camunda-connect-connectors-all</artifactId>
@@ -23,13 +23,13 @@
   <dependencies>
 
     <dependency>
-      <groupId>org.camunda.connect</groupId>
-      <artifactId>camunda-connect-http-client</artifactId>
+      <groupId>com.unibpm.engine.connect</groupId>
+      <artifactId>unibpm-engine-connect-http-client</artifactId>
     </dependency>
 
     <dependency>
-      <groupId>org.camunda.connect</groupId>
-      <artifactId>camunda-connect-soap-http-client</artifactId>
+      <groupId>com.unibpm.engine.connect</groupId>
+      <artifactId>unibpm-engine-connect-soap-http-client</artifactId>
     </dependency>
 
   </dependencies>
@@ -51,8 +51,8 @@
               <promoteTransitiveDependencies>true</promoteTransitiveDependencies>
               <artifactSet>
                 <excludes>
-                  <exclude>org.camunda.commons:*</exclude>
-                  <exclude>org.camunda.connect:camunda-connect-core</exclude>
+                  <exclude>com.unibpm.engine.commons:*</exclude>
+                  <exclude>com.unibpm.engine.connect:unibpm-engine-connect-core</exclude>
                   <exclude>org.slf4j:*</exclude>
                 </excludes>
               </artifactSet>
@@ -77,7 +77,7 @@
           <includeDependencySources>true</includeDependencySources>
           <includeTransitiveDependencySources>true</includeTransitiveDependencySources>
           <dependencySourceIncludes>
-            <include>org.camunda.connect:*</include>
+            <include>com.unibpm.engine.connect:*</include>
           </dependencySourceIncludes>
         </configuration>
       </plugin>

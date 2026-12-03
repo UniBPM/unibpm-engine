@@ -4,34 +4,32 @@
   <!-- HEADS-UP: Do not use camunda-parent as parent,
   it would introduce a cyclic dependency to this bom -->
   <parent>
-    <groupId>org.camunda.bpm</groupId>
-    <artifactId>camunda-root</artifactId>
-    <version>7.25.2</version>
+    <groupId>com.unibpm.engine</groupId>
+    <artifactId>unibpm-engine-root</artifactId>
+    <version>7.25.3</version>
     <relativePath>../../pom.xml</relativePath>
   </parent>
 
-  <groupId>org.camunda.spin</groupId>
-  <artifactId>camunda-spin-bom</artifactId>
-  <name>camunda spin - bom</name>
-  <version>7.25.2</version>
+  <groupId>com.unibpm.engine.spin</groupId>
+  <artifactId>unibpm-engine-spin-bom</artifactId>
+  <name>UniBPM Engine - Spin BOM</name>
+  <version>7.25.3</version>
   <packaging>pom</packaging>
 
-  <description>
-    Note: 7.24.0 is the last community edition release published on Maven Central. This library will not receive any new versions or releases. However, if you are interested in extended maintenance you could look into our enterprise edition. Get in touch with us: https://camunda.com/contact/
-  </description>
+  <description>Dependency management for the Spin reactor modules.</description>
 
   <dependencyManagement>
     <dependencies>
 
       <dependency>
-        <groupId>org.camunda.spin</groupId>
-        <artifactId>camunda-spin-core</artifactId>
+        <groupId>com.unibpm.engine.spin</groupId>
+        <artifactId>unibpm-engine-spin-core</artifactId>
         <version>${project.version}</version>
       </dependency>
       
       <dependency>
-        <groupId>org.camunda.spin</groupId>
-        <artifactId>camunda-spin-core</artifactId>
+        <groupId>com.unibpm.engine.spin</groupId>
+        <artifactId>unibpm-engine-spin-core</artifactId>
         <type>test-jar</type>
         <version>${project.version}</version>
       </dependency>
@@ -43,8 +41,8 @@
         <!-- Excluding dependencies that are shaded in camunda-spin-dataformat-all -->
         <exclusions>
           <exclusion>
-            <groupId>org.camunda.spin</groupId>
-            <artifactId>camunda-spin-dataformat-json-jackson</artifactId>
+            <groupId>com.unibpm.engine.spin</groupId>
+            <artifactId>unibpm-engine-spin-dataformat-json-jackson</artifactId>
           </exclusion>
           <exclusion>
             <groupId>org.camunda.spin</groupId>
@@ -62,8 +60,8 @@
       </dependency>
 
       <dependency>
-        <groupId>org.camunda.spin</groupId>
-        <artifactId>camunda-spin-dataformat-json-jackson</artifactId>
+        <groupId>com.unibpm.engine.spin</groupId>
+        <artifactId>unibpm-engine-spin-dataformat-json-jackson</artifactId>
         <version>${project.version}</version>
       </dependency>
 
@@ -74,8 +72,8 @@
       </dependency>
 
       <dependency>
-        <groupId>org.camunda.spin</groupId>
-        <artifactId>camunda-spin-dataformat-xml-dom-jakarta</artifactId>
+        <groupId>com.unibpm.engine.spin</groupId>
+        <artifactId>unibpm-engine-spin-dataformat-xml-dom-jakarta</artifactId>
         <version>${project.version}</version>
       </dependency>
     </dependencies>
