@@ -37,6 +37,31 @@ class VerifyClirrTest(unittest.TestCase):
         self.assertEqual(["compiler-lib", "container-api"],
                          [node.text for node in pom.findall("m:dependencies/m:dependency/m:artifactId", NS)])
 
+    def test_comparison_keeps_provided_web_apis_without_the_legacy_xalan_implementation(self):
+        model = ET.fromstring(f'''<project xmlns="{NS['m']}">
+          <dependencies>
+            <dependency>
+              <groupId>org.jboss.spec</groupId><artifactId>jboss-javaee-web-6.0</artifactId>
+              <version>3.0.2.Final</version><type>pom</type><scope>provided</scope>
+              <exclusions>
+                <exclusion><groupId>org.example</groupId><artifactId>existing</artifactId></exclusion>
+              </exclusions>
+            </dependency>
+          </dependencies>
+        </project>''')
+        pom = create_pom("comparison", BASE_VERSION)
+        copy_non_test_dependencies(model, pom)
+        dependency = pom.find("m:dependencies/m:dependency", NS)
+        self.assertEqual("jboss-javaee-web-6.0", dependency.findtext("m:artifactId", namespaces=NS))
+        self.assertEqual("provided", dependency.findtext("m:scope", namespaces=NS))
+        exclusions = dependency.findall("m:exclusions/m:exclusion", NS)
+        self.assertEqual(
+            [("org.example", "existing"), ("xalan", "xalan")],
+            [(node.findtext("m:groupId", namespaces=NS), node.findtext("m:artifactId", namespaces=NS))
+             for node in exclusions],
+        )
+        self.assertEqual(1, len(model.findall("m:dependencies/m:dependency/m:exclusions/m:exclusion", NS)))
+
     def test_incomplete_comparison_rejects_even_a_green_maven_run_with_a_report(self):
         with tempfile.TemporaryDirectory() as work:
             report = Path(work) / "restrictive.txt"

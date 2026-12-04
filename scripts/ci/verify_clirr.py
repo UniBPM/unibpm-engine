@@ -69,6 +69,22 @@ def copy_non_test_dependencies(model: ET.Element, pom: ET.Element) -> None:
         if child_text(dependency, "scope") != "test":
             dependencies.append(deepcopy(dependency))
 
+    web_spec = dependencies.find(
+        "m:dependency[m:groupId='org.jboss.spec'][m:artifactId='jboss-javaee-web-6.0'][m:scope='provided']",
+        NS,
+    )
+    if web_spec is None:
+        return
+    # Xalan implements XML transformations for the legacy JSTL runtime.
+    # Clirr resolves the provided Web APIs to compare Java signatures.
+    exclusions = web_spec.find(tag("exclusions"))
+    if exclusions is None:
+        exclusions = ET.SubElement(web_spec, tag("exclusions"))
+    if exclusions.find("m:exclusion[m:groupId='xalan'][m:artifactId='xalan']", NS) is None:
+        exclusion = ET.SubElement(exclusions, tag("exclusion"))
+        set_value(exclusion, "groupId", "xalan")
+        set_value(exclusion, "artifactId", "xalan")
+
 
 def run_maven(maven: list[str], pom: Path, log: Path, *args: str, expect_failure: bool = False) -> str:
     with log.open("w", encoding="utf-8") as output:
