@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Prepared for a future manual protected-development pipeline. This change must not execute it.
+# Deploy the consumer-verified Maven release candidate from protected development.
 set -euo pipefail
 set +x
 
@@ -20,6 +20,7 @@ ci_job_token="${CI_JOB_TOKEN:-}"
 repository_id="unibpm-gitlab-maven"
 repository_url=""
 settings_file=""
+publication_temp=""
 gitlab_url="${GITLAB_URL:-}"
 gitlab_namespace="${GITLAB_NAMESPACE:-}"
 gitlab_api_token="${GITLAB_API_TOKEN:-}"
@@ -31,6 +32,9 @@ progress_header=$'timestamp_utc\tevent\tcoordinate\tstate\tdetail'
 cleanup() {
   if [[ -n "${settings_file:-}" && -f "$settings_file" ]]; then
     rm -f -- "$settings_file"
+  fi
+  if [[ -n "$publication_temp" ]]; then
+    rm -rf -- "$publication_temp"
   fi
 }
 trap cleanup EXIT
@@ -106,18 +110,10 @@ python3 scripts/lib/fork_release.py verify-supported-static
 ./scripts/verify-third-party-versions.sh
 ./scripts/verify-bom-scope.sh
 ./scripts/verify-publication-manifest.sh
-python3 scripts/ci/publication_input_bundle.py restore-for-publication
-
-allowlist_row() {
-  local key="$1"
-  awk -F'|' -v key="$key" '
-    !/^#/ && $1 != "kind" {
-      candidate=$3 ":" $4 ":" $6 ":" $7
-      if (candidate == key) { print; found=1 }
-    }
-    END { if (!found) exit 1 }
-  ' "$allowlist"
-}
+publication_temp="$(mktemp -d "${TMPDIR:-/tmp}/unibpm-maven-publication.XXXXXX")"
+publication_repository="$publication_temp/repository"
+candidate_zip="target/public-maven/unibpm-engine-public.zip"
+python3 scripts/ci/publish_maven_central.py --restore-for-gitlab "$publication_repository"
 
 sha256_file() {
   if command -v sha256sum >/dev/null 2>&1; then
@@ -141,74 +137,99 @@ progress() {
     >> "$progress_report"
 }
 
-publish_row() {
-  local row="$1"
-  local kind module_path group_id artifact_id version packaging classifier expected_output publication_reason consumer_path
-  IFS='|' read -r kind module_path group_id artifact_id version packaging classifier expected_output publication_reason consumer_path <<< "$row"
-  local pom_file="$module_path/pom.xml"
-  [[ "$module_path" == "." ]] && pom_file="pom.xml"
+select_coordinate() {
+  IFS=':' read -r group_id artifact_id packaging <<< "$1"
+  coordinate="$1:$fork_version"
+  local group_path="${group_id//.//}"
+  base_path="$group_path/$artifact_id/$fork_version/$artifact_id-$fork_version"
+  files=("$base_path.pom")
+  if [[ "$packaging" == "jar" ]]; then
+    files+=("$base_path.jar" "$base_path-sources.jar" "$base_path-javadoc.jar")
+  fi
+}
+
+coordinate_state() {
+  local relative state first=""
+  for relative in "${files[@]}"; do
+    if ! state="$(remote_state "$relative" "$publication_repository/$relative")"; then
+      echo "ERROR: could not verify $relative in GitLab Maven Registry" >&2
+      return 1
+    fi
+    if [[ -n "$first" && "$state" != "$first" ]]; then
+      echo "ERROR: partial remote coordinate requires manual recovery: $coordinate ($relative is $state)" >&2
+      return 1
+    fi
+    first="$state"
+  done
+  printf '%s\n' "$first"
+}
+
+publish_coordinate() {
+  local stem="$publication_repository/$base_path"
   local deploy_args=(
     deploy:deploy-file
     -DrepositoryId="$repository_id"
     -Durl="$repository_url"
-    -Dfile="$expected_output"
-    -DpomFile="$pom_file"
+    -Dfile="$stem.$packaging"
+    -DpomFile="$stem.pom"
+    -Dpackaging="$packaging"
     -DgeneratePom=false
   )
-  [[ "$packaging" != "pom" ]] && deploy_args+=(-Dpackaging="$packaging")
-  [[ "$classifier" != "-" ]] && deploy_args+=(-Dclassifier="$classifier")
+  if [[ "$packaging" == "jar" ]]; then
+    deploy_args+=(-Dsources="$stem-sources.jar" -Djavadoc="$stem-javadoc.jar")
+  fi
   "${maven[@]}" "${deploy_args[@]}"
 }
 
 # Exact dependency order: parents first, runtime foundations before consumers, shared BOM, platform BOM and application parent last.
 publication_order=(
-  'com.unibpm.engine:unibpm-engine-root:pom:-'
-  'com.unibpm.engine:unibpm-engine-parent:pom:-'
-  'org.camunda.bpm:camunda-database-settings:pom:-'
-  'org.camunda.bpm.model:camunda-model-apis:pom:-'
-  'org.camunda.commons:camunda-commons-root:pom:-'
-  'org.camunda.bpm.dmn:camunda-engine-dmn-root:pom:-'
-  'org.camunda.bpm:camunda-engine-plugins:pom:-'
-  'org.camunda.bpm:camunda-engine-rest-root:pom:-'
-  'org.camunda.connect:camunda-connect-root:pom:-'
-  'org.camunda.spin:camunda-spin-root:pom:-'
-  'org.camunda.bpm.springboot.project:camunda-bpm-spring-boot-4-starter-root:pom:-'
-  'org.camunda.bpm.webapp:camunda-webapp-root:pom:-'
-  'com.unibpm.engine:unibpm-engine-bom-root:pom:-'
-  'com.unibpm.engine.model:unibpm-engine-xml-model:jar:-'
-  'com.unibpm.engine.commons:unibpm-engine-commons-logging:jar:-'
-  'com.unibpm.engine.commons:unibpm-engine-commons-utils:jar:-'
-  'com.unibpm.engine.commons:unibpm-engine-commons-typed-values:jar:-'
-  'com.unibpm.engine.model:unibpm-engine-bpmn-model:jar:-'
-  'com.unibpm.engine.model:unibpm-engine-cmmn-model:jar:-'
-  'com.unibpm.engine.model:unibpm-engine-dmn-model:jar:-'
-  'com.unibpm.engine.juel:unibpm-engine-juel:jar:-'
-  'com.unibpm.engine.dmn:unibpm-engine-feel-api:jar:-'
-  'com.unibpm.engine.dmn:unibpm-engine-feel-juel:jar:-'
-  'com.unibpm.engine.dmn:unibpm-engine-feel-scala:jar:-'
-  'com.unibpm.engine.dmn:unibpm-engine-dmn:jar:-'
-  'com.unibpm.engine:unibpm-engine-mybatis:jar:-'
-  'com.unibpm.engine:unibpm-engine:jar:-'
-  'com.unibpm.engine:unibpm-engine-rest-core-jakarta:jar:-'
-  'com.unibpm.engine.spin:unibpm-engine-spin-core:jar:-'
-  'com.unibpm.engine.spin:unibpm-engine-spin-dataformat-json-jackson:jar:-'
-  'com.unibpm.engine:unibpm-engine-plugin-spin:jar:-'
-  'com.unibpm.engine.connect:unibpm-engine-connect-core:jar:-'
-  'com.unibpm.engine.connect:unibpm-engine-connect-http-client:jar:-'
-  'com.unibpm.engine.connect:unibpm-engine-connect-soap-http-client:jar:-'
-  'com.unibpm.engine:unibpm-engine-plugin-connect:jar:-'
-  'com.unibpm.engine.spin:unibpm-engine-spin-dataformat-xml-dom-jakarta:jar:-'
-  'com.unibpm.engine.webapp:unibpm-engine-webapp-jakarta-classes:jar:classes'
-  'com.unibpm.engine.webapp:unibpm-engine-webapp-webjar:jar:-'
-  'com.unibpm.engine:unibpm-engine-spring-7:jar:-'
-  'com.unibpm.engine.springboot:unibpm-engine-spring-boot-starter-4:jar:-'
-  'com.unibpm.engine.springboot:unibpm-engine-spring-boot-starter-4-rest:jar:-'
-  'com.unibpm.engine.springboot:unibpm-engine-spring-boot-starter-4-webapp-core:jar:-'
-  'com.unibpm.engine.springboot:unibpm-engine-spring-boot-starter-4-webapp:jar:-'
-  'com.unibpm.engine.extension:unibpm-engine-keycloak-spring-7:jar:-'
-  'com.unibpm.engine:unibpm-engine-bom:pom:-'
-  'com.unibpm.engine:unibpm-engine-bom-spring-boot-4:pom:-'
-  'com.unibpm.engine:unibpm-engine-spring-boot-4-parent:pom:-'
+  'com.unibpm.engine:unibpm-engine-root:pom'
+  'com.unibpm.engine:unibpm-engine-parent:pom'
+  'org.camunda.bpm:camunda-database-settings:pom'
+  'org.camunda.bpm.model:camunda-model-apis:pom'
+  'org.camunda.commons:camunda-commons-root:pom'
+  'org.camunda.bpm.dmn:camunda-engine-dmn-root:pom'
+  'org.camunda.bpm:camunda-engine-plugins:pom'
+  'org.camunda.bpm:camunda-engine-rest-root:pom'
+  'org.camunda.connect:camunda-connect-root:pom'
+  'org.camunda.spin:camunda-spin-root:pom'
+  'org.camunda.bpm.springboot.project:camunda-bpm-spring-boot-4-starter-root:pom'
+  'org.camunda.bpm.webapp:camunda-webapp-root:pom'
+  'com.unibpm.engine:unibpm-engine-bom-root:pom'
+  'com.unibpm.engine.model:unibpm-engine-xml-model:jar'
+  'com.unibpm.engine.commons:unibpm-engine-commons-logging:jar'
+  'com.unibpm.engine.commons:unibpm-engine-commons-utils:jar'
+  'com.unibpm.engine.commons:unibpm-engine-commons-typed-values:jar'
+  'com.unibpm.engine.model:unibpm-engine-bpmn-model:jar'
+  'com.unibpm.engine.model:unibpm-engine-cmmn-model:jar'
+  'com.unibpm.engine.model:unibpm-engine-dmn-model:jar'
+  'com.unibpm.engine.juel:unibpm-engine-juel:jar'
+  'com.unibpm.engine.dmn:unibpm-engine-feel-api:jar'
+  'com.unibpm.engine.dmn:unibpm-engine-feel-juel:jar'
+  'com.unibpm.engine.dmn:unibpm-engine-feel-scala:jar'
+  'com.unibpm.engine.dmn:unibpm-engine-dmn:jar'
+  'com.unibpm.engine:unibpm-engine-mybatis:jar'
+  'com.unibpm.engine:unibpm-engine:jar'
+  'com.unibpm.engine:unibpm-engine-rest-core-jakarta:jar'
+  'com.unibpm.engine.spin:unibpm-engine-spin-core:jar'
+  'com.unibpm.engine.spin:unibpm-engine-spin-dataformat-json-jackson:jar'
+  'com.unibpm.engine:unibpm-engine-plugin-spin:jar'
+  'com.unibpm.engine.connect:unibpm-engine-connect-core:jar'
+  'com.unibpm.engine.connect:unibpm-engine-connect-http-client:jar'
+  'com.unibpm.engine.connect:unibpm-engine-connect-soap-http-client:jar'
+  'com.unibpm.engine:unibpm-engine-plugin-connect:jar'
+  'com.unibpm.engine.spin:unibpm-engine-spin-dataformat-xml-dom-jakarta:jar'
+  'com.unibpm.engine.webapp:unibpm-engine-webapp-jakarta-classes:jar'
+  'com.unibpm.engine.webapp:unibpm-engine-webapp-webjar:jar'
+  'com.unibpm.engine:unibpm-engine-spring-7:jar'
+  'com.unibpm.engine.springboot:unibpm-engine-spring-boot-starter-4:jar'
+  'com.unibpm.engine.springboot:unibpm-engine-spring-boot-starter-4-rest:jar'
+  'com.unibpm.engine.springboot:unibpm-engine-spring-boot-starter-4-webapp-core:jar'
+  'com.unibpm.engine.springboot:unibpm-engine-spring-boot-starter-4-webapp:jar'
+  'com.unibpm.engine.extension:unibpm-engine-keycloak-spring-7:jar'
+  'com.unibpm.engine:unibpm-engine-bom:pom'
+  'com.unibpm.engine:unibpm-engine-bom-spring-boot-4:pom'
+  'com.unibpm.engine:unibpm-engine-spring-boot-4-parent:pom'
 )
 
 if [[ "${#publication_order[@]}" -ne 47 ]]; then
@@ -216,46 +237,20 @@ if [[ "${#publication_order[@]}" -ne 47 ]]; then
   exit 1
 fi
 
-rows=()
-for key in "${publication_order[@]}"; do
-  rows+=("$(allowlist_row "$key")")
-done
-
-# Validate the exact inputs exercised by fork:fresh-consumer before accessing the registry.
-for row in "${rows[@]}"; do
-  IFS='|' read -r kind module_path group_id artifact_id version packaging classifier expected_output publication_reason consumer_path <<< "$row"
-  pom_file="$module_path/pom.xml"
-  [[ "$module_path" == "." ]] && pom_file="pom.xml"
-  if [[ "$version" != "$fork_version" || ! -f "$expected_output" || ! -f "$pom_file" ]]; then
-    echo "ERROR: allowlisted publication input is missing or has the wrong version: $group_id:$artifact_id" >&2
-    exit 1
-  fi
-  if [[ "$packaging" != "jar" && "$packaging" != "pom" ]]; then
-    echo "ERROR: unsupported publication packaging for $group_id:$artifact_id: $packaging" >&2
-    exit 1
-  fi
-  if [[ "$expected_output" == *.war ]]; then
-    echo "ERROR: a WAR entered the publication allowlist: $group_id:$artifact_id" >&2
-    exit 1
-  fi
-done
+if ! diff -u <(awk -F'|' 'NF && !/^#/ && $1 != "kind" {print $3 ":" $4 ":" $6}' "$allowlist" | sort) \
+             <(printf '%s\n' "${publication_order[@]}" | sort); then
+  echo "ERROR: publication coordinates differ from the allowlist" >&2
+  exit 1
+fi
 
 mkdir -p build/reports
 : > "$checksum_report"
-for row in "${rows[@]}"; do
-  IFS='|' read -r kind module_path group_id artifact_id version packaging classifier expected_output publication_reason consumer_path <<< "$row"
-  pom_file="$module_path/pom.xml"
-  [[ "$module_path" == "." ]] && pom_file="pom.xml"
-  group_path="${group_id//./\/}"
-  base_path="$group_path/$artifact_id/$version/$artifact_id-$version"
-  suffix=""
-  [[ "$classifier" != "-" ]] && suffix="-$classifier"
-  primary_relative="$base_path$suffix.$packaging"
-  pom_relative="$base_path.pom"
-  printf '%s  %s\n' "$(sha256_file "$expected_output")" "$primary_relative" >> "$checksum_report"
-  if [[ "$primary_relative" != "$pom_relative" ]]; then
-    printf '%s  %s\n' "$(sha256_file "$pom_file")" "$pom_relative" >> "$checksum_report"
-  fi
+for key in "${publication_order[@]}"; do
+  select_coordinate "$key"
+  for relative in "${files[@]}"; do
+    checksum="$(sha256_file "$publication_repository/$relative")"
+    printf '%s  %s\n' "$checksum" "$relative" >> "$checksum_report"
+  done
 done
 
 if [[ ! -e "$progress_report" ]]; then
@@ -266,45 +261,25 @@ elif [[ "$(head -n 1 "$progress_report")" != "$progress_header" ]]; then
 fi
 progress "RUN_STARTED" "-" "LOCAL_VALIDATED" "47 coordinates restored, checksummed, and consumer-tested in this pipeline"
 
-# Preflight every primary file and POM before uploading any coordinate.
+# Preflight all payloads before uploading any coordinate.
 states=()
-for row in "${rows[@]}"; do
-  IFS='|' read -r kind module_path group_id artifact_id version packaging classifier expected_output publication_reason consumer_path <<< "$row"
-  pom_file="$module_path/pom.xml"
-  [[ "$module_path" == "." ]] && pom_file="pom.xml"
-  coordinate="$group_id:$artifact_id:$packaging:$classifier:$version"
-  group_path="${group_id//./\/}"
-  base_path="$group_path/$artifact_id/$version/$artifact_id-$version"
-  suffix=""
-  [[ "$classifier" != "-" ]] && suffix="-$classifier"
-  primary_relative="$base_path$suffix.$packaging"
-  pom_relative="$base_path.pom"
-  primary_state="$(remote_state "$primary_relative" "$expected_output")"
-  if [[ "$primary_relative" == "$pom_relative" ]]; then
-    pom_state="$primary_state"
-  else
-    pom_state="$(remote_state "$pom_relative" "$pom_file")"
-  fi
-  if [[ "$primary_state" == "ABSENT" && "$pom_state" == "ABSENT" ]]; then
-    states+=("ABSENT")
-    progress "PREFLIGHT" "$coordinate" "ABSENT" "primary and POM are confirmed absent"
-  elif [[ "$primary_state" == "IDENTICAL" && "$pom_state" == "IDENTICAL" ]]; then
-    states+=("IDENTICAL")
-    progress "PREFLIGHT" "$coordinate" "IDENTICAL" "primary and POM match expected SHA-256"
-  else
-    progress "PREFLIGHT" "$coordinate" "PARTIAL" "primary=$primary_state POM=$pom_state"
-    echo "ERROR: partial remote coordinate requires manual recovery: $coordinate" >&2
+for key in "${publication_order[@]}"; do
+  select_coordinate "$key"
+  if ! state="$(coordinate_state)"; then
+    progress "PREFLIGHT" "$coordinate" "UNVERIFIED" "coordinate is partial or could not be verified"
     exit 1
   fi
+  states+=("$state")
+  progress "PREFLIGHT" "$coordinate" "$state" "checked all files for the coordinate"
 done
 
 # The authenticated file preflight is defence-in-depth, but it cannot close the
 # preflight-to-upload race. Positively verify GitLab's server-side duplicate
 # rejection immediately before the first upload or safe-resume decision.
 policy_args=(--target-version "$fork_version")
-for row in "${rows[@]}"; do
-  IFS='|' read -r kind module_path group_id artifact_id version packaging classifier expected_output publication_reason consumer_path <<< "$row"
-  gitlab_package_name="${group_id//./\/}/$artifact_id"
+for key in "${publication_order[@]}"; do
+  select_coordinate "$key"
+  gitlab_package_name="${group_id//.//}/$artifact_id"
   policy_args+=(--package-name "$gitlab_package_name")
 done
 policy_result="$(
@@ -333,18 +308,8 @@ settings_file="$(mktemp "${TMPDIR:-/tmp}/unibpm-maven-settings.XXXXXX.xml")"
 maven=(./mvnw --settings "$settings_file" --batch-mode --no-transfer-progress)
 
 index=0
-for row in "${rows[@]}"; do
-  IFS='|' read -r kind module_path group_id artifact_id version packaging classifier expected_output publication_reason consumer_path <<< "$row"
-  pom_file="$module_path/pom.xml"
-  [[ "$module_path" == "." ]] && pom_file="pom.xml"
-  coordinate="$group_id:$artifact_id:$packaging:$classifier:$version"
-  group_path="${group_id//./\/}"
-  base_path="$group_path/$artifact_id/$version/$artifact_id-$version"
-  suffix=""
-  [[ "$classifier" != "-" ]] && suffix="-$classifier"
-  primary_relative="$base_path$suffix.$packaging"
-  pom_relative="$base_path.pom"
-
+for key in "${publication_order[@]}"; do
+  select_coordinate "$key"
   if [[ "${states[$index]}" == "IDENTICAL" ]]; then
     progress "UPLOAD_SKIPPED" "$coordinate" "IDENTICAL" "safe resume; remote content already verified"
     index="$((index + 1))"
@@ -352,27 +317,22 @@ for row in "${rows[@]}"; do
   fi
 
   progress "UPLOAD_STARTED" "$coordinate" "ABSENT" "deploy-file started"
-  if ! publish_row "$row"; then
-    progress "UPLOAD_FAILED" "$coordinate" "UNKNOWN" "rerun must preflight remote primary and POM"
+  if ! publish_coordinate; then
+    progress "UPLOAD_FAILED" "$coordinate" "UNKNOWN" "rerun must preflight all remote files"
     exit 1
   fi
-  primary_state="$(remote_state "$primary_relative" "$expected_output")"
-  if [[ "$primary_relative" == "$pom_relative" ]]; then
-    pom_state="$primary_state"
-  else
-    pom_state="$(remote_state "$pom_relative" "$pom_file")"
-  fi
-  if [[ "$primary_state" != "IDENTICAL" || "$pom_state" != "IDENTICAL" ]]; then
+  if ! state="$(coordinate_state)" || [[ "$state" != "IDENTICAL" ]]; then
     progress "UPLOAD_FAILED" "$coordinate" "UNVERIFIED" "post-upload content was not proven identical"
     echo "ERROR: uploaded coordinate could not be verified byte-for-byte: $coordinate" >&2
     exit 1
   fi
-  progress "UPLOAD_VERIFIED" "$coordinate" "IDENTICAL" "primary and POM match expected SHA-256"
+  progress "UPLOAD_VERIFIED" "$coordinate" "IDENTICAL" "all files match expected SHA-256"
   index="$((index + 1))"
 done
 
 python3 scripts/ci/write_maven_publication_receipt.py \
   --manifest build/reports/publication-manifest.json \
+  --candidate-zip "$candidate_zip" \
   --repository-url "$repository_url" \
   --fork-version "$fork_version" \
   --git-commit-sha "$ci_commit_sha" \

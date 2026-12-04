@@ -22,13 +22,20 @@ import publication_input_bundle as build_inputs
 from merge_release_sboms import add_embedded_mybatis_libraries
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lib"))
-from fork_release import FORK_VERSION, ROOT  # noqa: E402
-from check_maven_repository import sha256_file, sha256_stream  # noqa: E402
+from fork_release import FORK_VERSION, ROOT, read_allowlist  # noqa: E402
+from check_maven_repository import (  # noqa: E402
+    RepositoryCheckError,
+    check_remote_file,
+    sha256_file,
+    sha256_stream,
+)
+from maven_release_repository import shared_files, stage_gitlab_repository  # noqa: E402
 from public_maven_signing import sign_artifact  # noqa: E402
 import public_maven_consumer  # noqa: E402
 
 
 CENTRAL_HOST = "central.sonatype.com"
+GITLAB_MAVEN_URL = "https://scm.reunico.com/api/v4/projects/14/packages/maven"
 CENTRAL_USER_AGENT = f"UniBPM-Engine-Release/{FORK_VERSION}"
 REPORT = ROOT / "build/reports/maven-central-publication.json"
 UPLOAD_REPORT = ROOT / "build/reports/maven-central-upload.json"
@@ -68,6 +75,22 @@ def verify_release_ref() -> str:
         actual = subprocess.check_output(["git", "rev-parse", "--verify", ref], cwd=ROOT, text=True).strip()
         if actual != commit:
             raise ValueError("checked-out commit and release tag must both match CI_COMMIT_SHA")
+    return commit
+
+
+def verify_development_candidate_ref() -> str:
+    if (os.environ.get("CI_SERVER_HOST") != "scm.reunico.com"
+            or os.environ.get("CI_PROJECT_PATH") != "reunico/unibpm-engine"
+            or os.environ.get("CI_COMMIT_BRANCH") != "development"
+            or os.environ.get("CI_COMMIT_TAG")
+            or os.environ.get("CI_COMMIT_REF_PROTECTED") != "true"
+            or os.environ.get("CI_PIPELINE_SOURCE") != "web"
+            or os.environ.get("UNIBPM_PREPARE_RELEASE_CANDIDATE") != "true"):
+        raise ValueError("Maven release candidates require an opt-in protected development web pipeline")
+    commit = os.environ.get("CI_COMMIT_SHA", "")
+    actual = subprocess.check_output(["git", "rev-parse", "--verify", "HEAD"], cwd=ROOT, text=True).strip()
+    if not re.fullmatch(r"[0-9a-f]{40}", commit) or actual != commit:
+        raise ValueError("the candidate commit does not match the checkout")
     return commit
 
 
@@ -155,15 +178,16 @@ def prepare_bundle(*, identity: dict | None = None) -> None:
         manifest.replace(BUNDLE_DIR / MANIFEST_NAME)
 
 
-def checked_bundle(commit: str) -> tuple[Path, str]:
+def checked_bundle(commit: str, *, candidate: bool = False) -> tuple[Path, str]:
     archive = BUNDLE_DIR / UNSIGNED_NAME
     manifest = BUNDLE_DIR / MANIFEST_NAME
     if not archive.is_file() or not manifest.is_file():
         raise ValueError("the public Maven bundle and its manifest are required")
     recorded = json.loads(manifest.read_text(encoding="utf-8"))
     inputs_sha256 = recorded.pop("inputsSha256", "") if isinstance(recorded, dict) else ""
+    expected = bundle_identity(commit) if candidate else release_identity(commit)
     if (not isinstance(inputs_sha256, str) or not re.fullmatch(r"[0-9a-f]{64}", inputs_sha256)
-            or recorded != {**release_identity(commit), "sha256": sha256_file(archive),
+            or recorded != {**expected, "sha256": sha256_file(archive),
                             "sourceUrl": github_project_url()}):
         raise ValueError("public bundle does not match this release tag, commit, pipeline or checksum")
     return archive, inputs_sha256
@@ -194,19 +218,26 @@ def write_public_maven_sbom(repository: Path, reports: Path, archive: Path) -> N
                    cwd=ROOT, check=True)
 
 
-def verify_public_consumer() -> None:
+def verify_staged_consumers(repository: Path, work: Path, reports: Path, *, include_docs: bool) -> None:
+    gitlab = work / "gitlab-repository"
+    stage_gitlab_repository(repository, gitlab, read_allowlist(), include_docs=include_docs)
+    public_maven_consumer.verify_mixed_repositories(repository, gitlab, work)
+    public_maven_consumer.verify(repository, work, reports)
+
+
+def verify_public_consumer(*, candidate: bool = False) -> None:
     for name in RELEASE_CREDENTIALS:
         os.environ.pop(name, None)
-    commit = verify_release_ref()
-    archive, inputs_sha256 = checked_bundle(commit)
+    commit = verify_development_candidate_ref() if candidate else verify_release_ref()
+    archive, inputs_sha256 = checked_bundle(commit, candidate=candidate)
     checked_build_inputs(inputs_sha256)
     marker = public_consumer_marker(archive)
     with tempfile.TemporaryDirectory(prefix="unibpm-public-consumer-") as directory:
         work = Path(directory)
         repository = work / "repository"
-        restore_bundle(commit, repository)
+        extract_repository(archive, repository)
         reports = build_inputs.REPORT_DIR / "public-maven-consumers"
-        public_maven_consumer.verify(repository, work, reports)
+        verify_staged_consumers(repository, work, reports, include_docs=True)
         write_public_maven_sbom(repository, reports, archive)
     with build_inputs.CONSUMER_REPORT.open("a", encoding="utf-8") as report:
         report.write(marker + "\n")
@@ -220,7 +251,8 @@ def verify_development_consumer() -> None:
     with tempfile.TemporaryDirectory(prefix="unibpm-public-consumer-") as directory:
         work = Path(directory)
         repository = stage_repository(work)
-        public_maven_consumer.verify(repository, work, build_inputs.REPORT_DIR / "public-maven-consumers")
+        verify_staged_consumers(repository, work, build_inputs.REPORT_DIR / "public-maven-consumers",
+                                include_docs=False)
 
 
 def require_dependency_scan(scope: str, **evidence: str) -> None:
@@ -235,14 +267,48 @@ def require_dependency_scan(scope: str, **evidence: str) -> None:
         raise ValueError(f"the {scope} dependency scan did not approve these build outputs")
 
 
-def validate_prepared_bundle() -> None:
-    archive, inputs_sha256 = checked_bundle(verify_release_ref())
+def validated_bundle(commit: str, *, candidate: bool = False) -> Path:
+    archive, inputs_sha256 = checked_bundle(commit, candidate=candidate)
     if public_consumer_marker(archive) not in checked_build_inputs(inputs_sha256):
         raise ValueError("fresh-consumer did not test this public Maven ZIP")
     digest = sha256_file(archive)
     for scope in ("maven", "run4", "webapp"):
         require_dependency_scan(scope, publicZipSha256=digest)
     print("PASS: the public Maven ZIP passed consumer verification and dependency scanning")
+    return archive
+
+
+def restore_gitlab_candidate(output: Path) -> None:
+    endpoint = os.environ.get("CI_API_V4_URL", "").rstrip("/")
+    if f"{endpoint}/projects/{os.environ.get('CI_PROJECT_ID', '')}/packages/maven" != GITLAB_MAVEN_URL:
+        raise ValueError("the candidate must be published to the UniBPM Engine GitLab project registry")
+    archive = validated_bundle(verify_development_candidate_ref(), candidate=True)
+    build_inputs.read_manifest()
+    with tempfile.TemporaryDirectory(prefix="unibpm-gitlab-maven-") as directory:
+        shared = Path(directory) / "shared"
+        extract_repository(archive, shared)
+        stage_gitlab_repository(shared, output, read_allowlist(), include_docs=True)
+
+
+def verify_gitlab_parity(archive: Path) -> None:
+    token = os.environ.get("CI_JOB_TOKEN", "")
+    with tempfile.TemporaryDirectory(prefix="unibpm-registry-parity-") as directory:
+        repository = Path(directory)
+        extract_repository(archive, repository)
+        paths = shared_files(repository, read_allowlist(), include_docs=True)
+        for path in paths:
+            try:
+                state = check_remote_file(GITLAB_MAVEN_URL, path, repository / path, token)
+            except RepositoryCheckError as error:
+                raise ValueError(f"GitLab Maven verification failed for {path}. {error}") from None
+            if state != "IDENTICAL":
+                raise ValueError(f"GitLab Maven file is missing: {path}. Publish the verified candidate first.")
+    print(f"PASS: all {len(paths)} shared Maven files match GitLab Registry")
+
+
+def validate_prepared_bundle() -> None:
+    archive = validated_bundle(verify_release_ref())
+    verify_gitlab_parity(archive)
 
 
 def restore_bundle(commit: str, repository: Path) -> list[Path]:
@@ -688,7 +754,9 @@ if __name__ == "__main__":
     operation = parser.add_mutually_exclusive_group()
     operation.add_argument("--prepare", action="store_true")
     operation.add_argument("--verify-consumer", action="store_true")
+    operation.add_argument("--verify-candidate-consumer", action="store_true")
     operation.add_argument("--verify-development-consumer", action="store_true")
+    operation.add_argument("--restore-for-gitlab", type=Path)
     operation.add_argument("--validate-prepared", action="store_true")
     operation.add_argument("--sign", action="store_true")
     operation.add_argument("--preflight", action="store_true")
@@ -701,8 +769,12 @@ if __name__ == "__main__":
             prepare_bundle()
         elif arguments.verify_consumer:
             verify_public_consumer()
+        elif arguments.verify_candidate_consumer:
+            verify_public_consumer(candidate=True)
         elif arguments.verify_development_consumer:
             verify_development_consumer()
+        elif arguments.restore_for_gitlab:
+            restore_gitlab_candidate(arguments.restore_for_gitlab)
         elif arguments.validate_prepared:
             validate_prepared_bundle()
         elif arguments.sign:

@@ -38,14 +38,11 @@ Before merging an MR, press Play in its latest pipeline and verify that it passe
 for the latest commit. No feature branch or unprotected ref
 contains an available publication job.
 
-After the MR is merged, press Play on `pipeline:start` in the new `development`
-pipeline. It adds `release:maven-policy`
-and the manual `release:maven-publish` job only when GitLab reports
-`CI_COMMIT_REF_PROTECTED=true` and `CI_COMMIT_TAG` is empty. The publication job
-is serialized with a resource group and cannot start until every verification
-job, including dependency scanning, and the real immutable-package-policy gate
-succeed. The publisher repeats all three ref checks before any network write.
-It is never started automatically on a `development` commit.
+After the MR is merged, create a pipeline on protected `development` with
+`UNIBPM_PREPARE_RELEASE_CANDIDATE=true` and play `pipeline:start`. This opens
+the manual `release:maven-publish` job after verification, dependency scanning,
+and `release:maven-policy` succeed. The publisher checks the protected ref,
+checkout and candidate again and serializes publication with a resource group.
 
 An exact tag matching `^(7\.24\.0-unibpm\.[0-9]+|7\.25\.[0-9]+)$` creates a pipeline that waits
 at `pipeline:start`, then runs the same verification set. GitLab Maven Registry
@@ -113,28 +110,32 @@ every digest before restoring it.
 `fork:fresh-consumer` then uses temporary staging, bootstrap, and consumer Maven
 repositories created by `scripts/test-publication-consumer.sh`. Its cache is
 disabled, so the shared runner cache cannot provide any fork artifact. The
-temporary consumer verifies all 47 publication coordinates, the complete
-31-coordinate runtime inventory for the Boot 4 application, the Webjar-to-Jakarta-classes path, and the absence
-of excluded fork modules or upstream fork versions.
+temporary consumer verifies the 47 allowlisted reactor outputs, the complete
+31-coordinate runtime inventory for the Boot 4 application, the Webjar-to-Jakarta-classes
+path, and the absence of excluded fork modules or upstream fork versions.
 
 The job also runs both Clirr checks for the engine, BPMN, CMMN, and DMN models,
-and the DMN engine. It compares the staged JARs with their configured Camunda
-baselines. The comparison uses the original baseline JARs and their non-test
-dependencies. A missing comparison fails the job. The reports and input hashes
+and the DMN engine against Camunda `7.24.0`. It uses the original baseline JARs
+and their non-test dependencies. The restrictive control removes
+`ExternalTaskQuery.matchVariableNamesIgnoreCase()` from a temporary copy and
+requires Clirr to report the removal as error `7002`. A missing comparison
+fails the job. The reports and input hashes
 are available under `build/reports/clirr/`. Retry `fork:fresh-consumer` while
 the verified `fork:maven-verify` artifacts are available.
 
-On protected `development`, `release:maven-publish` receives the archive and
-reports forwarded by `fork:fresh-consumer`. It verifies the pipeline, commit,
-JAR and source POM digests and checks that the successful consumer report
-identifies that bundle before contacting the Registry.
+Candidate and protected `7.25.x` tag pipelines test the staged Maven ZIP with
+Sources and Javadoc. `fork:fresh-consumer` first resolves the Jakarta Webapp
+from the GitLab layout with an empty Maven cache, then resolves it with both
+repository orders using that cache. The consumer imports the shared BOM and
+declares the Webapp without a version or classifier. The job also tests the
+embedded engine and both Spring Boot 4 integration paths and records the ZIP's
+SHA-256. Public test reports and dependency trees are available under
+`build/reports/public-maven-consumers/`.
 
-On protected `7.25.x` tags, `fork:maven-verify` also stages the public Maven
-ZIP with Sources and Javadoc from its verified reactor. `fork:fresh-consumer`
-resolves the public artifacts from that ZIP, tests the embedded engine and both
-Spring Boot 4 integration paths, and records its SHA-256. Public test reports
-and dependency trees are available under `build/reports/public-maven-consumers/`.
-`release:central-prepare` validates the recorded digests and retains the ZIP.
+`release:maven-publish` validates the commit, ZIP, consumer and scan evidence,
+then publishes the shared POMs and JARs from that ZIP and the GitLab-only POMs.
+`release:central-prepare` checks the same evidence in the tag pipeline and
+compares each shared POM and JAR against GitLab before retaining the ZIP.
 
 ## PostgreSQL 16 gate
 
@@ -176,8 +177,10 @@ graph during the consumer run and adds the libraries embedded in MyBatis.
 `fork:sbom` accepts the successful consumer's bundle and validates the input
 checksums before passing the SBOMs and public ZIP to dependency scanning.
 It validates that all 31 supported fork
-runtime coordinates are present at the version selected by the manifest, the Jakarta Webapp entry
-is the `classes` classifier, and no extra or forbidden fork module appears.
+runtime coordinates appear in the reactor inventory at the version selected by
+the manifest, including the Jakarta Webapp reactor attachment with the
+`classes` classifier. The release dependency scan uses the staged Maven
+inventory, where Webapp is the primary JAR.
 The SBOM and its SHA-256 are retained as job artifacts and are not uploaded.
 The same job requires every component to have license metadata and requires the
 observed labels to match `ci/approved-runtime-licenses.txt` exactly. Missing,
@@ -208,26 +211,27 @@ packaged Maven metadata and the build's resolved Maven cache. The Run inventory
 includes the HTTP and SOAP Connect libraries and records the ZIP SHA-256.
 
 The build also retains `webapp-dependencies.cdx.json` from the installed
-production npm dependencies. On a protected public release tag the
-dependency-scan job downloads the public Maven and npm advisory databases and
+production npm dependencies. In candidate pipelines on protected `development`
+and on protected release tags, the dependency-scan job downloads the
+public Maven and npm advisory databases and
 matches them offline against the Run and Webapp inventories. Reports are kept
 under `build/reports/run-4-dependency-scan/` and
 `build/reports/webapp-dependency-scan/`. Match the reported package
 versions against the backports applied to the Webapp bundle when reviewing
 findings. [OSV-Scanner offline mode](https://google.github.io/osv-scanner/usage/offline-mode/).
 
-On branch pipelines the internal Maven inventory is scanned
+On regular branch and MR pipelines the internal Maven inventory is scanned
 for internal diagnostics under `build/reports/internal-dependency-scan/`.
 Operational errors in that scan fail the job. Its findings remain visible in
-the report. The internal inventory mode is disabled on public release tags.
+the report.
 
-The dependency scan gates the public Maven, Run 4 and Webapp inventories. The public
-tag job processes all three inventories and fails if any of them blocks the
-release. GitLab retains the raw OSV JSON, the summary and the
+The dependency scan gates the public Maven, Run 4 and Webapp inventories.
+Candidate and tag jobs fail if any of them blocks the release.
+GitLab retains the raw OSV JSON, the summary and the
 `fork-dependency-scan-triage.json` report for each completed scan.
 The job checks that all inputs are from the same verified build. Before
-allowing publication, `release:central-prepare` checks the successful scan
-reports against the verified public Maven ZIP digest.
+allowing publication, `release:maven-publish` and `release:central-prepare`
+check the successful scan reports against the verified public Maven ZIP digest.
 
 | Result | Release action |
 | --- | --- |
@@ -386,7 +390,7 @@ branch with the pipeline variable `UNIBPM_PREPARE_RELEASE_CANDIDATE=true`.
 Start it with `pipeline:start` and wait for `release:maven-policy` to pass.
 The Maven job does a full verification with Sources and Javadoc and
 retains the unsigned public ZIP, Run archives, inventories and build evidence.
-Set the variable when creating the pipeline so the job rules can use it.
+Play `release:maven-publish` and retain the publication receipt before tagging.
 
 After GitLab Maven publication and dev/stage smoke tests, protect the release
 tag matching the Maven version and tag the exact verified commit. Play
@@ -395,21 +399,22 @@ tag matching the Maven version and tag the exact verified commit. Play
 Central Portal token during validation, before the Maven reactor starts.
 Central checks the namespace and bundle when it receives the ZIP.
 
-`fork:maven-verify` uses the existing protected `GITLAB_API_TOKEN` to locate
-a successful candidate and Maven policy check on `development` for the same
-commit. The policy check must start after the candidate build finishes.
-The tag verifies the artifact digests and creates manifests for the current
-pipeline and exact tag object. The input manifest keeps the source pipeline,
-build job, policy job, and original manifest checksum. The source job retains
-its reactor test reports. If there is no usable candidate, for example after
-the source artifacts expire, the tag runs the full Maven verification.
+`release:maven-publish` retains the exact Maven ZIP, Run archives, inventories
+and build evidence for one year alongside the receipt. On the tag,
+`fork:maven-verify` uses the existing protected `GITLAB_API_TOKEN` to find
+that successful job for the same commit and to verify the retained artifacts
+against the receipt and candidate manifest. The input manifest records the
+tag pipeline, the original build, policy and publish job IDs, and the original
+manifest checksum. If this evidence is missing, the tag stops before a Maven
+build. Restore the original publication artifacts to resume the release.
 
 `fork:fresh-consumer` uses the unsigned public ZIP as a Maven repository for
 the embedded engine, Spring Boot 4 BOM and Spring Boot 4 parent. It verifies that
 consumers resolve UniBPM JARs and POMs from the ZIP with one engine on the
 classpath. After verification and security checks pass, `release:central-prepare`
-checks the build and ZIP digests against the successful consumer report
-and retains the verified ZIP.
+checks the build and ZIP digests and downloads every shared POM and JAR from
+GitLab with `CI_JOB_TOKEN` to compare SHA-256. A missing or different file stops
+the release. Use the already-published candidate artifacts to resume a release.
 
 Merge request pipelines stage the same public runtime coordinates locally and
 run the consumer tests, the extension probes and the Enforcer negative
@@ -468,7 +473,7 @@ consumer evidence, JUnit XML, PostgreSQL evidence, the CycloneDX SBOM, its
 checksum, and the Docker scope decision. A manually executed publication job
 also retains normalized publication checksums, the append-only progress report,
 and JSON/text publication receipts. The receipt records the exact fork version,
-source commit/ref, pipeline, repository URL, publication-manifest SHA-256,
+source commit/ref, pipeline, repository URL, publication-manifest and candidate ZIP SHA-256,
 47-coordinate count, and publication time. It contains no credentials and must
 be preserved for the later GitLab Release. Credentials, settings files, private
 keys, and environment dumps are never archived.
@@ -481,8 +486,8 @@ passes for the latest MR commit and review succeeds; protect
 read-only `GITLAB_API_TOKEN`; and require the protected `development` pipeline,
 including `fork:dependency-scan`, to pass.
 
-1. Manually publish the 47 Maven artifacts from the protected `development`
-   commit.
+1. Manually publish the 47 Maven coordinates from the protected
+   `development` pipeline with `UNIBPM_PREPARE_RELEASE_CANDIDATE=true`.
 2. Preserve the publication receipt and its exact source SHA.
 3. Switch the separate UniBPM consumer BOM/version to the published version.
 4. Verify the consumer dependency tree.

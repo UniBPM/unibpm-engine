@@ -70,7 +70,7 @@ class ForkReleaseValidationTest(unittest.TestCase):
             with self.subTest(path=relative_path):
                 source = (ROOT / relative_path).read_text(encoding="utf-8")
                 self.assertIn(
-                    'gitlab_package_name="${group_id//./\\/}/$artifact_id"',
+                    'gitlab_package_name="${group_id//.//}/$artifact_id"',
                     source,
                 )
                 self.assertIn("SAFE_TARGETED_IMMUTABLE", source)
@@ -100,6 +100,8 @@ class ForkReleaseValidationTest(unittest.TestCase):
         self.assertIn('CI_COMMIT_BRANCH == "development"', publish_job)
         self.assertIn("CI_COMMIT_TAG == null", publish_job)
         self.assertIn('CI_COMMIT_REF_PROTECTED == "true"', publish_job)
+        self.assertIn('CI_PIPELINE_SOURCE == "web"', publish_job)
+        self.assertIn('UNIBPM_PREPARE_RELEASE_CANDIDATE == "true"', publish_job)
         self.assertIn("      when: manual", publish_job)
         self.assertIn("      allow_failure: false", publish_job)
         self.assertIn("    - when: never", publish_job)
@@ -133,11 +135,24 @@ class ForkReleaseValidationTest(unittest.TestCase):
         self.assertIn("- build/reports/publication-inputs.json", consumer_job)
         self.assertIn("- build/reports/verification-reactor.txt", consumer_job)
         self.assertIn("- build/reports/publication-consumer-smoke.txt", consumer_job)
+        self.assertIn("publish_maven_central.py --verify-candidate-consumer", consumer_job)
         self.assertIn("job: fork:fresh-consumer\n      artifacts: true", publish_job)
-        self.assertIn("job: fork:maven-verify\n      artifacts: false", publish_job)
+        self.assertIn("job: fork:maven-verify\n      artifacts: true", publish_job)
+        self.assertIn("job: fork:dependency-scan\n      artifacts: true", publish_job)
+        self.assertIn("reuse_maven_verification.py --verify-handoff", publish_job)
+        self.assertIn("expire_in: 1 year", publish_job)
+        for path in ("maven-release-candidate.json", "publication-inputs.tar.gz", "unibpm-run-4-sbom.cdx.json",
+                     "webapp-dependencies.cdx.json"):
+            self.assertIn(f"- build/reports/{path}", publish_job)
+        self.assertIn("- target/public-maven/unibpm-engine-public.zip", publish_job)
+        self.assertIn("- distro/run-4/distro/target/*.zip", publish_job)
+        self.assertIn("- distro/run-4/distro/target/*.tar.gz", publish_job)
 
         publisher = (ROOT / "scripts/publish-allowlisted-artifacts.sh").read_text(encoding="utf-8")
-        self.assertIn("publication_input_bundle.py restore-for-publication", publisher)
+        self.assertIn("publish_maven_central.py --restore-for-gitlab", publisher)
+        self.assertIn("-Dsources=", publisher)
+        self.assertIn("-Djavadoc=", publisher)
+        self.assertNotIn("-Dclassifier=", publisher)
         self.assertNotIn("./scripts/verify-supported-scope.sh", publisher)
         self.assertNotIn("./scripts/test-publication-consumer.sh", publisher)
 
@@ -160,11 +175,14 @@ class ForkReleaseValidationTest(unittest.TestCase):
         public_rules = ci_job(pipeline, ".public-maven-verification")
         self.assertIn("PREPARE_PUBLIC_MAVEN: \"true\"", public_rules)
         self.assertIn("./scripts/verify-supported-scope.sh --public-release", build_job)
-        self.assertIn("publish_maven_central.py --prepare", build_job)
+        self.assertIn("reuse_maven_verification.py --record", build_job)
         consumer_job = ci_job(pipeline, "fork:fresh-consumer")
         for job in (build_job, consumer_job):
             self.assertIn("extends: .public-maven-verification", job)
         self.assertIn("publish_maven_central.py --verify-consumer", consumer_job)
+        scan_job = ci_job(pipeline, "fork:dependency-scan")
+        self.assertIn("extends: .public-maven-verification", scan_job)
+        self.assertIn('|| [ "${PREPARE_MAVEN_CANDIDATE:-}" = true ]', scan_job)
         for job in (build_job, consumer_job, prepare_job):
             self.assertIn("target/public-maven/unibpm-engine-public.zip", job)
             self.assertIn("target/public-maven/unibpm-engine-public.json", job)
@@ -214,7 +232,9 @@ class ForkReleaseValidationTest(unittest.TestCase):
         verification = ci_job(pipeline, "fork:maven-verify")
         self.assertIn('CI_PIPELINE_SOURCE == "web" && $CI_COMMIT_BRANCH == "development"'
                       ' && $CI_COMMIT_REF_PROTECTED == "true" && $UNIBPM_PREPARE_RELEASE_CANDIDATE == "true"', rules)
-        self.assertIn(" && python3 scripts/ci/reuse_maven_verification.py; then\n        exit 0", verification)
+        self.assertIn("python3 scripts/ci/reuse_maven_verification.py || exit 1\n        exit 0", verification)
+        self.assertIn("    exclude:\n", verification)
+        self.assertIn("- build/reports/publication-consumer-smoke.txt", verification)
         self.assertIn("python3 scripts/ci/reuse_maven_verification.py --record", verification)
         self.assertIn("./scripts/verify-supported-scope.sh --public-release", verification)
         self.assertIn("policy: pull-push", verification)

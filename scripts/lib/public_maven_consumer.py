@@ -1,6 +1,7 @@
 """Exercise the public engine, its integrations and consumer dependency rules."""
 
 from html import escape
+import os
 from pathlib import Path
 import re
 import shutil
@@ -148,6 +149,50 @@ def maven_command(pom: Path, cache: Path) -> list[str]:
 
 def dependency_tree(tree: Path) -> list[str]:
     return ["org.apache.maven.plugins:maven-dependency-plugin:3.9.0:tree", f"-DoutputFile={tree}"]
+
+
+def verify_mixed_repositories(central: Path, gitlab: Path, work: Path) -> None:
+    probe = work / "mixed-registries"
+    probe.mkdir()
+    cache = work / "maven-cache"
+    pom = probe / "pom.xml"
+    classpath = probe / "classpath.txt"
+    bom = dependency(GROUP, "unibpm-engine-bom",
+                     f"<version>{FORK_VERSION}</version><type>pom</type><scope>import</scope>")
+    webapp = dependency(f"{GROUP}.webapp", "unibpm-engine-webapp-jakarta-classes")
+    bom_file = PUBLIC_CACHE_PATH / f"unibpm-engine-bom/{FORK_VERSION}/unibpm-engine-bom-{FORK_VERSION}.pom"
+    webapp_file = (PUBLIC_CACHE_PATH / f"webapp/unibpm-engine-webapp-jakarta-classes/{FORK_VERSION}/"
+                   f"unibpm-engine-webapp-jakarta-classes-{FORK_VERSION}.jar")
+    gitlab_repo = ("unibpm-gitlab-audit", gitlab)
+    central_repo = ("unibpm-central-audit", central)
+    for repositories in ((gitlab_repo,), (central_repo, gitlab_repo), (gitlab_repo, central_repo)):
+        declarations = "".join(
+            f"<repository><id>{name}</id><url>{escape(repository.resolve().as_uri())}</url>"
+            "<releases><checksumPolicy>fail</checksumPolicy></releases></repository>"
+            for name, repository in repositories
+        )
+        pom.write_text(f'''<project xmlns="http://maven.apache.org/POM/4.0.0">
+  <modelVersion>4.0.0</modelVersion>
+  <groupId>org.unibpm.verification</groupId>
+  <artifactId>mixed-maven-registries</artifactId>
+  <version>1</version>
+  <repositories>{declarations}</repositories>
+  <dependencyManagement><dependencies>{bom}</dependencies></dependencyManagement>
+  <dependencies>{webapp}</dependencies>
+</project>
+''', encoding="utf-8")
+        classpath.unlink(missing_ok=True)
+        subprocess.run(maven_command(pom, cache) + [
+            "validate", "org.apache.maven.plugins:maven-dependency-plugin:3.9.0:build-classpath",
+            f"-Dmdep.outputFile={classpath}",
+        ], cwd=ROOT, check=True)
+        resolved = {Path(file).resolve() for file in classpath.read_text().strip().split(os.pathsep)}
+        if (cache / webapp_file).resolve() not in resolved:
+            raise ValueError("the mixed Maven consumer did not resolve the primary Webapp JAR")
+        for file in (bom_file, webapp_file):
+            if sha256_file(cache / file) != sha256_file(central / file):
+                raise ValueError(f"the warmed Maven cache contains different bytes for {file}")
+    print("PASS: Webapp without a version or classifier resolves with both registries and a warm Maven cache")
 
 
 def verify_transitive_conflict(repository: Path, work: Path, cache: Path, reports: Path) -> None:

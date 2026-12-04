@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Compare built UniBPM JARs with their configured Camunda API baselines."""
+"""Compare built UniBPM JARs with the Camunda API baseline."""
 
 import argparse
 from copy import deepcopy
+import os
 from pathlib import Path
 import shutil
 import subprocess
@@ -14,7 +15,7 @@ from zipfile import BadZipFile, ZipFile
 from publication_input_bundle import sha256
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lib"))
-from fork_release import NS, ROOT, child_text, pom_identity, read_allowlist
+from fork_release import BASE_VERSION, NS, ROOT, child_text, pom_identity, read_allowlist
 
 
 MODULES = (
@@ -28,6 +29,8 @@ MOJO = "org.codehaus.mojo:clirr-maven-plugin"
 EFFECTIVE_POM = "org.apache.maven.plugins:maven-help-plugin:3.5.1:effective-pom"
 COPY_ARTIFACT = "org.apache.maven.plugins:maven-dependency-plugin:3.9.0:copy"
 LOCAL_GROUP = "org.unibpm.verification.clirr"
+EXTERNAL_TASK_QUERY = "org.camunda.bpm.engine.externaltask.ExternalTaskQuery"
+CONTROL_METHOD = "matchVariableNamesIgnoreCase"
 INCOMPLETE_COMPARISON = (
     "Impossible to find previous version",
     "No previous version was found",
@@ -67,18 +70,39 @@ def copy_non_test_dependencies(model: ET.Element, pom: ET.Element) -> None:
             dependencies.append(deepcopy(dependency))
 
 
-def run_maven(maven: list[str], pom: Path, log: Path, *args: str) -> str:
+def run_maven(maven: list[str], pom: Path, log: Path, *args: str, expect_failure: bool = False) -> str:
     with log.open("w", encoding="utf-8") as output:
         result = subprocess.run([*maven, "-f", str(pom), *args], cwd=ROOT, stdout=output, stderr=subprocess.STDOUT)
     messages = log.read_text(encoding="utf-8", errors="replace")
-    if result.returncode:
-        raise ValueError(f"Maven failed in {log.name}\n" + "\n".join(messages.splitlines()[-25:]))
+    if bool(result.returncode) != expect_failure:
+        outcome = "unexpectedly passed" if expect_failure else "failed"
+        raise ValueError(f"Maven {outcome} in {log.name}\n" + "\n".join(messages.splitlines()[-25:]))
     return messages
 
 
 def verify_report(report: Path, messages: str) -> None:
     if any(marker in messages for marker in INCOMPLETE_COMPARISON) or not report.is_file():
         raise ValueError(f"Clirr did not complete the comparison for {report.parent.name}/{report.stem}")
+
+
+def compile_removal_control(jar: Path, work: Path) -> None:
+    source = ROOT / "engine/src/main/java" / Path(*EXTERNAL_TASK_QUERY.split(".")).with_suffix(".java")
+    declaration = f"  ExternalTaskQuery {CONTROL_METHOD}();\n"
+    original = source.read_text(encoding="utf-8")
+    if original.count(declaration) != 1:
+        raise ValueError(f"Clirr control declaration {CONTROL_METHOD}() must occur exactly once")
+    fixture = work / source.name
+    fixture.write_text(original.replace(declaration, ""), encoding="utf-8")
+    javac = str(Path(os.environ["JAVA_HOME"]) / "bin/javac") if os.environ.get("JAVA_HOME") else "javac"
+    subprocess.run([javac, "-proc:none", "-cp", str(jar), "-d", str(work / "classes"), str(fixture)],
+                   cwd=ROOT, check=True)
+
+
+def verify_removal_report(report: Path, messages: str) -> None:
+    verify_report(report, messages)
+    if not any(line.startswith(f"ERROR: 7002: {EXTERNAL_TASK_QUERY}:") and f" {CONTROL_METHOD}()" in line
+               for line in report.read_text(encoding="utf-8").splitlines()):
+        raise ValueError(f"Clirr control did not detect removal of {EXTERNAL_TASK_QUERY}.{CONTROL_METHOD}()")
 
 
 def extract_classes(jar: Path, destination: Path) -> None:
@@ -107,8 +131,8 @@ def compare(
                if f"{child_text(plugin, 'groupId')}:{child_text(plugin, 'artifactId')}" == MOJO)
     configuration = plugin.find(tag("configuration"))
     comparison, = configuration.findall("m:comparisonArtifacts/m:comparisonArtifact", NS)
-    baseline = tuple(child_text(comparison, key) for key in ("groupId", "artifactId", "version"))
-    _, old_artifact, old_version = baseline
+    old_artifact = child_text(comparison, "artifactId")
+    baseline = (child_text(comparison, "groupId"), old_artifact, BASE_VERSION)
     baseline_gav = ":".join(baseline)
     run_maven(maven, bootstrap, reports / "baseline-jar.log", COPY_ARTIFACT,
               f"-Dartifact={baseline_gav}:jar", f"-DoutputDirectory={work}")
@@ -123,13 +147,13 @@ def compare(
     # Clirr resolves all direct dependencies of comparison artifacts. Reuse the
     # upstream JAR with a local POM that keeps its API classpath and omits tests.
     alias = f"baseline-{old_artifact}"
-    baseline_pom = create_pom(alias, old_version)
+    baseline_pom = create_pom(alias, BASE_VERSION)
     copy_non_test_dependencies(upstream, baseline_pom)
-    alias_dir = cache.joinpath(*LOCAL_GROUP.split("."), alias, old_version)
+    alias_dir = cache.joinpath(*LOCAL_GROUP.split("."), alias, BASE_VERSION)
     alias_dir.mkdir(parents=True, exist_ok=True)
-    write_pom(baseline_pom, alias_dir / f"{alias}-{old_version}.pom")
-    baseline_jar = work / f"{old_artifact}-{old_version}.jar"
-    shutil.copyfile(baseline_jar, alias_dir / f"{alias}-{old_version}.jar")
+    write_pom(baseline_pom, alias_dir / f"{alias}-{BASE_VERSION}.pom")
+    baseline_jar = work / f"{old_artifact}-{BASE_VERSION}.jar"
+    shutil.copyfile(baseline_jar, alias_dir / f"{alias}-{BASE_VERSION}.jar")
     (reports / "artifacts.txt").write_text(
         f"{group}:{artifact}:{version} sha256={sha256(candidate_jar)}\n"
         f"{baseline_gav} sha256={sha256(baseline_jar)}\n", encoding="utf-8",
@@ -144,6 +168,7 @@ def compare(
     plugins.append(plugin)
     set_value(comparison, "groupId", LOCAL_GROUP)
     set_value(comparison, "artifactId", alias)
+    set_value(comparison, "version", BASE_VERSION)
 
     candidate_pom = work / "pom.xml"
     for mode in ("all", "restrictive"):
@@ -162,9 +187,19 @@ def compare(
                 raise ValueError(f"Clirr ignored differences file is missing: {ignore_file}")
             set_value(execution, "ignoredDifferencesFile", ignore_file)
         write_pom(candidate, candidate_pom)
-        messages = run_maven(maven, candidate_pom, reports / f"{mode}.log",
-                             f"{MOJO}:{child_text(plugin, 'version')}:check-no-fork@{mode}")
+        goal = f"{MOJO}:{child_text(plugin, 'version')}:check-no-fork@{mode}"
+        messages = run_maven(maven, candidate_pom, reports / f"{mode}.log", goal)
         verify_report(report, messages)
+        if row["module_path"] == "engine" and mode == "restrictive":
+            # The fixture overlays only the temporary class directory, leaving the verified JAR intact.
+            compile_removal_control(candidate_jar, work)
+            control_report = reports / "negative-control.txt"
+            control_report.unlink(missing_ok=True)
+            set_value(execution, "textOutputFile", control_report)
+            write_pom(candidate, candidate_pom)
+            messages = run_maven(maven, candidate_pom, reports / "negative-control.log", goal, expect_failure=True)
+            verify_removal_report(control_report, messages)
+            print(f"PASS: Clirr restrictive rejected removal of {EXTERNAL_TASK_QUERY}.{CONTROL_METHOD}()")
     print(f"PASS: Clirr compared {group}:{artifact}:{version} against {baseline_gav}", flush=True)
 
 
@@ -196,7 +231,7 @@ def main() -> None:
                 artifact = row["artifact_id"]
                 identity = (row["group_id"], artifact, row["version"])
                 compare(row, models[identity], maven, repository, cache, work / artifact, reports / artifact, bootstrap)
-    except (ValueError, KeyError, OSError, ET.ParseError, BadZipFile) as error:
+    except (ValueError, KeyError, OSError, ET.ParseError, BadZipFile, subprocess.CalledProcessError) as error:
         sys.exit(f"ERROR: Clirr verification failed: {error}")
 
 

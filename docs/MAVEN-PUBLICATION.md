@@ -1,9 +1,7 @@
 # Protected Maven publication procedure
 
-No Maven artifact is published by this implementation change.
-`scripts/publish-allowlisted-artifacts.sh` is preparation for a later, explicit
-manual action in a protected `development` pipeline, before consumer migration
-and dev/stage validation.
+Run `release:maven-publish` manually from a protected `development` candidate
+pipeline before consumer migration and dev/stage validation.
 
 GitLab pipeline wiring, runner requirements, protected variables, protected-ref
 configuration, and manual Owner/Maintainer actions are documented in
@@ -11,15 +9,14 @@ configuration, and manual Owner/Maintainer actions are documented in
 
 ## Preconditions
 
-- GitLab reports `CI_COMMIT_BRANCH=development`, an empty `CI_COMMIT_TAG`, and
-  `CI_COMMIT_REF_PROTECTED=true`; the script repeats these checks before any
-  remote read or write.
+- Create the pipeline from the GitLab UI with
+  `UNIBPM_PREPARE_RELEASE_CANDIDATE=true` on protected `development`.
 - `CI_COMMIT_SHA` is a complete SHA and exactly matches the checked-out commit.
 - Java major 17 and the upstream Maven 3.8.8 Wrapper are active; the scripts do not select a workstation-specific JDK.
-- The supported `clean verify` reactor, all compatibility/static guards, the
-  report-only dependency scan, the 47-coordinate manifest, and the isolated
-  fresh-cache consumer test pass before the first remote request or upload.
-- Every primary artifact and its publication POM exists locally and has a recorded SHA-256. The allowlist contains no WAR.
+- Complete the supported `clean verify` reactor, compatibility checks, release
+  dependency scans, and isolated consumer tests for the verified candidate ZIP.
+- Verify the 47-coordinate manifest and the SHA-256 of every staged POM and JAR,
+  including Sources and Javadoc.
 - GitLab predefined `CI_API_V4_URL`, `CI_PROJECT_ID`, `CI_PROJECT_PATH`, and the per-job `CI_JOB_TOKEN` identify and authenticate the same-project Maven endpoint. Project ID must be `14` and path must be `reunico/unibpm-engine`.
 - A GitLab Owner has configured the exact targeted server-side immutability
   policy below and confirmed that `development` is protected.
@@ -62,14 +59,14 @@ This server-side duplicate rejection is the release immutability mechanism that 
 
 ## Fail-closed remote preflight
 
-After every local check succeeds, the script performs an authenticated `GET` for every exact primary artifact and publication POM. It accepts only:
+After every local check succeeds, the script performs an authenticated `GET` for every staged POM and JAR. It accepts only:
 
 - authenticated `404` as `ABSENT`; or
 - authenticated `200` whose streamed SHA-256 is byte-for-byte identical to the expected local file as `IDENTICAL`.
 
 Authentication/authorization failures, redirects, TLS errors, timeouts, network errors, server errors, unexpected statuses, and different content all abort publication. They are never interpreted as absence. The helper uses the platform TLS trust store, refuses redirects so the authentication header is not forwarded, and does not expose the token in process arguments or output.
 
-All 47 coordinates are preflighted before the first upload. A non-POM coordinate is safe only when its primary artifact and POM are both absent or both identical. If only one file is present, the coordinate is partial and requires manual recovery. This client-side observation does not eliminate the race between preflight and upload; mandatory server-side duplicate rejection closes the conflicting-content race. No release coordinate may be overwritten.
+All 47 coordinates are preflighted before the first upload. A coordinate can proceed when all of its files are absent or all match their SHA-256. A partially uploaded coordinate requires manual recovery. Server-side duplicate rejection prevents a conflicting upload between preflight and publication.
 
 ## Upload and recovery behavior
 
@@ -77,18 +74,18 @@ The preferred repository capability is atomic `stage → verify complete release
 
 When atomic promotion is unavailable, the script uses an explicit idempotent recovery protocol:
 
-1. Restore the allowlisted JARs built by `fork:maven-verify` and forwarded by
-   `fork:fresh-consumer` in the current pipeline. Check their hashes and the
-   corresponding source POMs.
-2. Validate effective publication closure and all 47 local inputs.
-3. Generate normalized SHA-256 evidence for every primary artifact and POM.
-4. Require evidence that `fork:fresh-consumer` passed its `dependency:tree`,
-   `dependency:go-offline` and `test` phases on this exact bundle.
+1. Check the candidate ZIP against the commit, pipeline, consumer report, and
+   release dependency scans.
+2. Stage the shared files from that ZIP and the 13 GitLab-only POMs from the
+   verified source checkout. Validate the 47 coordinates against the allowlist.
+3. Generate SHA-256 evidence for every staged POM and JAR.
+4. Require the exact candidate ZIP tested by `fork:fresh-consumer` with both
+   registry layouts and a warm Maven cache.
 5. Authenticated-preflight all remote files before the first upload.
 6. Query GitLab namespace package policy and prove targeted duplicate rejection
    for the complete UniBPM release family/publication surface.
 7. Upload in dependency order with the shared BOM, platform BOM and application parent last.
-8. Immediately read back the primary artifact and POM and require exact SHA-256 matches.
+8. Immediately read back all files for the coordinate and require exact SHA-256 matches.
 9. Append each transition to `build/reports/publication-progress.tsv`.
 10. After all 47 coordinates are remotely proven identical, write JSON and text
     publication receipts containing the exact source commit and non-secret
@@ -106,7 +103,7 @@ The progress report is append-only and contains UTC time, event, Maven coordinat
 `build/reports/maven-publication-receipt.json` and `.txt` are created only after
 the successful final remote verification. They record the published version, the
 exact `development` commit SHA/ref, pipeline ID/URL when available, repository
-URL, publication-manifest SHA-256, the count of 47 coordinates, and UTC
+URL, publication-manifest and candidate ZIP SHA-256, the count of 47 coordinates, and UTC
 publication time. They contain no token or credential and must be retained for
 the later final tag and GitLab Release.
 
@@ -116,7 +113,9 @@ The upload script invokes only `deploy:deploy-file`; it never runs reactor `depl
 
 Published root POMs are self-contained: any root that formerly imported the non-published `camunda-core-internal-dependencies` POM contains the corresponding upstream 7.24.0 dependency-management catalog. The shared parent carries only the narrower cross-reactor constraints needed by supported modules.
 
-The Webapp steps upload `unibpm-engine-webapp-jakarta-classes` as packaging `jar`, classifier `classes`, followed by `unibpm-engine-webapp-webjar`, which the Spring Boot Webapp starter requires. The main Jakarta Webapp WAR is never uploaded.
+Both registries publish `unibpm-engine-webapp-jakarta-classes` as the primary
+JAR. The same ZIP includes `unibpm-engine-webapp-webjar`, which the Spring Boot
+Webapp starter requires.
 
 ## Manual GitLab steps
 
@@ -137,13 +136,14 @@ The Webapp steps upload `unibpm-engine-webapp-jakarta-classes` as packaging `jar
    network access; do not configure a static Maven credential or settings file.
 7. If the target GitLab release supports package protection, restrict push
    access for the release packages as defence-in-depth.
-8. Require the protected `development` verification pipeline, including
-   `fork:dependency-scan` and `release:maven-policy`, to pass.
+8. Start the protected `development` pipeline with
+   `UNIBPM_PREPARE_RELEASE_CANDIDATE=true` and wait for `release:maven-policy`.
 9. Run `release:maven-publish` manually and retain its manifest, normalized
    checksums, progress report, receipt, and verification evidence.
 10. Confirm exactly 47 allowlisted coordinates in the registry and confirm the
     main Jakarta Webapp WAR is absent.
 11. Update the consumer only in a separate reviewed change, then perform the
     dependency/build/PostgreSQL/Jib/Compose/Helm/dev/stage sequence.
-12. Only after dev and stage pass, create the final release tag on the
-    exact receipt SHA. Its tag pipeline performs no Maven write.
+12. After dev and stage pass, create the final protected tag on the exact
+    receipt SHA. The tag pipeline compares shared files with GitLab before
+    preparing the Maven Central publication.

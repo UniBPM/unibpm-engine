@@ -28,14 +28,12 @@ from fork_release import (  # noqa: E402
     read_allowlist,
 )
 from public_maven_signing import sign_artifact  # noqa: E402
+from maven_release_repository import shared_coordinate  # noqa: E402
 
 
 PUBLIC_GROUP = "com.unibpm.engine"
 PUBLIC_PROJECT_URL = "https://github.com/UniBPM/unibpm-engine"
 PUBLIC_SCOPES = {"shared", "boot4"}
-CONSUMER_POMS = {
-    "unibpm-engine-bom", "unibpm-engine-bom-spring-boot-4", "unibpm-engine-spring-boot-4-parent",
-}
 MAVEN_NS = NS["m"]
 ET.register_namespace("", MAVEN_NS)
 
@@ -359,11 +357,7 @@ def prepare(
         raise ValueError("staging inputs span unexpected Maven versions")
     mapping = read_coordinate_map(rows)
     owned = internal_coordinates(pom_roots())
-    selected = [
-        row for row in rows
-        if mapping[(row["group_id"], row["artifact_id"])]["scope"] in PUBLIC_SCOPES
-        and (row["kind"] == "runtime" or row["artifact_id"] in CONSUMER_POMS)
-    ]
+    selected = [row for row in rows if shared_coordinate(row)]
     published = {(row["group_id"], row["artifact_id"]): mapping[(row["group_id"], row["artifact_id"])]
                  for row in selected}
     effective = ET.parse(effective_pom).getroot()
@@ -379,6 +373,8 @@ def prepare(
             mapped = published[key]
             group, artifact = mapped["target_group_id"], mapped["target_artifact_id"]
             public_coordinate = (group, artifact)
+            if public_coordinate != key:
+                raise ValueError(f"shared coordinate must use the same groupId and artifactId in both registries: {key}")
             directory = staging / Path(*group.split(".")) / artifact / FORK_VERSION
             directory.mkdir(parents=True)
             stem = directory / f"{artifact}-{FORK_VERSION}"

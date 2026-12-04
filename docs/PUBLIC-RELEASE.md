@@ -44,9 +44,9 @@ Deploy BPMN and DMN on Camunda 7.24.0 and start a process. Start the candidate a
 
 The source reactor and Maven Central use the same Maven group and artifact IDs for the supported runtime libraries. Runtime groups use `com.unibpm.engine` and its subgroups, including `com.unibpm.engine.model` and `com.unibpm.engine.springboot`. The [coordinate map](../ci/public-maven-coordinate-map.txt) covers the entire publication allowlist.
 
-Since 7.25.3, the reactor root, shared parent, BOMs and Spring Boot 4 application parent use UniBPM coordinates. Use the complete Maven set for a version from a single repository so its POMs and attachments resolve together.
+Since 7.25.3, the reactor root, shared parent, BOMs and Spring Boot 4 application parent use UniBPM coordinates. GitLab Maven Registry and Maven Central serve the same POMs and JARs for the shared coordinates. Consumers can use either registry or both for a release version.
 
-The `unibpm-engine-webapp-jakarta-classes` JAR uses the `classes` classifier in the reactor and GitLab Maven Registry. Maven Central publishes it as the primary JAR. The public Maven bundle includes Spin Jakarta XML and the Connect HTTP and SOAP providers. Run includes both formats and both providers. The FEEL implementation from `org.camunda.feel` is a separately versioned third-party dependency.
+The reactor builds `unibpm-engine-webapp-jakarta-classes` with the `classes` classifier. Release staging makes it the primary JAR in both registries. The public Maven bundle includes Spin Jakarta XML and the Connect HTTP and SOAP providers. Run includes both formats and both providers. The FEEL implementation from `org.camunda.feel` is a separately versioned third-party dependency.
 
 | Consumer | Integration |
 | --- | --- |
@@ -108,6 +108,9 @@ Use the generated path as a `file:` Maven repository for compatibility tests. Th
 
 ## Release jobs
 
+The GitLab publication job publishes the verified Maven candidate to the project
+registry. The protected tag pipeline compares every shared POM and JAR with
+that registry before allowing the public release jobs.
 The source job moves GitHub `main` to the approved release commit and publishes
 its exact tag. After anonymous source verification, the signing job signs
 the consumer-verified Maven bundle. The Central publication job verifies
@@ -128,7 +131,7 @@ The Boot 4 build produces `distro/run-4/distro/target/unibpm-engine-run-boot4-<v
 
 1. Stage the runtime JARs and consumer POMs under the public Maven coordinates. Verify that published dependency trees resolve the UniBPM artifacts. Verify the Run archives from the same build.
 2. Confirm source scope and provenance for every shipped module. Preserve `LICENSE`, `NOTICE`, upstream attribution and third-party notices. Review the source JARs and generated POMs for public disclosure. Verify that the SCM metadata identifies the repository and release tag. Tag the release revision in Reunico GitLab and record the build revision it identifies.
-3. Build a candidate from the tagged source with access to public dependencies only. Resolve Maven consumers using an empty local repository. Verify the catalogue without Spring Boot, the Boot 4 BOM and parent, and the actual UniBPM application. Verify any third-party modules requested by pilot consumers before declaring them supported.
+3. Use the same candidate as the GitLab Maven release. Verify that its consumers resolve using public dependencies and an empty local repository. Test the shared BOM without Spring Boot, the Boot 4 BOM and parent, and the actual UniBPM application. Verify any third-party modules requested by pilot consumers before declaring them supported.
 4. Build SBOMs from the final dependency graph and Run distribution. Scan Java and bundled JavaScript dependencies. Update affected dependencies and backport supported fixes. Confirm the use and applicability of findings without an upstream patch before describing the release as fixed. Run REST, Webapp, Keycloak, scripting, async execution and PostgreSQL migration smoke tests. Use the container and deployment checks in the maintainer runbook for that delivery.
 5. Verify `com.unibpm.engine` or its parent namespace `com.unibpm` in [Sonatype Central Portal](https://central.sonatype.org/register/namespace/) and confirm the [publishing tier](https://central.sonatype.org/publish/maven-central-publishing-limits/#company-or-commercial-publishing). Run the publication jobs on the verified tag and retain their receipts.
 

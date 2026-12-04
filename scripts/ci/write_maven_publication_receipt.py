@@ -4,12 +4,15 @@
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 import re
+import sys
 from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import urlsplit
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lib"))
+from check_maven_repository import sha256_file  # noqa: E402
 
 
 def validate_https_url(value: str, name: str, optional: bool = False) -> str | None:
@@ -31,6 +34,7 @@ def validate_https_url(value: str, name: str, optional: bool = False) -> str | N
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Write the Maven publication receipt")
     parser.add_argument("--manifest", type=Path, required=True)
+    parser.add_argument("--candidate-zip", type=Path, required=True)
     parser.add_argument("--repository-url", required=True)
     parser.add_argument("--fork-version", required=True)
     parser.add_argument("--git-commit-sha", required=True)
@@ -57,10 +61,13 @@ def main() -> int:
         raise SystemExit("ERROR: receipt must describe exactly 47 coordinates")
     if not arguments.manifest.is_file() or arguments.manifest.stat().st_size == 0:
         raise SystemExit("ERROR: publication manifest is absent")
+    if not arguments.candidate_zip.is_file() or arguments.candidate_zip.stat().st_size == 0:
+        raise SystemExit("ERROR: release candidate ZIP is absent")
 
     repository_url = validate_https_url(arguments.repository_url, "repository URL")
     pipeline_url = validate_https_url(arguments.pipeline_url, "pipeline URL", optional=True)
-    manifest_sha256 = hashlib.sha256(arguments.manifest.read_bytes()).hexdigest()
+    manifest_sha256 = sha256_file(arguments.manifest)
+    candidate_sha256 = sha256_file(arguments.candidate_zip)
     publication_time = (
         datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
     )
@@ -72,6 +79,7 @@ def main() -> int:
         "pipelineId": arguments.pipeline_id,
         "repositoryUrl": repository_url,
         "publicationManifestSha256": manifest_sha256,
+        "candidateZipSha256": candidate_sha256,
         "publishedCoordinateCount": arguments.coordinate_count,
         "publicationTime": publication_time,
     }
@@ -96,6 +104,7 @@ def main() -> int:
         [
             f"Repository URL: {repository_url}",
             f"Publication manifest SHA-256: {manifest_sha256}",
+            f"Release candidate ZIP SHA-256: {candidate_sha256}",
             f"Published coordinate count: {arguments.coordinate_count}",
             f"Publication time: {publication_time}",
         ]

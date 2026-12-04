@@ -22,6 +22,7 @@ SOURCE_ID = 101
 DESTINATION_ID = "999"
 JOB_ID = 201
 POLICY_ID = 202
+PUBLISH_ID = 203
 JAR = PurePosixPath("engine/target/engine.jar")
 POM = PurePosixPath("engine/pom.xml")
 GITHUB = "https://github.com/example/engine"
@@ -64,7 +65,8 @@ class MavenVerificationReuseTest(unittest.TestCase):
         self.jobs = [{
             "id": job_id, "name": name, "status": "success", "allow_failure": False, "ref": "development",
             "pipeline": {"id": SOURCE_ID, "project_id": 14, "ref": "development", "sha": COMMIT},
-        } for name, job_id in ((reuse.BUILD_JOB, JOB_ID), (reuse.POLICY_JOB, POLICY_ID))]
+        } for name, job_id in ((reuse.BUILD_JOB, JOB_ID), (reuse.POLICY_JOB, POLICY_ID),
+                               (reuse.PUBLISH_JOB, PUBLISH_ID))]
         self.jobs[0]["finished_at"] = "2026-12-03T08:00:00.001Z"
         self.jobs[1]["started_at"] = "2026-12-03T08:00:01.000Z"
         self.payload = {name: f"verified {name}".encode() for name in reuse.FILES}
@@ -89,6 +91,10 @@ class MavenVerificationReuseTest(unittest.TestCase):
             **reuse.candidate_identity(COMMIT, str(SOURCE_ID), str(JOB_ID)),
             "files": {name: self.digest(contents) for name, contents in self.payload.items()},
         }
+        self.receipt = {
+            "gitCommitSha": COMMIT, "pipelineId": str(SOURCE_ID), "forkVersion": reuse.maven.FORK_VERSION,
+            "candidateZipSha256": self.marker["files"][reuse.PUBLIC_ZIP],
+        }
         self.transfers = []
 
     def digest(self, content: bytes) -> str:
@@ -101,9 +107,11 @@ class MavenVerificationReuseTest(unittest.TestCase):
             return json.dumps([self.pipeline]).encode()
         if resource.startswith(f"pipelines/{SOURCE_ID}/jobs?"):
             return json.dumps(self.jobs).encode()
-        if resource == f"jobs/{JOB_ID}/artifacts/{reuse.CANDIDATE_REPORT}":
+        if resource == f"jobs/{PUBLISH_ID}/artifacts/{reuse.CANDIDATE_REPORT}":
             return json.dumps(self.marker).encode()
-        self.assertEqual(f"jobs/{JOB_ID}/artifacts", resource)
+        if resource == f"jobs/{PUBLISH_ID}/artifacts/{reuse.PUBLICATION_RECEIPT}":
+            return json.dumps(self.receipt).encode()
+        self.assertEqual(f"jobs/{PUBLISH_ID}/artifacts", resource)
         self.transfers.append(resource)
         with ZipFile(destination, "w") as archive:
             for name, content in self.payload.items():
@@ -112,7 +120,7 @@ class MavenVerificationReuseTest(unittest.TestCase):
 
     def test_reuses_exact_bytes_and_validates_rebound_manifest(self):
         self.assertTrue(reuse.reuse_candidate(COMMIT, self.get))
-        self.assertEqual([f"jobs/{JOB_ID}/artifacts"], self.transfers)
+        self.assertEqual([f"jobs/{PUBLISH_ID}/artifacts"], self.transfers)
         bundle, inputs_digest = reuse.maven.checked_bundle(COMMIT)
         self.assertEqual(self.payload[reuse.PUBLIC_ZIP], bundle.read_bytes())
         self.assertEqual(reuse.inputs.sha256(self.root / reuse.INPUTS_MANIFEST), inputs_digest)
@@ -123,6 +131,7 @@ class MavenVerificationReuseTest(unittest.TestCase):
             "pipelineId": SOURCE_ID,
             "buildJobId": JOB_ID,
             "policyJobId": POLICY_ID,
+            "publishJobId": PUBLISH_ID,
             "inputsManifestSha256": self.marker["files"][reuse.INPUTS_MANIFEST],
         }, manifest["reusedFrom"])
         reuse.inputs.restore()
@@ -135,8 +144,10 @@ class MavenVerificationReuseTest(unittest.TestCase):
             (self.jobs[0]["pipeline"], "project_id", 99),
             (self.jobs[1], "status", "failed"),
             (self.jobs[1], "started_at", "2026-12-03T08:00:00.000Z"),
+            (self.jobs[2], "status", "failed"),
             (self.marker, "pipelineId", "888"),
             (self.marker, "sourceUrl", "https://github.com/example/other"),
+            (self.receipt, "candidateZipSha256", "9" * 64),
         ):
             with self.subTest(field=key), patch.dict(data, {key: wrong}):
                 self.assertFalse(reuse.reuse_candidate(COMMIT, self.get))
@@ -182,6 +193,10 @@ class MavenVerificationReuseTest(unittest.TestCase):
                 bundle.assert_not_called()
             reuse.record_candidate()
             bundle.assert_called_once_with(identity=reuse.maven.bundle_identity(COMMIT))
+            reuse.verify_publication_handoff()
+            (self.root / f"{reuse.RUN}.zip").write_bytes(b"corrupted archive")
+            with self.assertRaisesRegex(ValueError, "candidate artifact checksum differs"):
+                reuse.verify_publication_handoff()
         receipt = json.loads((self.root / reuse.CANDIDATE_REPORT).read_text())
         self.assertEqual(DESTINATION_ID, receipt["pipelineId"])
         self.assertEqual(set(reuse.FILES), set(receipt["files"]))

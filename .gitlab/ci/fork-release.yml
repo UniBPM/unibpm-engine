@@ -143,10 +143,11 @@ fork:maven-verify:
     policy: pull-push
   script:
     - |
-      if [ "${PREPARE_PUBLIC_MAVEN:-}" = true ] && python3 scripts/ci/reuse_maven_verification.py; then
+      if [ "${PREPARE_PUBLIC_MAVEN:-}" = true ]; then
+        python3 scripts/ci/reuse_maven_verification.py || exit 1
         exit 0
       fi
-      if [ "${PREPARE_PUBLIC_MAVEN:-}" = true ] || [ "${PREPARE_MAVEN_CANDIDATE:-}" = true ]; then
+      if [ "${PREPARE_MAVEN_CANDIDATE:-}" = true ]; then
         ./scripts/verify-supported-scope.sh --public-release
       else
         ./scripts/verify-supported-scope.sh
@@ -159,9 +160,7 @@ fork:maven-verify:
       > build/reports/webapp-dependencies.cdx.json
     - python3 scripts/ci/publication_input_bundle.py create
     - |
-      if [ "${PREPARE_PUBLIC_MAVEN:-}" = true ]; then
-        python3 scripts/ci/publish_maven_central.py --prepare
-      elif [ "${PREPARE_MAVEN_CANDIDATE:-}" = true ]; then
+      if [ "${PREPARE_MAVEN_CANDIDATE:-}" = true ]; then
         python3 scripts/ci/reuse_maven_verification.py --record
       fi
   artifacts:
@@ -179,6 +178,9 @@ fork:maven-verify:
       - target/public-maven/unibpm-engine-public.json
       - '**/target/surefire-reports/*.xml'
       - '**/target/failsafe-reports/*.xml'
+    exclude:
+      # Only fork:fresh-consumer produces this pipeline's verified report.
+      - build/reports/publication-consumer-smoke.txt
 
 fork:fresh-consumer:
   extends: .public-maven-verification
@@ -195,6 +197,8 @@ fork:fresh-consumer:
     - |
       if [ "${PREPARE_PUBLIC_MAVEN:-}" = true ]; then
         python3 scripts/ci/publish_maven_central.py --verify-consumer
+      elif [ "${PREPARE_MAVEN_CANDIDATE:-}" = true ]; then
+        python3 scripts/ci/publish_maven_central.py --verify-candidate-consumer
       else
         python3 scripts/ci/publish_maven_central.py --verify-development-consumer
       fi
@@ -307,12 +311,8 @@ fork:sbom:
       - target/public-maven/unibpm-engine-public.zip
 
 fork:dependency-scan:
+  extends: .public-maven-verification
   stage: security
-  rules:
-    - if: '$CI_COMMIT_TAG =~ /^7\.25\.[0-9]+$/ && $CI_COMMIT_REF_PROTECTED == "true"'
-      variables:
-        PREPARE_PUBLIC_MAVEN: "true"
-    - !reference [.fork-verification, rules]
   needs:
     - job: fork:sbom
       artifacts: true
@@ -320,7 +320,7 @@ fork:dependency-scan:
   script:
     - |
       status=0
-      if [ "${PREPARE_PUBLIC_MAVEN:-}" = true ]; then
+      if [ "${PREPARE_PUBLIC_MAVEN:-}" = true ] || [ "${PREPARE_MAVEN_CANDIDATE:-}" = true ]; then
         sha256sum -c build/reports/sbom-publication-inputs.sha256 || exit 1
         archive=target/public-maven/unibpm-engine-public.zip
         python3 scripts/ci/run_dependency_scan.py --public-archive "$archive" || status=1
@@ -403,8 +403,10 @@ release:maven-publish:
   stage: publish
   interruptible: false
   resource_group: unibpm-maven-release
+  variables:
+    CI_DEBUG_TRACE: "false"
   rules:
-    - if: '$CI_COMMIT_BRANCH == "development" && $CI_COMMIT_TAG == null && $CI_COMMIT_REF_PROTECTED == "true"'
+    - if: '$CI_COMMIT_BRANCH == "development" && $CI_COMMIT_TAG == null && $CI_COMMIT_REF_PROTECTED == "true" && $CI_PIPELINE_SOURCE == "web" && $UNIBPM_PREPARE_RELEASE_CANDIDATE == "true"'
       when: manual
       allow_failure: false
     - when: never
@@ -420,7 +422,7 @@ release:maven-publish:
     - job: fork:negative-controls
       artifacts: false
     - job: fork:maven-verify
-      artifacts: false
+      artifacts: true
     - job: fork:fresh-consumer
       artifacts: true
     - job: fork:postgresql16
@@ -430,12 +432,13 @@ release:maven-publish:
     - job: fork:sbom
       artifacts: false
     - job: fork:dependency-scan
-      artifacts: false
+      artifacts: true
     - job: fork:docker-scope
       artifacts: false
     - job: release:maven-policy
       artifacts: true
   script:
+    - python3 scripts/ci/reuse_maven_verification.py --verify-handoff
     - ./scripts/publish-allowlisted-artifacts.sh
   artifacts:
     when: always
@@ -445,10 +448,17 @@ release:maven-publish:
       - build/reports/publication-consumer-smoke.txt
       - build/reports/publication-checksums.sha256
       - build/reports/publication-progress.tsv
+      - build/reports/publication-inputs.tar.gz
       - build/reports/publication-inputs.json
       - build/reports/maven-publication-receipt.json
       - build/reports/maven-publication-receipt.txt
+      - build/reports/maven-release-candidate.json
       - build/reports/verification-reactor.txt
+      - build/reports/unibpm-run-4-sbom.cdx.json
+      - build/reports/webapp-dependencies.cdx.json
+      - target/public-maven/unibpm-engine-public.zip
+      - distro/run-4/distro/target/*.zip
+      - distro/run-4/distro/target/*.tar.gz
 
 release:central-prepare:
   stage: release-check

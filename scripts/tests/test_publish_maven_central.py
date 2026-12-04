@@ -13,6 +13,7 @@ from zipfile import ZipFile
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "ci"))
 import publish_maven_central as publisher  # noqa: E402
+from maven_release_repository import artifact_stem, shared_coordinate  # noqa: E402
 
 
 COMMIT = "a" * 40
@@ -543,12 +544,13 @@ class CentralPublicationTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "did not test this public Maven ZIP"):
                 publisher.validate_prepared_bundle()
 
-            def verify(candidate, work, reports):
+            def verify(candidate, work, reports, *, include_docs):
                 relative = Path(f"com/unibpm/engine/unibpm-engine/{publisher.FORK_VERSION}")
                 relative /= f"unibpm-engine-{publisher.FORK_VERSION}.pom"
+                self.assertTrue(include_docs)
                 self.assertEqual((repository / relative).read_bytes(), (candidate / relative).read_bytes())
 
-            with patch.object(publisher.public_maven_consumer, "verify", side_effect=verify) as check, patch.object(
+            with patch.object(publisher, "verify_staged_consumers", side_effect=verify) as check, patch.object(
                 publisher, "write_public_maven_sbom",
             ) as sbom:
                 publisher.verify_public_consumer()
@@ -564,7 +566,9 @@ class CentralPublicationTest(unittest.TestCase):
                 triage.write_text(json.dumps({
                     "scope": scope, "publicZipSha256": original, "blockingFindings": 0, "policyError": None,
                 }))
-            publisher.validate_prepared_bundle()
+            with patch.object(publisher, "verify_gitlab_parity") as parity:
+                publisher.validate_prepared_bundle()
+                parity.assert_called_once_with(archive)
             triage.write_text(triage.read_text().replace(original, "b" * 64))
             with self.assertRaisesRegex(ValueError, "webapp dependency scan did not approve"):
                 publisher.validate_prepared_bundle()
@@ -578,6 +582,69 @@ class CentralPublicationTest(unittest.TestCase):
             inputs.write_text("different build inputs", encoding="utf-8")
             with self.assertRaisesRegex(ValueError, "different build inputs"):
                 publisher.validate_prepared_bundle()
+
+    def test_gitlab_publishes_the_same_poms_and_all_jars_from_the_candidate_zip(self):
+        environment = {
+            **self.release_environment(), "CI_COMMIT_TAG": "", "CI_COMMIT_BRANCH": "development",
+            "CI_PIPELINE_SOURCE": "web", "UNIBPM_PREPARE_RELEASE_CANDIDATE": "true",
+            "CI_API_V4_URL": "https://scm.reunico.com/api/v4", "CI_PROJECT_ID": "14", "CI_JOB_TOKEN": "synthetic",
+        }
+        with tempfile.TemporaryDirectory() as directory, patch.dict(os.environ, environment, clear=True):
+            work = Path(directory)
+            central, gitlab = work / "central", work / "gitlab"
+            archive = work / "candidate.zip"
+            rows = publisher.read_allowlist()
+            payloads = {}
+            for row in filter(shared_coordinate, rows):
+                stem = artifact_stem(row)
+                extensions = [".pom"]
+                if row["kind"] == "runtime":
+                    extensions.extend((".jar", "-sources.jar", "-javadoc.jar"))
+                for extension in extensions:
+                    relative = f"{stem}{extension}"
+                    payloads[relative] = f"verified {relative}".encode()
+            for relative, payload in payloads.items():
+                file = central / relative
+                file.parent.mkdir(parents=True, exist_ok=True)
+                file.write_bytes(payload)
+                for checksum in ("md5", "sha1"):
+                    file.with_name(f"{file.name}.{checksum}").write_bytes(b"synthetic checksum")
+            publisher.pack_repository(central, archive)
+            with patch.object(publisher, "validated_bundle", return_value=archive) as verify, patch.object(
+                publisher.build_inputs, "read_manifest",
+            ) as verify_source_poms:
+                publisher.restore_gitlab_candidate(gitlab)
+                verify.assert_called_once_with(COMMIT, candidate=True)
+                verify_source_poms.assert_called_once_with()
+            gitlab_payloads = {file.relative_to(gitlab).as_posix(): file.read_bytes()
+                               for file in gitlab.rglob("*") if file.suffix in {".pom", ".jar"}}
+            self.assertEqual(127, len(payloads))
+            self.assertEqual(140, len(gitlab_payloads))
+            self.assertEqual(payloads, {name: gitlab_payloads.get(name) for name in payloads})
+            root_pom = next(row for row in rows if row["artifact_id"] == "unibpm-engine-root")
+            self.assertEqual((publisher.ROOT / "pom.xml").read_bytes(),
+                             gitlab_payloads[f"{artifact_stem(root_pom)}.pom"])
+
+            def registry_download(base_url, relative, expected, token):
+                self.assertEqual(publisher.GITLAB_MAVEN_URL, base_url)
+                self.assertEqual("synthetic", token)
+                remote = gitlab / relative
+                if not remote.is_file():
+                    return "ABSENT"
+                if remote.read_bytes() != expected.read_bytes():
+                    raise publisher.RepositoryCheckError("different SHA-256")
+                return "IDENTICAL"
+
+            with patch.object(publisher, "check_remote_file", side_effect=registry_download) as download:
+                publisher.verify_gitlab_parity(archive)
+                self.assertEqual(len(payloads), download.call_count)
+                webapp = next(name for name in payloads if "webapp-jakarta-classes" in name and name.endswith(".jar"))
+                (gitlab / webapp).write_bytes(b"different JAR")
+                with self.assertRaisesRegex(ValueError, "webapp-jakarta-classes.*different SHA-256"):
+                    publisher.verify_gitlab_parity(archive)
+                (gitlab / webapp).unlink()
+                with self.assertRaisesRegex(ValueError, "missing: .*webapp-jakarta-classes"):
+                    publisher.verify_gitlab_parity(archive)
 
     def test_bundle_rejects_pipeline_or_bytes_that_differ_before_gpg(self):
         with tempfile.TemporaryDirectory() as directory, patch.dict(

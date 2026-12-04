@@ -119,7 +119,7 @@ BOM управляет теми же координатами. [Allowlist](ci/ma
 
 ### Webapps
 
-- `com.unibpm.engine.webapp:unibpm-engine-webapp-jakarta-classes:jar:classes`
+- `com.unibpm.engine.webapp:unibpm-engine-webapp-jakarta-classes`
 - `com.unibpm.engine.webapp:unibpm-engine-webapp-webjar`
 
 ### Keycloak для Spring 7
@@ -140,8 +140,7 @@ BOM управляет теми же координатами. [Allowlist](ci/ma
 - `com.unibpm.engine.connect:unibpm-engine-connect-soap-http-client`
 - `com.unibpm.engine:unibpm-engine-plugin-connect`
 
-Тип и classifier входят в идентичность coordinate; особенно
-важен classifier `classes` у `unibpm-engine-webapp-jakarta-classes`.
+Публикуемые координаты указаны в [карте Maven-артефактов](ci/public-maven-coordinate-map.txt).
 
 ## 6. Supporting POM
 
@@ -221,18 +220,14 @@ scope по процедуре из раздела 19.
 Поддерживаемый embedded Webapp path состоит из двух артефактов:
 
 ```text
-com.unibpm.engine.webapp:unibpm-engine-webapp-jakarta-classes:jar:classes:7.25.3
+com.unibpm.engine.webapp:unibpm-engine-webapp-jakarta-classes:jar:7.25.3
 com.unibpm.engine.webapp:unibpm-engine-webapp-webjar:jar:7.25.3
 ```
 
-`classes` JAR содержит Jakarta-классы и ресурсы Cockpit/Admin/Tasklist, а Webjar
-содержит статические ресурсы, необходимые Spring Boot Webapp starter. Основной
-`unibpm-engine-webapp-jakarta-classes` WAR используется в build path, но не публикуется.
-Standalone WAR и legacy Javax Webapps не входят в supported release.
-
-Внутренний allowlist включает Webjar как обязательную compile-зависимость
-Webapp starter. Публичная карта преобразует `classes` в основной JAR
-`unibpm-engine-webapp-jakarta-classes`. [Карта координат](ci/public-maven-coordinate-map.txt).
+Сборка создаёт JAR с classifier `classes`. В GitLab и Maven Central он
+публикуется как основной JAR с Jakarta-классами и ресурсами Cockpit, Admin
+и Tasklist. Webjar содержит статические ресурсы для Spring Boot Webapp starter.
+[Карта координат](ci/public-maven-coordinate-map.txt).
 
 ## 12. Совместимость с базой данных
 
@@ -292,24 +287,22 @@ com.unibpm.engine:unibpm-engine-bom:7.25.3
 кешем покрывает встроенный движок и Spring Boot 4. Настройка реестра и политика доступа описаны в
 [инструкции мейнтейнера](docs/GITLAB-CI-RELEASE.md).
 
-Публичный комплект Maven Central использует `com.unibpm.engine`
-и его подгруппами. Правила переименования и состав комплекта задаёт
-[карта координат](ci/public-maven-coordinate-map.txt). В комплект входят общие
-runtime-библиотеки, артефакты Spring Boot 4, два BOM и родительский POM Boot 4.
-Подключение описано в [руководстве по интеграции](docs/INTEGRATION.md).
+GitLab и Maven Central получают общие POM и JAR из одного проверенного ZIP.
+В него входят runtime-библиотеки, артефакты Spring Boot 4, два BOM и
+родительский POM Boot 4. [Карта координат](ci/public-maven-coordinate-map.txt) ·
+[Руководство по интеграции](docs/INTEGRATION.md).
 
 ## 16. Безопасность Maven publication
 
-Publication разрешена только manual job `release:maven-publish` из защищённой
-ветки `development`, без tag, при `CI_COMMIT_REF_PROTECTED=true`. Upload
-сериализован resource group и использует короткоживущий `CI_JOB_TOKEN` через
-GitLab header `Job-Token`. Статический Deploy Token для publication не нужен и
-этим репозиторием не используется.
+Ручная job `release:maven-publish` доступна в pipeline защищённой ветки
+`development`, созданном с `UNIBPM_PREPARE_RELEASE_CANDIDATE=true`.
+Публикация сериализована через resource group и использует короткоживущий
+`CI_JOB_TOKEN` в заголовке `Job-Token`.
 
 Перед первой записью pipeline:
 
 1. завершает локальные проверки, сборку и fresh-consumer test;
-2. вычисляет SHA-256 всех primary artifacts и POM;
+2. вычисляет SHA-256 всех публикуемых POM и JAR;
 3. делает authenticated preflight каждой удалённой координаты;
 4. принимает только полностью `ABSENT` или byte-identical `IDENTICAL` state;
 5. через GitLab GraphQL требует `SAFE_TARGETED_IMMUTABLE` для всех пакетов из allowlist;
@@ -365,7 +358,8 @@ Read-only verification set после `pipeline:start`:
 Только protected `development` дополнительно получает:
 
 - `release:maven-policy` — live-проверка targeted immutability;
-- ручная job `release:maven-publish` — публикация по внутреннему allowlist.
+- ручная job `release:maven-publish` в pipeline с
+  `UNIBPM_PREPARE_RELEASE_CANDIDATE=true` — публикация проверенного комплекта.
 
 Pipeline защищённого тега `7.25.x` проверяет публичный ZIP и предоставляет
 ручные jobs для публикации прошедшего аудит тега на GitHub, подписи

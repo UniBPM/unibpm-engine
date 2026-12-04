@@ -52,8 +52,8 @@ def gitlab_get(token: str, resource: str, *, destination: Path | None = None) ->
         connection.close()
 
 
-def verified_jobs(jobs: list, pipeline_id: int, commit: str, build_job: str) -> dict[str, int]:
-    required = {build_job, POLICY_JOB}
+def verified_jobs(jobs: list, pipeline_id: int, commit: str, build_job: str, *additional_jobs: str) -> dict[str, int]:
+    required = {build_job, POLICY_JOB, *additional_jobs}
     verified = {}
     for job in jobs:
         if not isinstance(job, dict) or job.get("name") not in required:
@@ -79,7 +79,7 @@ def verified_jobs(jobs: list, pipeline_id: int, commit: str, build_job: str) -> 
     return {name: job["id"] for name, job in verified.items()}
 
 
-def verified_development_jobs(commit: str, get, build_job: str):
+def verified_development_jobs(commit: str, get, build_job: str, *additional_jobs: str):
     query = urlencode({"ref": SOURCE_REF, "sha": commit, "order_by": "id", "sort": "desc", "per_page": 10})
     for pipeline in json.loads(get(f"pipelines?{query}") or b"[]"):
         if (not isinstance(pipeline, dict) or pipeline.get("ref") != SOURCE_REF
@@ -89,6 +89,6 @@ def verified_development_jobs(commit: str, get, build_job: str):
         if type(pipeline_id) is not int or pipeline_id <= 0:
             continue
         jobs = json.loads(get(f"pipelines/{pipeline_id}/jobs?per_page=100&include_retried=false") or b"[]")
-        verified = verified_jobs(jobs, pipeline_id, commit, build_job)
+        verified = verified_jobs(jobs, pipeline_id, commit, build_job, *additional_jobs)
         if verified:
             yield pipeline_id, verified

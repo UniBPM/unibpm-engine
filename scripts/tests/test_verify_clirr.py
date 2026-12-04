@@ -2,10 +2,25 @@ from pathlib import Path
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 from xml.etree import ElementTree as ET
+from zipfile import ZipFile
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "ci"))
-from verify_clirr import NS, copy_non_test_dependencies, create_pom, verify_report
+from verify_clirr import (
+    BASE_VERSION,
+    CONTROL_METHOD,
+    COPY_ARTIFACT,
+    EFFECTIVE_POM,
+    EXTERNAL_TASK_QUERY,
+    LOCAL_GROUP,
+    NS,
+    compare,
+    copy_non_test_dependencies,
+    create_pom,
+    verify_removal_report,
+    verify_report,
+)
 
 
 class VerifyClirrTest(unittest.TestCase):
@@ -40,6 +55,69 @@ class VerifyClirrTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as work:
             with self.assertRaisesRegex(ValueError, "did not complete"):
                 verify_report(Path(work) / "restrictive.txt", "[INFO] BUILD SUCCESS")
+
+    def test_compare_overrides_inherited_baseline_in_artifacts_and_plugin(self):
+        baseline = f"org.camunda.bpm.model:camunda-bpmn-model:{BASE_VERSION}"
+        model = ET.fromstring(f'''<project xmlns="{NS['m']}">
+          <build><plugins><plugin>
+            <groupId>org.codehaus.mojo</groupId><artifactId>clirr-maven-plugin</artifactId><version>2.8</version>
+            <configuration><comparisonArtifacts><comparisonArtifact>
+              <groupId>org.camunda.bpm.model</groupId><artifactId>camunda-bpmn-model</artifactId>
+              <version>7.23.0</version>
+            </comparisonArtifact></comparisonArtifacts></configuration>
+            <executions>
+              <execution><id>all</id><configuration/></execution>
+              <execution><id>restrictive</id><configuration/></execution>
+            </executions>
+          </plugin></plugins></build>
+        </project>''')
+        row = dict(group_id="com.example", artifact_id="engine-model", version="7.25.3", module_path="model-api/bpmn-model")
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            work, reports, cache = root / "work", root / "reports", root / "cache"
+            jar = root / "repo/com/example/engine-model/7.25.3/engine-model-7.25.3.jar"
+            jar.parent.mkdir(parents=True)
+            with ZipFile(jar, "w") as archive:
+                archive.writestr("Example.class", b"fixture")
+
+            def fake_maven(maven, pom, log, goal, *args):
+                if goal == COPY_ARTIFACT:
+                    self.assertIn(f"-Dartifact={baseline}:jar", args)
+                    (work / f"camunda-bpmn-model-{BASE_VERSION}.jar").write_bytes(b"baseline JAR")
+                elif goal == EFFECTIVE_POM:
+                    self.assertIn(f"-Dartifact={baseline}", args)
+                    (work / "effective-baseline.xml").write_text(f'''<project xmlns="{NS['m']}">
+                      <groupId>org.camunda.bpm.model</groupId><artifactId>camunda-bpmn-model</artifactId>
+                      <version>{BASE_VERSION}</version>
+                    </project>''', encoding="utf-8")
+                else:
+                    plugin = ET.parse(pom).find("m:build/m:plugins/m:plugin", NS)
+                    artifact = plugin.find("m:configuration/m:comparisonArtifacts/m:comparisonArtifact", NS)
+                    self.assertEqual(LOCAL_GROUP, artifact.findtext("m:groupId", namespaces=NS))
+                    self.assertEqual(BASE_VERSION, artifact.findtext("m:version", namespaces=NS))
+                    (reports / f"{goal.rsplit('@', 1)[1]}.txt").touch()
+                return "[INFO] BUILD SUCCESS"
+
+            with patch("verify_clirr.run_maven", side_effect=fake_maven):
+                compare(row, model, [], root / "repo", cache, work, reports, root / "bootstrap.xml")
+
+            alias = cache.joinpath(*LOCAL_GROUP.split("."), "baseline-camunda-bpmn-model", BASE_VERSION)
+            self.assertEqual(b"baseline JAR", (alias / f"baseline-camunda-bpmn-model-{BASE_VERSION}.jar").read_bytes())
+            self.assertIn(baseline, (reports / "artifacts.txt").read_text(encoding="utf-8"))
+
+    def test_negative_control_requires_the_specific_removed_method(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            report = Path(temporary) / "negative-control.txt"
+            for result in ("", f"ERROR: 7002: {EXTERNAL_TASK_QUERY}: anotherMethod()",
+                           f"ERROR: 7012: {EXTERNAL_TASK_QUERY}: {CONTROL_METHOD}()"):
+                with self.subTest(result=result), self.assertRaisesRegex(ValueError, "did not detect removal"):
+                    report.write_text(result, encoding="utf-8")
+                    verify_removal_report(report, "[INFO] BUILD FAILURE")
+            report.write_text(
+                f"ERROR: 7002: {EXTERNAL_TASK_QUERY}: Method 'public {EXTERNAL_TASK_QUERY} "
+                f"{CONTROL_METHOD}()' has been removed\n", encoding="utf-8",
+            )
+            verify_removal_report(report, "[INFO] BUILD FAILURE")
 
 
 if __name__ == "__main__":
