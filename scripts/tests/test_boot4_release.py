@@ -46,11 +46,11 @@ class Boot4ReleaseTest(unittest.TestCase):
         self.assertIn(("com.unibpm.engine.spin", "unibpm-engine-spin-dataformat-xml-dom-jakarta", release.FORK_VERSION), expected)
 
     def test_missing_spring7_is_rejected_as_propagating_dependency(self):
-        rows = [r for r in release.read_allowlist() if r["artifact_id"] != "camunda-engine-spring-7"]
+        rows = [r for r in release.read_allowlist() if r["artifact_id"] != "unibpm-engine-spring-7"]
         errors = io.StringIO()
         with contextlib.redirect_stderr(errors), self.assertRaises(SystemExit):
             release.validate_allowlist(rows)
-        self.assertIn("requires non-allowlisted fork dependency org.camunda.bpm:camunda-engine-spring-7", errors.getvalue())
+        self.assertIn("requires non-allowlisted fork dependency com.unibpm.engine:unibpm-engine-spring-7", errors.getvalue())
 
     def test_retired_boot_version_property_is_rejected(self):
         snapshots = [
@@ -116,11 +116,11 @@ class Boot4ReleaseTest(unittest.TestCase):
                     self.assertIn("unapproved Boot 4 dependency declarations", errors.getvalue())
 
     def test_public_platform_bom_cannot_be_omitted_from_publication(self):
-        rows = [r for r in release.read_allowlist() if r["artifact_id"] != "camunda-bom-spring-boot-4"]
+        rows = [r for r in release.read_allowlist() if r["artifact_id"] != "unibpm-engine-bom-spring-boot-4"]
         errors = io.StringIO()
         with contextlib.redirect_stderr(errors), self.assertRaises(SystemExit):
             release.validate_allowlist(rows)
-        self.assertIn("camunda-bom-spring-boot-4", errors.getvalue())
+        self.assertIn("unibpm-engine-bom-spring-boot-4", errors.getvalue())
 
     def test_application_parent_rejects_inherited_dependency_downgrades(self):
         for xpath, value in (("m:parent/m:version", "4.0.7"),

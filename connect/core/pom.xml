@@ -1,29 +1,28 @@
 <project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
   <modelVersion>4.0.0</modelVersion>
 
-  <description>
-    Note: 7.24.0 is the last community edition release published on Maven Central. This library will not receive any new versions or releases. However, if you are interested in extended maintenance you could look into our enterprise edition. Get in touch with us: https://camunda.com/contact/
-  </description>
+  <description>Runtime module of UniBPM Engine.</description>
 
   <parent>
     <groupId>org.camunda.connect</groupId>
     <artifactId>camunda-connect-root</artifactId>
-    <version>7.25.2</version>
+    <version>7.25.3</version>
   </parent>
 
-  <artifactId>camunda-connect-core</artifactId>
-  <name>Camunda Platform - connect - core</name>
+  <groupId>com.unibpm.engine.connect</groupId>
+  <artifactId>unibpm-engine-connect-core</artifactId>
+  <name>UniBPM Engine - connect - core</name>
 
   <dependencies>
 
     <dependency>
-      <groupId>org.camunda.commons</groupId>
-      <artifactId>camunda-commons-logging</artifactId>
+      <groupId>com.unibpm.engine.commons</groupId>
+      <artifactId>unibpm-engine-commons-logging</artifactId>
     </dependency>
 
     <dependency>
-      <groupId>org.camunda.commons</groupId>
-      <artifactId>camunda-commons-utils</artifactId>
+      <groupId>com.unibpm.engine.commons</groupId>
+      <artifactId>unibpm-engine-commons-utils</artifactId>
     </dependency>
 
     <dependency>
@@ -78,7 +77,13 @@
             <artifactId>clirr-maven-plugin</artifactId>
             <version>2.8</version>
             <configuration>
-              <comparisonVersion>${connect.version.old}</comparisonVersion>
+              <comparisonArtifacts>
+                <comparisonArtifact>
+                  <groupId>org.camunda.connect</groupId>
+                  <artifactId>camunda-connect-core</artifactId>
+                  <version>${connect.version.old}</version>
+                </comparisonArtifact>
+              </comparisonArtifacts>
               <logResults>true</logResults>
               <excludes>
                 <exclude>org/camunda/connect/impl/**</exclude>

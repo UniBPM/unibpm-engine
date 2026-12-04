@@ -39,7 +39,7 @@ fi
 
 database_url="jdbc:postgresql://${PGHOST}:${PGPORT:-5432}/${PGDATABASE}"
 ./mvnw --batch-mode --no-transfer-progress \
-  -pl :camunda-engine \
+  -pl :unibpm-engine \
   -am \
   clean verify \
   -Pdatabase,postgresql \

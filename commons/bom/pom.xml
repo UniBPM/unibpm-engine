@@ -4,33 +4,31 @@
   <!-- HEADS-UP: Do not use camunda-parent as parent,
   it would introduce a cyclic dependency to this bom -->
   <parent>
-    <groupId>org.camunda.bpm</groupId>
-    <artifactId>camunda-root</artifactId>
-    <version>7.25.2</version>
+    <groupId>com.unibpm.engine</groupId>
+    <artifactId>unibpm-engine-root</artifactId>
+    <version>7.25.3</version>
     <relativePath>../../pom.xml</relativePath>
   </parent>
 
-  <groupId>org.camunda.commons</groupId>
-  <artifactId>camunda-commons-bom</artifactId>
-  <name>camunda Commons - Bom</name>
+  <groupId>com.unibpm.engine.commons</groupId>
+  <artifactId>unibpm-engine-commons-bom</artifactId>
+  <name>UniBPM Engine - Commons BOM</name>
   <packaging>pom</packaging>
 
-  <description>
-    Note: 7.24.0 is the last community edition release published on Maven Central. This library will not receive any new versions or releases. However, if you are interested in extended maintenance you could look into our enterprise edition. Get in touch with us: https://camunda.com/contact/
-  </description>
+  <description>Dependency management for the Commons reactor modules.</description>
 
   <dependencyManagement>
     <dependencies>
 
       <dependency>
-        <groupId>org.camunda.commons</groupId>
-        <artifactId>camunda-commons-logging</artifactId>
+        <groupId>com.unibpm.engine.commons</groupId>
+        <artifactId>unibpm-engine-commons-logging</artifactId>
         <version>${project.version}</version>
       </dependency>
 
       <dependency>
-        <groupId>org.camunda.commons</groupId>
-        <artifactId>camunda-commons-utils</artifactId>
+        <groupId>com.unibpm.engine.commons</groupId>
+        <artifactId>unibpm-engine-commons-utils</artifactId>
         <version>${project.version}</version>
       </dependency>
 
@@ -41,8 +39,8 @@
       </dependency>
 
       <dependency>
-        <groupId>org.camunda.commons</groupId>
-        <artifactId>camunda-commons-typed-values</artifactId>
+        <groupId>com.unibpm.engine.commons</groupId>
+        <artifactId>unibpm-engine-commons-typed-values</artifactId>
         <version>${project.version}</version>
       </dependency>
 

@@ -4,7 +4,7 @@
   <parent>
     <groupId>org.camunda.bpm.run</groupId>
     <artifactId>camunda-bpm-run-4-root</artifactId>
-    <version>7.25.2</version>
+    <version>7.25.3</version>
     <relativePath>..</relativePath>
   </parent>
   <artifactId>camunda-bpm-run-4-core</artifactId>
@@ -17,33 +17,33 @@
   </properties>
   <dependencies>
     <dependency>
-      <groupId>org.camunda.bpm.springboot</groupId>
-      <artifactId>camunda-bpm-spring-boot-starter-4</artifactId>
+      <groupId>com.unibpm.engine.springboot</groupId>
+      <artifactId>unibpm-engine-spring-boot-starter-4</artifactId>
     </dependency>
     <dependency>
-      <groupId>org.camunda.bpm</groupId>
-      <artifactId>camunda-engine-plugin-spin</artifactId>
+      <groupId>com.unibpm.engine</groupId>
+      <artifactId>unibpm-engine-plugin-spin</artifactId>
     </dependency>
     <dependency>
-      <groupId>org.camunda.bpm</groupId>
-      <artifactId>camunda-engine-plugin-connect</artifactId>
+      <groupId>com.unibpm.engine</groupId>
+      <artifactId>unibpm-engine-plugin-connect</artifactId>
     </dependency>
     <dependency>
-      <groupId>org.camunda.connect</groupId>
-      <artifactId>camunda-connect-soap-http-client</artifactId>
+      <groupId>com.unibpm.engine.connect</groupId>
+      <artifactId>unibpm-engine-connect-soap-http-client</artifactId>
       <scope>runtime</scope>
     </dependency>
     <dependency>
-      <groupId>org.camunda.spin</groupId>
-      <artifactId>camunda-spin-dataformat-xml-dom-jakarta</artifactId>
+      <groupId>com.unibpm.engine.spin</groupId>
+      <artifactId>unibpm-engine-spin-dataformat-xml-dom-jakarta</artifactId>
     </dependency>
     <dependency>
       <groupId>org.camunda.bpm.identity</groupId>
       <artifactId>camunda-identity-ldap</artifactId>
     </dependency>
     <dependency>
-      <groupId>org.camunda.bpm.springboot</groupId>
-      <artifactId>camunda-bpm-spring-boot-starter-4-rest</artifactId>
+      <groupId>com.unibpm.engine.springboot</groupId>
+      <artifactId>unibpm-engine-spring-boot-starter-4-rest</artifactId>
     </dependency>
     <dependency>
       <groupId>org.springframework.boot</groupId>
@@ -94,8 +94,8 @@
       </exclusions>
     </dependency>
     <dependency>
-      <groupId>org.camunda.spin</groupId>
-      <artifactId>camunda-spin-dataformat-json-jackson</artifactId>
+      <groupId>com.unibpm.engine.spin</groupId>
+      <artifactId>unibpm-engine-spin-dataformat-json-jackson</artifactId>
     </dependency>
     <dependency>
       <groupId>org.springframework.boot</groupId>
@@ -131,8 +131,8 @@
           <layout>ZIP</layout>
           <excludes>
             <exclude>
-              <groupId>org.camunda.bpm.springboot</groupId>
-              <artifactId>camunda-bpm-spring-boot-starter-4-rest</artifactId>
+              <groupId>com.unibpm.engine.springboot</groupId>
+              <artifactId>unibpm-engine-spring-boot-starter-4-rest</artifactId>
             </exclude>
           </excludes>
         </configuration>

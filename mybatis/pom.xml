@@ -4,12 +4,13 @@
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
   <modelVersion>4.0.0</modelVersion>
   <parent>
-    <groupId>org.camunda.bpm</groupId>
-    <artifactId>camunda-parent</artifactId>
-    <version>7.25.2</version>
+    <groupId>com.unibpm.engine</groupId>
+    <artifactId>unibpm-engine-parent</artifactId>
+    <version>7.25.3</version>
     <relativePath>../parent/pom.xml</relativePath>
   </parent>
-  <artifactId>camunda-mybatis</artifactId>
+  <groupId>com.unibpm.engine</groupId>
+  <artifactId>unibpm-engine-mybatis</artifactId>
   <name>UniBPM Engine - MyBatis</name>
   <description>MyBatis with the compatible SQL mapper and the updated embedded OGNL and Javassist libraries.</description>
 

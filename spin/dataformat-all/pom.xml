@@ -8,7 +8,7 @@
   <parent>
     <groupId>org.camunda.spin</groupId>
     <artifactId>camunda-spin-root</artifactId>
-    <version>7.25.2</version>
+    <version>7.25.3</version>
   </parent>
 
   <artifactId>camunda-spin-dataformat-all</artifactId>
@@ -25,8 +25,8 @@
   <dependencies>
 
     <dependency>
-      <groupId>org.camunda.spin</groupId>
-      <artifactId>camunda-spin-dataformat-json-jackson</artifactId>
+      <groupId>com.unibpm.engine.spin</groupId>
+      <artifactId>unibpm-engine-spin-dataformat-json-jackson</artifactId>
     </dependency>
 
     <dependency>
@@ -64,8 +64,8 @@
               <promoteTransitiveDependencies>true</promoteTransitiveDependencies>
               <artifactSet>
                 <excludes>
-                  <exclude>org.camunda.commons:*</exclude>
-                  <exclude>org.camunda.spin:camunda-spin-core</exclude>
+                  <exclude>com.unibpm.engine.commons:*</exclude>
+                  <exclude>com.unibpm.engine.spin:unibpm-engine-spin-core</exclude>
                   <exclude>org.slf4j:*</exclude>
                 </excludes>
               </artifactSet>
@@ -140,7 +140,10 @@
         <configuration>
           <includeDependencySources>true</includeDependencySources>
           <includeTransitiveDependencySources>true</includeTransitiveDependencySources>
-          <dependencySourceIncludes><include>org.camunda.spin:*</include></dependencySourceIncludes>
+          <dependencySourceIncludes>
+            <include>com.unibpm.engine.spin:*</include>
+            <include>org.camunda.spin:*</include>
+          </dependencySourceIncludes>
           <additionalDependencies>
            <additionalDependency>
              <groupId>junit</groupId>

@@ -4,7 +4,7 @@
   <parent>
     <groupId>org.camunda.bpm.springboot.project</groupId>
     <artifactId>camunda-bpm-spring-boot-4-starter-root</artifactId>
-    <version>7.25.2</version>
+    <version>7.25.3</version>
   </parent>
   <groupId>org.camunda.bpm.springboot</groupId>
   <artifactId>camunda-bpm-spring-boot-starter-4-test</artifactId>
@@ -31,8 +31,8 @@
       </exclusions>
     </dependency>
     <dependency>
-      <groupId>org.camunda.bpm</groupId>
-      <artifactId>camunda-engine</artifactId>
+      <groupId>com.unibpm.engine</groupId>
+      <artifactId>unibpm-engine</artifactId>
       <scope>provided</scope>
     </dependency>
     <dependency>

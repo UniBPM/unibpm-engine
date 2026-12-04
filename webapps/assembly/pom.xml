@@ -6,7 +6,7 @@
   <parent>
     <groupId>org.camunda.bpm.webapp</groupId>
     <artifactId>camunda-webapp-root</artifactId>
-    <version>7.25.2</version>
+    <version>7.25.3</version>
     <relativePath>../</relativePath>
   </parent>
 
@@ -226,24 +226,24 @@
           <artifactId>jboss-jaxrs-api_2.1_spec</artifactId>
         </dependency>
         <dependency>
-          <groupId>org.camunda.bpm</groupId>
-          <artifactId>camunda-engine</artifactId>
+          <groupId>com.unibpm.engine</groupId>
+          <artifactId>unibpm-engine</artifactId>
         </dependency>
         <dependency>
-          <groupId>org.camunda.bpm</groupId>
-          <artifactId>camunda-engine-plugin-spin</artifactId>
+          <groupId>com.unibpm.engine</groupId>
+          <artifactId>unibpm-engine-plugin-spin</artifactId>
         </dependency>
         <dependency>
-          <groupId>org.camunda.spin</groupId>
-          <artifactId>camunda-spin-dataformat-json-jackson</artifactId>
+          <groupId>com.unibpm.engine.spin</groupId>
+          <artifactId>unibpm-engine-spin-dataformat-json-jackson</artifactId>
         </dependency>
         <dependency>
           <groupId>org.camunda.spin</groupId>
           <artifactId>camunda-spin-dataformat-xml-dom</artifactId>
         </dependency>
         <dependency>
-          <groupId>org.camunda.bpm</groupId>
-          <artifactId>camunda-engine-plugin-connect</artifactId>
+          <groupId>com.unibpm.engine</groupId>
+          <artifactId>unibpm-engine-plugin-connect</artifactId>
         </dependency>
         <dependency>
           <groupId>org.camunda.bpm.identity</groupId>
@@ -395,8 +395,8 @@
       <!-- imports the DbSchemaPrefixTestHelper class -->
       <dependencies>
         <dependency>
-          <groupId>org.camunda.bpm</groupId>
-          <artifactId>camunda-engine</artifactId>
+          <groupId>com.unibpm.engine</groupId>
+          <artifactId>unibpm-engine</artifactId>
           <version>${project.version}</version>
           <scope>test</scope>
           <classifier>tests</classifier>

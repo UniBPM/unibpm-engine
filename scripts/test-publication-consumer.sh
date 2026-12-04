@@ -7,7 +7,7 @@ cd "$repo_root"
 ./scripts/verify-build-toolchain.sh
 ./scripts/verify-publication-manifest.sh
 
-fork_version="7.25.2"
+fork_version="7.25.3"
 allowlist="ci/maven-publication-allowlist.txt"
 audit_root="$(mktemp -d "${TMPDIR:-/tmp}/unibpm-publication-consumer.XXXXXX")"
 staging_repo="$audit_root/repository"
@@ -78,8 +78,8 @@ if actual != expected:
     raise SystemExit(f"staging coordinate mismatch: missing={sorted(expected-actual)} extra={sorted(actual-expected)}")
 if any(path.suffix == ".war" for path in repository.rglob("*.war")):
     raise SystemExit("unsupported WAR entered the local staging repository")
-webjar = repository / "org/camunda/bpm/webapp/camunda-webapp-webjar" / version / f"camunda-webapp-webjar-{version}.jar"
-classes = repository / "org/camunda/bpm/webapp/camunda-webapp-jakarta" / version / f"camunda-webapp-jakarta-{version}-classes.jar"
+webjar = repository / "com/unibpm/engine/webapp/unibpm-engine-webapp-webjar" / version / f"unibpm-engine-webapp-webjar-{version}.jar"
+classes = repository / "com/unibpm/engine/webapp/unibpm-engine-webapp-jakarta-classes" / version / f"unibpm-engine-webapp-jakarta-classes-{version}-classes.jar"
 if not webjar.is_file() or not classes.is_file():
     raise SystemExit("required Webjar or Jakarta classes classifier is missing from staging")
 print("PASS: local staging contains exactly 47 allowlisted coordinates and no WAR")
@@ -120,8 +120,8 @@ path.write_text(f'''<?xml version="1.0" encoding="UTF-8"?>
   <dependencyManagement>
     <dependencies>
       <dependency>
-        <groupId>org.camunda.bpm</groupId>
-        <artifactId>camunda-bom-spring-boot-4</artifactId>
+        <groupId>com.unibpm.engine</groupId>
+        <artifactId>unibpm-engine-bom-spring-boot-4</artifactId>
         <version>{version}</version>
         <type>pom</type><scope>import</scope>
       </dependency>
@@ -129,44 +129,44 @@ path.write_text(f'''<?xml version="1.0" encoding="UTF-8"?>
   </dependencyManagement>
   <dependencies>
     <dependency>
-      <groupId>org.camunda.bpm.extension</groupId>
-      <artifactId>camunda-platform-7-keycloak-spring-7</artifactId>
+      <groupId>com.unibpm.engine.extension</groupId>
+      <artifactId>unibpm-engine-keycloak-spring-7</artifactId>
     </dependency>
     <dependency>
       <groupId>org.apache.httpcomponents.core5</groupId>
       <artifactId>httpcore5-h2</artifactId>
     </dependency>
     <dependency>
-      <groupId>org.camunda.bpm</groupId>
-      <artifactId>camunda-engine-plugin-connect</artifactId>
+      <groupId>com.unibpm.engine</groupId>
+      <artifactId>unibpm-engine-plugin-connect</artifactId>
     </dependency>
     <dependency>
-      <groupId>org.camunda.connect</groupId>
-      <artifactId>camunda-connect-soap-http-client</artifactId>
+      <groupId>com.unibpm.engine.connect</groupId>
+      <artifactId>unibpm-engine-connect-soap-http-client</artifactId>
     </dependency>
     <dependency>
-      <groupId>org.camunda.spin</groupId>
-      <artifactId>camunda-spin-dataformat-xml-dom-jakarta</artifactId>
+      <groupId>com.unibpm.engine.spin</groupId>
+      <artifactId>unibpm-engine-spin-dataformat-xml-dom-jakarta</artifactId>
     </dependency>
     <dependency>
-      <groupId>org.camunda.bpm.springboot</groupId>
-      <artifactId>camunda-bpm-spring-boot-starter-4-rest</artifactId>
+      <groupId>com.unibpm.engine.springboot</groupId>
+      <artifactId>unibpm-engine-spring-boot-starter-4-rest</artifactId>
     </dependency>
     <dependency>
-      <groupId>org.camunda.bpm.springboot</groupId>
-      <artifactId>camunda-bpm-spring-boot-starter-4-webapp</artifactId>
+      <groupId>com.unibpm.engine.springboot</groupId>
+      <artifactId>unibpm-engine-spring-boot-starter-4-webapp</artifactId>
     </dependency>
     <dependency>
-      <groupId>org.camunda.spin</groupId>
-      <artifactId>camunda-spin-dataformat-json-jackson</artifactId>
+      <groupId>com.unibpm.engine.spin</groupId>
+      <artifactId>unibpm-engine-spin-dataformat-json-jackson</artifactId>
     </dependency>
     <dependency>
-      <groupId>org.camunda.bpm</groupId>
-      <artifactId>camunda-engine-plugin-spin</artifactId>
+      <groupId>com.unibpm.engine</groupId>
+      <artifactId>unibpm-engine-plugin-spin</artifactId>
     </dependency>
     <dependency>
-      <groupId>org.camunda.bpm.model</groupId>
-      <artifactId>camunda-bpmn-model</artifactId>
+      <groupId>com.unibpm.engine.model</groupId>
+      <artifactId>unibpm-engine-bpmn-model</artifactId>
     </dependency>
     <dependency>
       <groupId>org.springframework.boot</groupId>
@@ -303,18 +303,18 @@ try:
 except ValueError as error:
     raise SystemExit(str(error)) from error
 required = [
-    f"org.camunda.bpm.webapp:camunda-webapp-webjar:jar:{version}",
-    f"org.camunda.bpm.webapp:camunda-webapp-jakarta:jar:classes:{version}",
-    f"org.camunda.bpm:camunda-engine-rest-core-jakarta:jar:{version}",
-    f"org.camunda.bpm:camunda-mybatis:jar:{version}",
-    f"org.camunda.bpm:camunda-engine-spring-7:jar:{version}",
-    f"org.camunda.spin:camunda-spin-dataformat-json-jackson:jar:{version}",
-    f"org.camunda.spin:camunda-spin-dataformat-xml-dom-jakarta:jar:{version}",
-    f"org.camunda.bpm:camunda-engine-plugin-connect:jar:{version}",
-    f"org.camunda.connect:camunda-connect-core:jar:{version}",
-    f"org.camunda.connect:camunda-connect-http-client:jar:{version}",
-    f"org.camunda.connect:camunda-connect-soap-http-client:jar:{version}",
-    f"org.camunda.bpm.extension:camunda-platform-7-keycloak-spring-7:jar:{version}",
+    f"com.unibpm.engine.webapp:unibpm-engine-webapp-webjar:jar:{version}",
+    f"com.unibpm.engine.webapp:unibpm-engine-webapp-jakarta-classes:jar:classes:{version}",
+    f"com.unibpm.engine:unibpm-engine-rest-core-jakarta:jar:{version}",
+    f"com.unibpm.engine:unibpm-engine-mybatis:jar:{version}",
+    f"com.unibpm.engine:unibpm-engine-spring-7:jar:{version}",
+    f"com.unibpm.engine.spin:unibpm-engine-spin-dataformat-json-jackson:jar:{version}",
+    f"com.unibpm.engine.spin:unibpm-engine-spin-dataformat-xml-dom-jakarta:jar:{version}",
+    f"com.unibpm.engine:unibpm-engine-plugin-connect:jar:{version}",
+    f"com.unibpm.engine.connect:unibpm-engine-connect-core:jar:{version}",
+    f"com.unibpm.engine.connect:unibpm-engine-connect-http-client:jar:{version}",
+    f"com.unibpm.engine.connect:unibpm-engine-connect-soap-http-client:jar:{version}",
+    f"com.unibpm.engine.extension:unibpm-engine-keycloak-spring-7:jar:{version}",
 ]
 supported = {(group, artifact) for group, artifact, _, _ in RUNTIME_ARTIFACTS}
 if re.search(r"org.camunda.bpm.extension:camunda-platform-7-keycloak:jar:", tree):
@@ -329,18 +329,16 @@ for raw in tree.splitlines():
     spring = re.search(r"org.springframework:spring-[^:]+:jar:([^:]+):", raw)
     if spring and not spring.group(1).startswith("7."):
         raise SystemExit(f"mixed Spring Framework versions: {raw}")
-    marker = raw.find("org.camunda.")
-    if marker < 0:
-        continue
-    coordinate = raw[marker:].strip()
+    coordinate = raw.lstrip(" |+\\-").strip()
     fields = coordinate.split(":")
     if len(fields) not in {5, 6}:
         continue
     group, artifact = fields[0], fields[1]
-    fork_owned = group == "org.camunda.bpm" or group.startswith("org.camunda.bpm.") or group in {
+    if group == "org.camunda.bpm" or group.startswith("org.camunda.bpm.") or group in {
         "org.camunda.commons", "org.camunda.connect", "org.camunda.spin"
-    }
-    if not fork_owned:
+    }:
+        raise SystemExit(f"original Camunda dependency resolved alongside UniBPM: {coordinate}")
+    if group != "com.unibpm.engine" and not group.startswith("com.unibpm.engine."):
         continue
     actual_version = fields[-2]
     if actual_version != version:
@@ -368,7 +366,7 @@ ET.register_namespace("", ns)
 q = lambda name: "{" + ns + "}" + name
 base = ET.parse(sys.argv[1]).getroot()
 for directory, group, artifact, version, keep_import in (
-    (sys.argv[2], "org.camunda.bpm", "camunda-spring-boot-4-parent", sys.argv[4], False),
+    (sys.argv[2], "com.unibpm.engine", "unibpm-engine-spring-boot-4-parent", sys.argv[4], False),
     (sys.argv[3], "org.springframework.boot", "spring-boot-starter-parent", "4.1.3", True),
 ):
     root = copy.deepcopy(base)
@@ -435,7 +433,7 @@ root = ET.parse(sys.argv[1]).getroot()
 root.find(q("artifactId")).text += "-core"
 dependencies = root.find(q("dependencies"))
 dependencies.clear()
-entries = [("org.camunda.bpm.springboot", "camunda-bpm-spring-boot-starter-4", None),
+entries = [("com.unibpm.engine.springboot", "unibpm-engine-spring-boot-starter-4", None),
            ("com.h2database", "h2", "test"), ("junit", "junit", "test")]
 for group, artifact, scope in entries:
     dep = ET.SubElement(dependencies, q("dependency"))
@@ -454,15 +452,23 @@ cp "$core_consumer_dir"/target/surefire-reports/TEST-*.xml "build/reports/public
 if [[ "${UNIBPM_GENERATE_SBOM:-false}" == "true" ]]; then
   python3 scripts/ci/merge_release_sboms.py \
     build/reports/unibpm-release-sbom-boot4.cdx.json \
-    "$staging_repo/org/camunda/bpm/camunda-mybatis/$fork_version/camunda-mybatis-$fork_version.jar" \
+    "$staging_repo/com/unibpm/engine/unibpm-engine-mybatis/$fork_version/unibpm-engine-mybatis-$fork_version.jar" \
     build/reports/unibpm-release-sbom.cdx.json
   python3 scripts/ci/verify_release_sbom.py build/reports/unibpm-release-sbom.cdx.json
+fi
+
+if [[ "${UNIBPM_VERIFY_CLIRR:-false}" == "true" ]]; then
+  python3 scripts/ci/verify_clirr.py \
+    --repository "$staging_repo" \
+    --maven-cache "$fresh_m2" \
+    --settings "$consumer_settings" \
+    --reports build/reports/clirr
 fi
 
 cat > build/reports/publication-consumer-smoke.txt <<'EOF'
 UniBPM publication consumer smoke test
 Result: SUCCESS
-Fork version: 7.25.2
+Fork version: 7.25.3
 Staged publication coordinates: 47
 Fresh Maven dependency cache: YES
 dependency:tree: SUCCESS

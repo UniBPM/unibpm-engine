@@ -88,14 +88,11 @@ def create() -> None:
     print(f"PASS: packaged exactly {len(expected)} allowlisted runtime build outputs for isolated CI jobs")
 
 
-def read_manifest() -> dict[str, str]:
+def verify_manifest(evidence: object, pipeline: dict, reactor_report: Path) -> dict[str, str]:
     paths, poms = allowlisted_paths()
-    if not ARCHIVE.is_file() or not MANIFEST.is_file():
-        raise SystemExit("publication input archive or integrity manifest is missing")
-    evidence = json.loads(MANIFEST.read_text(encoding="utf-8"))
     if not isinstance(evidence, dict) or evidence.get("format") != 2:
         raise SystemExit("unsupported publication input manifest format")
-    if evidence.get("pipeline") != pipeline_context():
+    if evidence.get("pipeline") != pipeline:
         raise SystemExit("publication inputs are from a different commit or pipeline")
     if evidence.get("allowlist_sha256") != sha256(ALLOWLIST):
         raise SystemExit("publication allowlist differs from the verified build inputs")
@@ -104,9 +101,16 @@ def read_manifest() -> dict[str, str]:
         raise SystemExit("publication input integrity manifest does not match the allowlist")
     if evidence.get("poms") != {str(path): sha256(ROOT / path) for path in poms}:
         raise SystemExit("publication POMs differ from the verified build inputs")
-    if not REACTOR_REPORT.is_file() or evidence.get("reactor_report_sha256") != sha256(REACTOR_REPORT):
+    if not reactor_report.is_file() or evidence.get("reactor_report_sha256") != sha256(reactor_report):
         raise SystemExit("verification reactor report differs from the verified build inputs")
     return recorded
+
+
+def read_manifest() -> dict[str, str]:
+    if not ARCHIVE.is_file() or not MANIFEST.is_file():
+        raise SystemExit("publication input archive or integrity manifest is missing")
+    evidence = json.loads(MANIFEST.read_text(encoding="utf-8"))
+    return verify_manifest(evidence, pipeline_context(), REACTOR_REPORT)
 
 
 def consumer_marker() -> str:

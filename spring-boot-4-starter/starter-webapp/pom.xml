@@ -4,10 +4,10 @@
   <parent>
     <groupId>org.camunda.bpm.springboot.project</groupId>
     <artifactId>camunda-bpm-spring-boot-4-starter-root</artifactId>
-    <version>7.25.2</version>
+    <version>7.25.3</version>
   </parent>
-  <groupId>org.camunda.bpm.springboot</groupId>
-  <artifactId>camunda-bpm-spring-boot-starter-4-webapp</artifactId>
+  <groupId>com.unibpm.engine.springboot</groupId>
+  <artifactId>unibpm-engine-spring-boot-starter-4-webapp</artifactId>
   <name>UniBPM - Spring Boot 4 Starter - Webapps</name>
   <dependencies>
     <dependency>
@@ -16,18 +16,18 @@
       <scope>test</scope>
     </dependency>
     <dependency>
-      <groupId>org.camunda.bpm.springboot</groupId>
-      <artifactId>camunda-bpm-spring-boot-starter-4-rest</artifactId>
+      <groupId>com.unibpm.engine.springboot</groupId>
+      <artifactId>unibpm-engine-spring-boot-starter-4-rest</artifactId>
       <scope>test</scope>
     </dependency>
     <dependency>
-      <groupId>org.camunda.bpm</groupId>
-      <artifactId>camunda-engine-plugin-spin</artifactId>
+      <groupId>com.unibpm.engine</groupId>
+      <artifactId>unibpm-engine-plugin-spin</artifactId>
       <scope>test</scope>
     </dependency>
     <dependency>
-      <groupId>org.camunda.spin</groupId>
-      <artifactId>camunda-spin-dataformat-json-jackson</artifactId>
+      <groupId>com.unibpm.engine.spin</groupId>
+      <artifactId>unibpm-engine-spin-dataformat-json-jackson</artifactId>
       <scope>test</scope>
     </dependency>
     <dependency>
@@ -37,18 +37,18 @@
     </dependency>
     <dependency>
       <groupId>${project.groupId}</groupId>
-      <artifactId>camunda-bpm-spring-boot-starter-4-webapp-core</artifactId>
+      <artifactId>unibpm-engine-spring-boot-starter-4-webapp-core</artifactId>
       <version>${project.version}</version>
     </dependency>
     <dependency>
       <artifactId>camunda-bpm-spring-boot-starter-4-test</artifactId>
-      <groupId>${project.groupId}</groupId>
+      <groupId>org.camunda.bpm.springboot</groupId>
       <version>${project.version}</version>
       <scope>test</scope>
     </dependency>
     <dependency>
-      <groupId>org.camunda.bpm.webapp</groupId>
-      <artifactId>camunda-webapp-webjar</artifactId>
+      <groupId>com.unibpm.engine.webapp</groupId>
+      <artifactId>unibpm-engine-webapp-webjar</artifactId>
     </dependency>
     <dependency>
       <groupId>com.h2database</groupId>

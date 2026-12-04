@@ -14,7 +14,7 @@
   <parent>
     <groupId>org.camunda.bpm</groupId>
     <artifactId>camunda-external-task-client-root</artifactId>
-    <version>7.25.2</version>
+    <version>7.25.3</version>
   </parent>
 
   <dependencyManagement>
@@ -40,13 +40,13 @@
 
     <!-- mandatory dependencies -->
     <dependency>
-      <groupId>org.camunda.commons</groupId>
-      <artifactId>camunda-commons-logging</artifactId>
+      <groupId>com.unibpm.engine.commons</groupId>
+      <artifactId>unibpm-engine-commons-logging</artifactId>
     </dependency>
 
     <dependency>
-      <groupId>org.camunda.commons</groupId>
-      <artifactId>camunda-commons-typed-values</artifactId>
+      <groupId>com.unibpm.engine.commons</groupId>
+      <artifactId>unibpm-engine-commons-typed-values</artifactId>
     </dependency>
 
     <dependency>
@@ -87,8 +87,8 @@
     </dependency>
 
     <dependency>
-      <groupId>org.camunda.bpm.model</groupId>
-      <artifactId>camunda-bpmn-model</artifactId>
+      <groupId>com.unibpm.engine.model</groupId>
+      <artifactId>unibpm-engine-bpmn-model</artifactId>
       <scope>test</scope>
     </dependency>
 
@@ -121,8 +121,8 @@
     </dependency>
 
     <dependency>
-      <groupId>org.camunda.bpm</groupId>
-      <artifactId>camunda-engine</artifactId>
+      <groupId>com.unibpm.engine</groupId>
+      <artifactId>unibpm-engine</artifactId>
       <scope>test</scope>
     </dependency>
 
@@ -133,14 +133,14 @@
     </dependency>
 
     <dependency>
-      <groupId>org.camunda.bpm</groupId>
-      <artifactId>camunda-engine-plugin-spin</artifactId>
+      <groupId>com.unibpm.engine</groupId>
+      <artifactId>unibpm-engine-plugin-spin</artifactId>
       <scope>test</scope>
     </dependency>
 
     <dependency>
-      <groupId>org.camunda.bpm</groupId>
-      <artifactId>camunda-engine-plugin-connect</artifactId>
+      <groupId>com.unibpm.engine</groupId>
+      <artifactId>unibpm-engine-plugin-connect</artifactId>
       <scope>test</scope>
     </dependency>
 
@@ -150,12 +150,12 @@
       <scope>test</scope>
       <exclusions>
         <exclusion>
-          <groupId>org.camunda.connect</groupId>
-          <artifactId>camunda-connect-http-client</artifactId>
+          <groupId>com.unibpm.engine.connect</groupId>
+          <artifactId>unibpm-engine-connect-http-client</artifactId>
         </exclusion>
         <exclusion>
-          <groupId>org.camunda.connect</groupId>
-          <artifactId>camunda-connect-soap-http-client</artifactId>
+          <groupId>com.unibpm.engine.connect</groupId>
+          <artifactId>unibpm-engine-connect-soap-http-client</artifactId>
         </exclusion>
       </exclusions>
     </dependency>

@@ -28,7 +28,7 @@ fork_version="$(awk -F'|' '
     for (version in versions) print version
   }
 ' ci/maven-publication-allowlist.txt)"
-if [[ "$fork_version" != "7.25.2" ]]; then
+if [[ "$fork_version" != "7.25.3" ]]; then
   echo "ERROR: allowlisted fork version is not the approved release version" >&2
   exit 1
 fi
@@ -37,7 +37,7 @@ policy_args=(--target-version "$fork_version")
 coordinate_count=0
 while IFS='|' read -r kind module_path group_id artifact_id version packaging classifier expected_output publication_reason consumer_path; do
   [[ "$kind" == "kind" || -z "$kind" || "$kind" == \#* ]] && continue
-  gitlab_package_name="${group_id//./\/}/$artifact_id"
+  gitlab_package_name="${group_id//.//}/$artifact_id"
   policy_args+=(--package-name "$gitlab_package_name")
   coordinate_count="$((coordinate_count + 1))"
 done < ci/maven-publication-allowlist.txt

@@ -35,11 +35,11 @@ default:
     - unset MAVEN_CONFIG
     - ./scripts/ci/install-ci-tools.sh
     - ./scripts/ci/prepare-baseline.sh
-  cache:
+  cache: &maven-dependency-cache
     key: "unibpm-maven-java17-${CI_COMMIT_REF_SLUG}"
     paths:
       - .m2/repository/
-    policy: pull-push
+    policy: pull
 
 .fork-verification:
   rules:
@@ -53,6 +53,9 @@ default:
     - if: '$CI_COMMIT_TAG =~ /^7\.25\.[0-9]+$/ && $CI_COMMIT_REF_PROTECTED == "true"'
       variables:
         PREPARE_PUBLIC_MAVEN: "true"
+    - if: '$CI_PIPELINE_SOURCE == "web" && $CI_COMMIT_BRANCH == "development" && $CI_COMMIT_REF_PROTECTED == "true" && $UNIBPM_PREPARE_RELEASE_CANDIDATE == "true"'
+      variables:
+        PREPARE_MAVEN_CANDIDATE: "true"
     - !reference [.fork-verification, rules]
 
 .development-release:
@@ -135,9 +138,16 @@ fork:negative-controls:
 fork:maven-verify:
   extends: .public-maven-verification
   stage: test
+  cache:
+    <<: *maven-dependency-cache
+    policy: pull-push
   script:
     - |
       if [ "${PREPARE_PUBLIC_MAVEN:-}" = true ]; then
+        python3 scripts/ci/reuse_maven_verification.py || exit 1
+        exit 0
+      fi
+      if [ "${PREPARE_MAVEN_CANDIDATE:-}" = true ]; then
         ./scripts/verify-supported-scope.sh --public-release
       else
         ./scripts/verify-supported-scope.sh
@@ -150,8 +160,8 @@ fork:maven-verify:
       > build/reports/webapp-dependencies.cdx.json
     - python3 scripts/ci/publication_input_bundle.py create
     - |
-      if [ "${PREPARE_PUBLIC_MAVEN:-}" = true ]; then
-        python3 scripts/ci/publish_maven_central.py --prepare
+      if [ "${PREPARE_MAVEN_CANDIDATE:-}" = true ]; then
+        python3 scripts/ci/reuse_maven_verification.py --record
       fi
   artifacts:
     when: always
@@ -168,6 +178,9 @@ fork:maven-verify:
       - target/public-maven/unibpm-engine-public.json
       - '**/target/surefire-reports/*.xml'
       - '**/target/failsafe-reports/*.xml'
+    exclude:
+      # Only fork:fresh-consumer produces this pipeline's verified report.
+      - build/reports/publication-consumer-smoke.txt
 
 fork:fresh-consumer:
   extends: .public-maven-verification
@@ -179,11 +192,13 @@ fork:fresh-consumer:
   script:
     - ./scripts/verify-build-toolchain.sh
     - python3 scripts/ci/publication_input_bundle.py restore
-    - UNIBPM_GENERATE_SBOM=true ./scripts/test-publication-consumer.sh
+    - UNIBPM_GENERATE_SBOM=true UNIBPM_VERIFY_CLIRR=true ./scripts/test-publication-consumer.sh
     - python3 scripts/ci/publication_input_bundle.py record-consumer
     - |
       if [ "${PREPARE_PUBLIC_MAVEN:-}" = true ]; then
         python3 scripts/ci/publish_maven_central.py --verify-consumer
+      elif [ "${PREPARE_MAVEN_CANDIDATE:-}" = true ]; then
+        python3 scripts/ci/publish_maven_central.py --verify-candidate-consumer
       else
         python3 scripts/ci/publish_maven_central.py --verify-development-consumer
       fi
@@ -204,6 +219,7 @@ fork:fresh-consumer:
       - target/public-maven/unibpm-engine-public.json
       - build/reports/publication-consumer-4/
       - build/reports/publication-consumer-4-parent/
+      - build/reports/clirr/
       - build/reports/public-maven-consumers/
       - build/reports/unibpm-public-maven-sbom.cdx.json
       - build/reports/sbom-consumer-inputs.sha256
@@ -295,12 +311,8 @@ fork:sbom:
       - target/public-maven/unibpm-engine-public.zip
 
 fork:dependency-scan:
+  extends: .public-maven-verification
   stage: security
-  rules:
-    - if: '$CI_COMMIT_TAG =~ /^7\.25\.[0-9]+$/ && $CI_COMMIT_REF_PROTECTED == "true"'
-      variables:
-        PREPARE_PUBLIC_MAVEN: "true"
-    - !reference [.fork-verification, rules]
   needs:
     - job: fork:sbom
       artifacts: true
@@ -308,7 +320,7 @@ fork:dependency-scan:
   script:
     - |
       status=0
-      if [ "${PREPARE_PUBLIC_MAVEN:-}" = true ]; then
+      if [ "${PREPARE_PUBLIC_MAVEN:-}" = true ] || [ "${PREPARE_MAVEN_CANDIDATE:-}" = true ]; then
         sha256sum -c build/reports/sbom-publication-inputs.sha256 || exit 1
         archive=target/public-maven/unibpm-engine-public.zip
         python3 scripts/ci/run_dependency_scan.py --public-archive "$archive" || status=1
@@ -391,8 +403,10 @@ release:maven-publish:
   stage: publish
   interruptible: false
   resource_group: unibpm-maven-release
+  variables:
+    CI_DEBUG_TRACE: "false"
   rules:
-    - if: '$CI_COMMIT_BRANCH == "development" && $CI_COMMIT_TAG == null && $CI_COMMIT_REF_PROTECTED == "true"'
+    - if: '$CI_COMMIT_BRANCH == "development" && $CI_COMMIT_TAG == null && $CI_COMMIT_REF_PROTECTED == "true" && $CI_PIPELINE_SOURCE == "web" && $UNIBPM_PREPARE_RELEASE_CANDIDATE == "true"'
       when: manual
       allow_failure: false
     - when: never
@@ -408,7 +422,7 @@ release:maven-publish:
     - job: fork:negative-controls
       artifacts: false
     - job: fork:maven-verify
-      artifacts: false
+      artifacts: true
     - job: fork:fresh-consumer
       artifacts: true
     - job: fork:postgresql16
@@ -418,12 +432,13 @@ release:maven-publish:
     - job: fork:sbom
       artifacts: false
     - job: fork:dependency-scan
-      artifacts: false
+      artifacts: true
     - job: fork:docker-scope
       artifacts: false
     - job: release:maven-policy
       artifacts: true
   script:
+    - python3 scripts/ci/reuse_maven_verification.py --verify-handoff
     - ./scripts/publish-allowlisted-artifacts.sh
   artifacts:
     when: always
@@ -433,10 +448,17 @@ release:maven-publish:
       - build/reports/publication-consumer-smoke.txt
       - build/reports/publication-checksums.sha256
       - build/reports/publication-progress.tsv
+      - build/reports/publication-inputs.tar.gz
       - build/reports/publication-inputs.json
       - build/reports/maven-publication-receipt.json
       - build/reports/maven-publication-receipt.txt
+      - build/reports/maven-release-candidate.json
       - build/reports/verification-reactor.txt
+      - build/reports/unibpm-run-4-sbom.cdx.json
+      - build/reports/webapp-dependencies.cdx.json
+      - target/public-maven/unibpm-engine-public.zip
+      - distro/run-4/distro/target/*.zip
+      - distro/run-4/distro/target/*.tar.gz
 
 release:central-prepare:
   stage: release-check
@@ -528,6 +550,24 @@ release:public-maven-sign:
       - target/public-maven/unibpm-engine-public-signed.json
       - target/public-maven/unibpm-engine-central-*.zip
 
+release:central-preflight:
+  stage: validate
+  cache: []
+  dependencies: []
+  variables:
+    CI_DEBUG_TRACE: "false"
+  environment:
+    name: maven-central
+    action: verify
+  rules:
+    - if: '$CI_COMMIT_TAG =~ /^7\.25\.[0-9]+$/ && $CI_COMMIT_REF_PROTECTED == "true"'
+    - when: never
+  before_script:
+    - set +x
+    - ./scripts/ci/install-ci-tools.sh
+  script:
+    - python3 scripts/ci/publish_maven_central.py --preflight
+
 release:central-publish:
   extends: .public-tag-publish
   resource_group: unibpm-maven-central-release
@@ -535,13 +575,51 @@ release:central-publish:
     name: maven-central
     url: https://central.sonatype.com/publishing/deployments
   needs:
+    - job: release:central-preflight
+      artifacts: false
     - job: release:public-sources
       artifacts: true
     - job: release:public-maven-sign
       artifacts: true
   script:
     - ./scripts/ci/install-ci-tools.sh
-    - python3 scripts/ci/publish_maven_central.py
+    - python3 scripts/ci/publish_maven_central.py --upload-only
+  artifacts:
+    when: always
+    expire_in: 1 year
+    paths:
+      - build/reports/maven-central-upload.json
+
+release:central-verify:
+  stage: publish
+  interruptible: false
+  cache: []
+  timeout: 45 minutes
+  resource_group: unibpm-maven-central-release
+  variables:
+    CI_DEBUG_TRACE: "false"
+  environment:
+    name: maven-central
+    action: verify
+    url: https://central.sonatype.com/publishing/deployments
+  rules:
+    - if: '$CI_COMMIT_TAG =~ /^7\.25\.[0-9]+$/ && $CI_COMMIT_REF_PROTECTED == "true"'
+    - when: never
+  needs:
+    - job: release:central-publish
+      artifacts: true
+    - job: release:public-sources
+      artifacts: true
+    - job: release:public-maven-sign
+      artifacts: true
+  retry:
+    max: 1
+    when: runner_system_failure
+  before_script:
+    - set +x
+    - ./scripts/ci/install-ci-tools.sh
+  script:
+    - python3 scripts/ci/publish_maven_central.py --verify-upload
   artifacts:
     when: always
     expire_in: 1 year
@@ -563,7 +641,7 @@ release:central-status:
       when: manual
       allow_failure: true
     - when: never
-  dependencies: []
+  needs: []
   before_script:
     - set +x
     - ./scripts/ci/install-ci-tools.sh

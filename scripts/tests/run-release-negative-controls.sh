@@ -111,7 +111,7 @@ expect_failure "module POM deletion" "baseline POM removed" ./scripts/compatibil
 restore_path "$module_pom"
 
 allowlist_path="ci/maven-publication-allowlist.txt"
-remove_matching_line "$allowlist_path" "|camunda-webapp-webjar|"
+remove_matching_line "$allowlist_path" "|unibpm-engine-webapp-webjar|"
 expect_failure "publication allowlist missing Webjar" "requires non-allowlisted fork dependency" ./scripts/verify-publication-manifest.sh
 restore_path "$allowlist_path"
 

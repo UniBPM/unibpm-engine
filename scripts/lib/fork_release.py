@@ -16,9 +16,22 @@ from pathlib import Path
 
 BASE_REF = "upstream/7.24"
 BASE_VERSION = "7.24.0"
-FORK_VERSION = "7.25.2"
+FORK_VERSION = "7.25.3"
 NS = {"m": "http://maven.apache.org/POM/4.0.0"}
 ROOT = Path(__file__).resolve().parents[2]
+REBRANDED_POMS = {
+    "pom.xml": ("com.unibpm.engine", "unibpm-engine-root"),
+    "parent/pom.xml": ("com.unibpm.engine", "unibpm-engine-parent"),
+    "bom/pom.xml": ("com.unibpm.engine", "unibpm-engine-bom-root"),
+    "bom/camunda-bom/pom.xml": ("com.unibpm.engine", "unibpm-engine-bom"),
+    "bom/camunda-only-bom/pom.xml": ("com.unibpm.engine", "unibpm-engine-only-bom"),
+    "bom/camunda-bom-spring-boot-4/pom.xml": ("com.unibpm.engine", "unibpm-engine-bom-spring-boot-4"),
+    "bom/camunda-spring-boot-4-parent/pom.xml": ("com.unibpm.engine", "unibpm-engine-spring-boot-4-parent"),
+    "commons/bom/pom.xml": ("com.unibpm.engine.commons", "unibpm-engine-commons-bom"),
+    "connect/bom/pom.xml": ("com.unibpm.engine.connect", "unibpm-engine-connect-bom"),
+    "engine-dmn/bom/pom.xml": ("com.unibpm.engine.dmn", "unibpm-engine-dmn-bom"),
+    "spin/bom/pom.xml": ("com.unibpm.engine.spin", "unibpm-engine-spin-bom"),
+}
 REMOVED_COMPONENT_DIRS = (
     "quarkus-extension", "spring-boot-starter", "distro/run", "engine-spring/core-6",
     "distro/jboss", "distro/tomcat", "distro/wildfly", "distro/wildfly26",
@@ -65,43 +78,48 @@ REMOVED_SOURCE_PATHS = {
     "qa/integration-tests-webapps/integration-tests/src/main/java/org/camunda/bpm/rest/beans/CustomRestApplication.java",
 }
 
+RUNTIME_POMS = {
+    "engine/pom.xml": ("com.unibpm.engine", "unibpm-engine"),
+    "mybatis/pom.xml": ("com.unibpm.engine", "unibpm-engine-mybatis"),
+    "model-api/bpmn-model/pom.xml": ("com.unibpm.engine.model", "unibpm-engine-bpmn-model"),
+    "model-api/xml-model/pom.xml": ("com.unibpm.engine.model", "unibpm-engine-xml-model"),
+    "model-api/cmmn-model/pom.xml": ("com.unibpm.engine.model", "unibpm-engine-cmmn-model"),
+    "juel/pom.xml": ("com.unibpm.engine.juel", "unibpm-engine-juel"),
+    "engine-dmn/engine/pom.xml": ("com.unibpm.engine.dmn", "unibpm-engine-dmn"),
+    "model-api/dmn-model/pom.xml": ("com.unibpm.engine.model", "unibpm-engine-dmn-model"),
+    "engine-dmn/feel-api/pom.xml": ("com.unibpm.engine.dmn", "unibpm-engine-feel-api"),
+    "engine-dmn/feel-juel/pom.xml": ("com.unibpm.engine.dmn", "unibpm-engine-feel-juel"),
+    "engine-dmn/feel-scala/pom.xml": ("com.unibpm.engine.dmn", "unibpm-engine-feel-scala"),
+    "commons/logging/pom.xml": ("com.unibpm.engine.commons", "unibpm-engine-commons-logging"),
+    "commons/utils/pom.xml": ("com.unibpm.engine.commons", "unibpm-engine-commons-utils"),
+    "commons/typed-values/pom.xml": ("com.unibpm.engine.commons", "unibpm-engine-commons-typed-values"),
+    "engine-rest/engine-rest-jakarta/pom.xml": ("com.unibpm.engine", "unibpm-engine-rest-core-jakarta"),
+    "webapps/assembly-jakarta/pom.xml": ("com.unibpm.engine.webapp", "unibpm-engine-webapp-jakarta-classes"),
+    "distro/webjar/pom.xml": ("com.unibpm.engine.webapp", "unibpm-engine-webapp-webjar"),
+    "spin/dataformat-json-jackson/pom.xml": ("com.unibpm.engine.spin", "unibpm-engine-spin-dataformat-json-jackson"),
+    "spin/core/pom.xml": ("com.unibpm.engine.spin", "unibpm-engine-spin-core"),
+    "engine-plugins/spin-plugin/pom.xml": ("com.unibpm.engine", "unibpm-engine-plugin-spin"),
+    "connect/core/pom.xml": ("com.unibpm.engine.connect", "unibpm-engine-connect-core"),
+    "connect/http-client/pom.xml": ("com.unibpm.engine.connect", "unibpm-engine-connect-http-client"),
+    "connect/soap-http-client/pom.xml": ("com.unibpm.engine.connect", "unibpm-engine-connect-soap-http-client"),
+    "engine-plugins/connect-plugin/pom.xml": ("com.unibpm.engine", "unibpm-engine-plugin-connect"),
+    "spin/dataformat-xml-dom-jakarta/pom.xml": ("com.unibpm.engine.spin", "unibpm-engine-spin-dataformat-xml-dom-jakarta"),
+    "engine-spring/core-7/pom.xml": ("com.unibpm.engine", "unibpm-engine-spring-7"),
+    "spring-boot-4-starter/starter/pom.xml": ("com.unibpm.engine.springboot", "unibpm-engine-spring-boot-starter-4"),
+    "spring-boot-4-starter/starter-rest/pom.xml": ("com.unibpm.engine.springboot", "unibpm-engine-spring-boot-starter-4-rest"),
+    "spring-boot-4-starter/starter-webapp-core/pom.xml": ("com.unibpm.engine.springboot", "unibpm-engine-spring-boot-starter-4-webapp-core"),
+    "spring-boot-4-starter/starter-webapp/pom.xml": ("com.unibpm.engine.springboot", "unibpm-engine-spring-boot-starter-4-webapp"),
+    "extensions/keycloak-spring-7/pom.xml": ("com.unibpm.engine.extension", "unibpm-engine-keycloak-spring-7"),
+}
+WEBAPP_ASSEMBLY_POM = "webapps/assembly-jakarta/pom.xml"
 RUNTIME_ARTIFACTS = [
-    ("org.camunda.bpm", "camunda-engine", "jar", ""),
-    ("org.camunda.bpm", "camunda-mybatis", "jar", ""),
-    ("org.camunda.bpm.model", "camunda-bpmn-model", "jar", ""),
-    ("org.camunda.bpm.model", "camunda-xml-model", "jar", ""),
-    ("org.camunda.bpm.model", "camunda-cmmn-model", "jar", ""),
-    ("org.camunda.bpm.juel", "camunda-juel", "jar", ""),
-    ("org.camunda.bpm.dmn", "camunda-engine-dmn", "jar", ""),
-    ("org.camunda.bpm.model", "camunda-dmn-model", "jar", ""),
-    ("org.camunda.bpm.dmn", "camunda-engine-feel-api", "jar", ""),
-    ("org.camunda.bpm.dmn", "camunda-engine-feel-juel", "jar", ""),
-    ("org.camunda.bpm.dmn", "camunda-engine-feel-scala", "jar", ""),
-    ("org.camunda.commons", "camunda-commons-logging", "jar", ""),
-    ("org.camunda.commons", "camunda-commons-utils", "jar", ""),
-    ("org.camunda.commons", "camunda-commons-typed-values", "jar", ""),
-    ("org.camunda.bpm", "camunda-engine-rest-core-jakarta", "jar", ""),
-    ("org.camunda.bpm.webapp", "camunda-webapp-jakarta", "jar", "classes"),
-    ("org.camunda.bpm.webapp", "camunda-webapp-webjar", "jar", ""),
-    ("org.camunda.spin", "camunda-spin-dataformat-json-jackson", "jar", ""),
-    ("org.camunda.spin", "camunda-spin-core", "jar", ""),
-    ("org.camunda.bpm", "camunda-engine-plugin-spin", "jar", ""),
-    ("org.camunda.connect", "camunda-connect-core", "jar", ""),
-    ("org.camunda.connect", "camunda-connect-http-client", "jar", ""),
-    ("org.camunda.connect", "camunda-connect-soap-http-client", "jar", ""),
-    ("org.camunda.bpm", "camunda-engine-plugin-connect", "jar", ""),
-    ("org.camunda.spin", "camunda-spin-dataformat-xml-dom-jakarta", "jar", ""),
-    ("org.camunda.bpm", "camunda-engine-spring-7", "jar", ""),
-    ("org.camunda.bpm.springboot", "camunda-bpm-spring-boot-starter-4", "jar", ""),
-    ("org.camunda.bpm.springboot", "camunda-bpm-spring-boot-starter-4-rest", "jar", ""),
-    ("org.camunda.bpm.springboot", "camunda-bpm-spring-boot-starter-4-webapp-core", "jar", ""),
-    ("org.camunda.bpm.springboot", "camunda-bpm-spring-boot-starter-4-webapp", "jar", ""),
-    ("org.camunda.bpm.extension", "camunda-platform-7-keycloak-spring-7", "jar", ""),
+    (*coordinate, "jar", "classes" if path == WEBAPP_ASSEMBLY_POM else "")
+    for path, coordinate in RUNTIME_POMS.items()
 ]
 
 SUPPORTING_ARTIFACTS = [
-    ("org.camunda.bpm", "camunda-root", "pom", ""),
-    ("org.camunda.bpm", "camunda-parent", "pom", ""),
+    (*REBRANDED_POMS["pom.xml"], "pom", ""),
+    (*REBRANDED_POMS["parent/pom.xml"], "pom", ""),
     ("org.camunda.bpm", "camunda-database-settings", "pom", ""),
     ("org.camunda.bpm.model", "camunda-model-apis", "pom", ""),
     ("org.camunda.commons", "camunda-commons-root", "pom", ""),
@@ -111,11 +129,11 @@ SUPPORTING_ARTIFACTS = [
     ("org.camunda.connect", "camunda-connect-root", "pom", ""),
     ("org.camunda.spin", "camunda-spin-root", "pom", ""),
     ("org.camunda.bpm.webapp", "camunda-webapp-root", "pom", ""),
-    ("org.camunda.bpm", "camunda-bom-root", "pom", ""),
-    ("org.camunda.bpm", "camunda-bom", "pom", ""),
+    (*REBRANDED_POMS["bom/pom.xml"], "pom", ""),
+    (*REBRANDED_POMS["bom/camunda-bom/pom.xml"], "pom", ""),
     ("org.camunda.bpm.springboot.project", "camunda-bpm-spring-boot-4-starter-root", "pom", ""),
-    ("org.camunda.bpm", "camunda-bom-spring-boot-4", "pom", ""),
-    ("org.camunda.bpm", "camunda-spring-boot-4-parent", "pom", ""),
+    (*REBRANDED_POMS["bom/camunda-bom-spring-boot-4/pom.xml"], "pom", ""),
+    (*REBRANDED_POMS["bom/camunda-spring-boot-4-parent/pom.xml"], "pom", ""),
 ]
 
 BOOT4_POMS = {
@@ -258,12 +276,22 @@ def verify_version() -> None:
         path: root for path, root in baseline.items() if removed_component_path(path)
     })
 
+    rebranded = REBRANDED_POMS | RUNTIME_POMS
+    for path, coordinate in rebranded.items():
+        packaging = "pom" if path in REBRANDED_POMS else "jar"
+        if path == WEBAPP_ASSEMBLY_POM:
+            packaging = "war"
+        expected = (*coordinate, FORK_VERSION, packaging)
+        actual = pom_identity(current[path]) if path in current else None
+        if actual != expected:
+            errors.append(f"{path}: expected UniBPM POM {expected}, found {actual}")
+
     for path in sorted(set(baseline) & set(current)):
         before = baseline[path]
         after = current[path]
         before_id = pom_identity(before)
         after_id = pom_identity(after)
-        if before_id[:2] != after_id[:2]:
+        if path not in rebranded and before_id[:2] != after_id[:2]:
             errors.append(f"{path}: Maven coordinate changed from {before_id[:2]} to {after_id[:2]}")
 
         before_project_version = child_text(before, "version")
@@ -355,7 +383,7 @@ def version_report() -> None:
 
 def third_party_snapshot(ref: str | None, exclude_paths: set[str] | None = None) -> tuple[dict[str, set[str]], dict[str, set[str]]]:
     roots = pom_roots(ref)
-    internal = internal_coordinates(pom_roots(BASE_REF))
+    internal = internal_coordinates(pom_roots(BASE_REF)) | set((REBRANDED_POMS | RUNTIME_POMS).values())
     properties: dict[str, set[str]] = defaultdict(set)
     coordinates: dict[str, set[str]] = defaultdict(set)
     effective_cache: dict[str, dict[str, str]] = {}
@@ -529,7 +557,7 @@ def verify_third_party(write_report: bool = True) -> None:
             f"Compared explicitly versioned external coordinates: {len(before_coords)}\n"
             "Unapproved existing-module third-party version changes: 0\n"
             "External Task Client: embedded Tomcat 10.1.60 in test scope\n"
-            "Runtime MyBatis backport: camunda-mybatis\n"
+            "Runtime MyBatis backport: unibpm-engine-mybatis\n"
             "Reviewed upgrades: Spring Framework 7.0.11, Jackson 2.21.8, HttpClient 5.6.5 and HttpCore 5.4.4\n"
             "Boot 4 modules: exact ci/spring-boot-4-dependencies.json policy verified\n",
             encoding="utf-8",
@@ -585,7 +613,7 @@ def verify_bom() -> None:
     verify_third_party(write_report=False)
     report_lines = [
         "UniBPM supported BOM scope report",
-        f"Coordinate: org.camunda.bpm:camunda-bom:{FORK_VERSION}",
+        f"Coordinate: {':'.join(pom_identity(root)[:3])}",
         f"Approved runtime entries: {len(actual)}",
         "Unsupported entries: 0",
         "Enterprise entries: 0",
@@ -769,14 +797,14 @@ def validate_allowlist(rows: list[dict[str, str]]) -> None:
         group, artifact, version, packaging = pom_identity(pom)
         if (group, artifact, version) != (row["group_id"], row["artifact_id"], FORK_VERSION):
             errors.append(f"{row['module_path']}: POM identity {(group, artifact, version)} does not match allowlist")
-        special = artifact == "camunda-webapp-jakarta" and row["classifier"] == "classes"
+        special = pom_path == WEBAPP_ASSEMBLY_POM and packaging == "war" and row["classifier"] == "classes"
         if not special and packaging != row["packaging"]:
             errors.append(f"{row['module_path']}: POM packaging {packaging} does not match {row['packaging']}")
         if row["version"] != FORK_VERSION:
             errors.append(f"{group}:{artifact}: allowlist version is not {FORK_VERSION}")
         searchable = f"{row['module_path']}/{row['group_id']}/{row['artifact_id']}"
         approved_webapp = special or (group, artifact, row["packaging"], row["classifier"]) == (
-            "org.camunda.bpm.webapp", "camunda-webapp-webjar", "jar", "-"
+            "com.unibpm.engine.webapp", "unibpm-engine-webapp-webjar", "jar", "-"
         )
         if UNSUPPORTED_PATTERN.search(searchable) and not approved_webapp:
             errors.append(f"unsupported artifact entered publication allowlist: {group}:{artifact}")
@@ -906,19 +934,19 @@ def verify_manifest() -> None:
 
 def verify_supported_static() -> None:
     expected_roots = [
-        ":camunda-bom",
-        ":camunda-bom-spring-boot-4",
-        ":camunda-spring-boot-4-parent",
-        ":camunda-engine-plugin-spin",
-        ":camunda-spin-dataformat-json-jackson",
-        ":camunda-spin-dataformat-xml-dom-jakarta",
-        ":camunda-engine-plugin-connect",
-        ":camunda-connect-soap-http-client",
-        ":camunda-bpmn-model",
-        ":camunda-bpm-spring-boot-starter-4-rest",
-        ":camunda-bpm-spring-boot-starter-4-webapp",
+        ":unibpm-engine-bom",
+        ":unibpm-engine-bom-spring-boot-4",
+        ":unibpm-engine-spring-boot-4-parent",
+        ":unibpm-engine-plugin-spin",
+        ":unibpm-engine-spin-dataformat-json-jackson",
+        ":unibpm-engine-spin-dataformat-xml-dom-jakarta",
+        ":unibpm-engine-plugin-connect",
+        ":unibpm-engine-connect-soap-http-client",
+        ":unibpm-engine-bpmn-model",
+        ":unibpm-engine-spring-boot-starter-4-rest",
+        ":unibpm-engine-spring-boot-starter-4-webapp",
         ":camunda-bpm-run-4",
-        ":camunda-platform-7-keycloak-spring-7",
+        ":unibpm-engine-keycloak-spring-7",
         ":camunda-external-task-client",
     ]
     roots_path = ROOT / "ci/maven-verify-roots.txt"
@@ -939,9 +967,9 @@ def verify_supported_static() -> None:
                 nodes.append((group, artifact, scope, child_text(dependency, "optional", "false")))
         return nodes
 
-    optional_plugin = ("org.camunda.bpm", "camunda-engine-plugin-connect", "compile", "true")
-    core = ("org.camunda.connect", "camunda-connect-core", "compile", "false")
-    http = ("org.camunda.connect", "camunda-connect-http-client", "compile", "false")
+    optional_plugin = ("com.unibpm.engine", "unibpm-engine-plugin-connect", "compile", "true")
+    core = ("com.unibpm.engine.connect", "unibpm-engine-connect-core", "compile", "false")
+    http = ("com.unibpm.engine.connect", "unibpm-engine-connect-http-client", "compile", "false")
     expected = {
         "spring-boot-4-starter/starter": [optional_plugin],
         "connect/http-client": [core],
@@ -949,7 +977,7 @@ def verify_supported_static() -> None:
         "engine-plugins/connect-plugin": [core],
     }
     baseline_starter = parse_xml(read_at("spring-boot-starter/starter/pom.xml", BASE_REF), "baseline starter")
-    if connect_dependencies(baseline_starter) != [optional_plugin]:
+    if connect_dependencies(baseline_starter) != [("org.camunda.bpm", "camunda-engine-plugin-connect", "compile", "true")]:
         errors.append("the baseline optional Connect declaration differs from the supported starter contract")
     for row in rows:
         if row["kind"] == "runtime":
@@ -1293,8 +1321,14 @@ def verify_java_packages() -> None:
 
 def verify_xml_namespaces() -> None:
     uri = re.compile(r"https?://[^\s\"'<>]+", re.IGNORECASE)
+    model_namespace = re.compile(r"bpmn|dmn|camunda|omg\.org/spec", re.IGNORECASE)
+
     def extract(text: str) -> list[str]:
-        return sorted(value.rstrip(").,;") for value in uri.findall(text) if re.search(r"bpmn|dmn|camunda|omg\.org/spec", value, re.IGNORECASE))
+        values = (value.rstrip(").,;") for value in uri.findall(text))
+        # The upstream model POM descriptions included a support link.
+        return sorted(value for value in values
+                      if value != "https://camunda.com/contact/" and model_namespace.search(value))
+
     compare_git_grep(
         "BPMN/DMN XML namespace constants", r"https?://[^[:space:]\"'<>]+",
         ["model-api"], extract

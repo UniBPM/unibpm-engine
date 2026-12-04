@@ -4,7 +4,7 @@
   <parent>
     <groupId>org.camunda.bpm.run</groupId>
     <artifactId>camunda-bpm-run-4-root</artifactId>
-    <version>7.25.2</version>
+    <version>7.25.3</version>
     <relativePath>..</relativePath>
   </parent>
   <artifactId>camunda-bpm-run-4-modules</artifactId>
@@ -14,8 +14,8 @@
   <dependencyManagement>
     <dependencies>
       <dependency>
-        <groupId>org.camunda.bpm.springboot</groupId>
-        <artifactId>camunda-bpm-spring-boot-starter-4</artifactId>
+        <groupId>com.unibpm.engine.springboot</groupId>
+        <artifactId>unibpm-engine-spring-boot-starter-4</artifactId>
         <scope>provided</scope>
       </dependency>
       <dependency>
@@ -101,7 +101,7 @@
                 <includeScope>runtime</includeScope>
                 <!-- These libraries are supplied by run-4-core's executable JAR.
                      The packaged smoke test rejects classpath duplicates. -->
-                <excludeArtifactIds>accessors-smart,camunda-commons-logging,camunda-engine-rest-core-jakarta,commons-fileupload,commons-io,jackson-annotations,jackson-core,jackson-databind,jackson-datatype-jsr310,jackson-jakarta-rs-base,jackson-jakarta-rs-json-provider,jackson-module-jakarta-xmlbind-annotations,json-smart,jspecify,micrometer-commons,micrometer-observation,spring-boot,spring-boot-servlet</excludeArtifactIds>
+                <excludeArtifactIds>accessors-smart,unibpm-engine-commons-logging,unibpm-engine-rest-core-jakarta,commons-fileupload,commons-io,jackson-annotations,jackson-core,jackson-databind,jackson-datatype-jsr310,jackson-jakarta-rs-base,jackson-jakarta-rs-json-provider,jackson-module-jakarta-xmlbind-annotations,json-smart,jspecify,micrometer-commons,micrometer-observation,spring-boot,spring-boot-servlet</excludeArtifactIds>
               </configuration>
             </execution>
           </executions>

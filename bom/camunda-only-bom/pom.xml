@@ -3,21 +3,18 @@
   <modelVersion>4.0.0</modelVersion>
 
   <parent>
-    <groupId>org.camunda.bpm</groupId>
-    <artifactId>camunda-bom-root</artifactId>
-    <version>7.25.2</version>
+    <groupId>com.unibpm.engine</groupId>
+    <artifactId>unibpm-engine-bom-root</artifactId>
+    <version>7.25.3</version>
     <relativePath>../</relativePath>
   </parent>
 
-  <artifactId>camunda-only-bom</artifactId>
+  <artifactId>unibpm-engine-only-bom</artifactId>
   <packaging>pom</packaging>
-  <name>Camunda Platform Only - Bom</name>
-  <url>http://camunda.org</url>
+  <name>UniBPM Engine - Reactor BOM</name>
+  <url>https://github.com/UniBPM/unibpm-engine</url>
 
-  <description>
-    Camunda Platform Only bill of material.
-    Note: 7.24.0 is the last community edition release published on Maven Central. This library will not receive any new versions or releases. However, if you are interested in extended maintenance you could look into our enterprise edition. Get in touch with us: https://camunda.com/contact/
-  </description>
+  <description>Dependency management for UniBPM Engine reactor modules.</description>
 
   <licenses>
     <license>
@@ -27,16 +24,16 @@
   </licenses>
 
   <organization>
-    <name>camunda services GmbH</name>
-    <url>http://www.camunda.com</url>
+    <name>REUNICO</name>
+    <url>https://reunico.com</url>
   </organization>
 
   <dependencyManagement>
     <dependencies>
       <!-- Camunda Platform public artifacts -->
       <dependency>
-        <groupId>org.camunda.bpm</groupId>
-        <artifactId>camunda-engine</artifactId>
+        <groupId>com.unibpm.engine</groupId>
+        <artifactId>unibpm-engine</artifactId>
         <version>${project.version}</version>
       </dependency>
       <dependency>
@@ -60,8 +57,8 @@
         <version>${project.version}</version>
       </dependency>
       <dependency>
-        <groupId>org.camunda.bpm</groupId>
-        <artifactId>camunda-engine-rest-core-jakarta</artifactId>
+        <groupId>com.unibpm.engine</groupId>
+        <artifactId>unibpm-engine-rest-core-jakarta</artifactId>
         <version>${project.version}</version>
       </dependency>
       <dependency>
@@ -70,13 +67,13 @@
         <version>${project.version}</version>
       </dependency>
       <dependency>
-        <groupId>org.camunda.bpm</groupId>
-        <artifactId>camunda-engine-plugin-spin</artifactId>
+        <groupId>com.unibpm.engine</groupId>
+        <artifactId>unibpm-engine-plugin-spin</artifactId>
         <version>${project.version}</version>
       </dependency>
       <dependency>
-        <groupId>org.camunda.bpm</groupId>
-        <artifactId>camunda-engine-plugin-connect</artifactId>
+        <groupId>com.unibpm.engine</groupId>
+        <artifactId>unibpm-engine-plugin-connect</artifactId>
         <version>${project.version}</version>
       </dependency>
       <dependency>
@@ -90,28 +87,28 @@
         <version>${project.version}</version>
       </dependency>
       <dependency>
-        <groupId>org.camunda.bpm.juel</groupId>
-        <artifactId>camunda-juel</artifactId>
+        <groupId>com.unibpm.engine.juel</groupId>
+        <artifactId>unibpm-engine-juel</artifactId>
         <version>${project.version}</version>
       </dependency>
       <dependency>
-        <groupId>org.camunda.bpm.model</groupId>
-        <artifactId>camunda-xml-model</artifactId>
+        <groupId>com.unibpm.engine.model</groupId>
+        <artifactId>unibpm-engine-xml-model</artifactId>
         <version>${project.version}</version>
       </dependency>
       <dependency>
-        <groupId>org.camunda.bpm.model</groupId>
-        <artifactId>camunda-bpmn-model</artifactId>
+        <groupId>com.unibpm.engine.model</groupId>
+        <artifactId>unibpm-engine-bpmn-model</artifactId>
         <version>${project.version}</version>
       </dependency>
       <dependency>
-        <groupId>org.camunda.bpm.model</groupId>
-        <artifactId>camunda-cmmn-model</artifactId>
+        <groupId>com.unibpm.engine.model</groupId>
+        <artifactId>unibpm-engine-cmmn-model</artifactId>
         <version>${project.version}</version>
       </dependency>
       <dependency>
-        <groupId>org.camunda.bpm.model</groupId>
-        <artifactId>camunda-dmn-model</artifactId>
+        <groupId>com.unibpm.engine.model</groupId>
+        <artifactId>unibpm-engine-dmn-model</artifactId>
         <version>${project.version}</version>
       </dependency>
       <dependency>
@@ -127,8 +124,8 @@
         <classifier>classes</classifier>
       </dependency>
       <dependency>
-        <groupId>org.camunda.bpm.webapp</groupId>
-        <artifactId>camunda-webapp-webjar</artifactId>
+        <groupId>com.unibpm.engine.webapp</groupId>
+        <artifactId>unibpm-engine-webapp-webjar</artifactId>
         <version>${project.version}</version>
       </dependency>
       <dependency>
@@ -138,8 +135,8 @@
         <type>war</type>
       </dependency>
       <dependency>
-        <groupId>org.camunda.bpm.webapp</groupId>
-        <artifactId>camunda-webapp-jakarta</artifactId>
+        <groupId>com.unibpm.engine.webapp</groupId>
+        <artifactId>unibpm-engine-webapp-jakarta-classes</artifactId>
         <version>${project.version}</version>
         <type>war</type>
       </dependency>
@@ -151,8 +148,8 @@
         <classifier>classes</classifier>
       </dependency>
       <dependency>
-        <groupId>org.camunda.bpm.webapp</groupId>
-        <artifactId>camunda-webapp-jakarta</artifactId>
+        <groupId>com.unibpm.engine.webapp</groupId>
+        <artifactId>unibpm-engine-webapp-jakarta-classes</artifactId>
         <version>${project.version}</version>
         <type>jar</type>
         <classifier>classes</classifier>
@@ -173,15 +170,15 @@
         <version>${project.version}</version>
       </dependency>
       <dependency>
-        <groupId>org.camunda.spin</groupId>
-        <artifactId>camunda-spin-bom</artifactId>
+        <groupId>com.unibpm.engine.spin</groupId>
+        <artifactId>unibpm-engine-spin-bom</artifactId>
         <version>${project.version}</version>
         <scope>import</scope>
         <type>pom</type>
       </dependency>
       <dependency>
-        <groupId>org.camunda.commons</groupId>
-        <artifactId>camunda-commons-bom</artifactId>
+        <groupId>com.unibpm.engine.commons</groupId>
+        <artifactId>unibpm-engine-commons-bom</artifactId>
         <version>${project.version}</version>
         <scope>import</scope>
         <type>pom</type>
@@ -192,8 +189,8 @@
         <version>${project.version}</version>
       </dependency>
       <dependency>
-        <groupId>org.camunda.connect</groupId>
-        <artifactId>camunda-connect-bom</artifactId>
+        <groupId>com.unibpm.engine.connect</groupId>
+        <artifactId>unibpm-engine-connect-bom</artifactId>
         <version>${project.version}</version>
         <scope>import</scope>
         <type>pom</type>
@@ -202,23 +199,23 @@
       <!-- dmn engine dependencies
        -->
       <dependency>
-        <groupId>org.camunda.bpm.dmn</groupId>
-        <artifactId>camunda-engine-dmn</artifactId>
+        <groupId>com.unibpm.engine.dmn</groupId>
+        <artifactId>unibpm-engine-dmn</artifactId>
         <version>${project.version}</version>
       </dependency>
       <dependency>
-        <groupId>org.camunda.bpm.dmn</groupId>
-        <artifactId>camunda-engine-feel-api</artifactId>
+        <groupId>com.unibpm.engine.dmn</groupId>
+        <artifactId>unibpm-engine-feel-api</artifactId>
         <version>${project.version}</version>
       </dependency>
       <dependency>
-        <groupId>org.camunda.bpm.dmn</groupId>
-        <artifactId>camunda-engine-feel-juel</artifactId>
+        <groupId>com.unibpm.engine.dmn</groupId>
+        <artifactId>unibpm-engine-feel-juel</artifactId>
         <version>${project.version}</version>
       </dependency>
       <dependency>
-        <groupId>org.camunda.bpm.dmn</groupId>
-        <artifactId>camunda-engine-feel-scala</artifactId>
+        <groupId>com.unibpm.engine.dmn</groupId>
+        <artifactId>unibpm-engine-feel-scala</artifactId>
         <version>${project.version}</version>
       </dependency>
 

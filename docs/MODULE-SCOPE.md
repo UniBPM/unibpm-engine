@@ -2,7 +2,7 @@
 
 ## Supported Maven runtime artifacts
 
-The [Maven allowlist](../ci/maven-publication-allowlist.txt) defines the runtime coordinates covered by the release.
+The [Maven allowlist](../ci/maven-publication-allowlist.txt) defines the reactor artifacts covered by the release. The [coordinate map](../ci/public-maven-coordinate-map.txt) defines their published Maven coordinates.
 
 - Spring Boot 4 core, REST, and Webapp starters;
 - Spring Framework 7 engine integration and the process engine;
@@ -11,14 +11,14 @@ The [Maven allowlist](../ci/maven-publication-allowlist.txt) defines the runtime
 - JUEL, DMN, JUEL FEEL, and Scala FEEL;
 - Commons logging, utilities, and typed values;
 - Jakarta REST core;
-- Jakarta Webapps through `camunda-webapp-jakarta:jar:classes` and the `camunda-webapp-webjar` required by the upstream Webapp starter; the primary WAR remains build-only;
+- Jakarta Webapps through the primary JAR `unibpm-engine-webapp-jakarta-classes` and the `unibpm-engine-webapp-webjar` required by the Webapp starter;
 - Spin core, Spin JSON/Jackson, Spin Jakarta XML, and the Spin engine plugin;
 - Connect core, HTTP and SOAP providers, and the optional Connect engine plugin;
 - the Spring 7 Keycloak identity provider (explicit opt-in; not bundled in Run).
 
 ## Supporting POMs
 
-The internal [Maven allowlist](../ci/maven-publication-allowlist.txt) identifies the parent POMs and BOMs needed to resolve the runtime artifacts. Maven Central includes the two consumer BOMs and the Boot 4 application parent.
+Both Maven registries publish the same two consumer BOMs and Boot 4 application parent. The internal GitLab Registry also publishes the build POMs listed in the [Maven allowlist](../ci/maven-publication-allowlist.txt).
 
 ## Standalone UniBPM Engine Run
 

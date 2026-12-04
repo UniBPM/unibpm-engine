@@ -65,7 +65,7 @@ copy_created=true
 pg_dump --schema-only --no-owner --no-privileges "$copy_db" \
   | grep -v -E '^\\(un)?restrict ' > "$work_dir/schema-before.sql"
 
-"${maven[@]}" -pl :camunda-bpm-spring-boot-starter-4-webapp -am verify \
+"${maven[@]}" -pl :unibpm-engine-spring-boot-starter-4-webapp -am verify \
   -Dtest=BootRuntimeSmokeTest,PostgresqlUpgradeSmokeTest \
   -Dsurefire.failIfNoSpecifiedTests=false -DskipITs=true \
   "-Dverification.upgrade.jdbc.url=jdbc:postgresql://$PGHOST:$PGPORT/$copy_db" \

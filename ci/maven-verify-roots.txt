@@ -1,15 +1,15 @@
 # UniBPM-supported Maven verification roots. One Maven artifactId selector per line.
-:camunda-bom
-:camunda-bom-spring-boot-4
-:camunda-spring-boot-4-parent
-:camunda-engine-plugin-spin
-:camunda-spin-dataformat-json-jackson
-:camunda-spin-dataformat-xml-dom-jakarta
-:camunda-engine-plugin-connect
-:camunda-connect-soap-http-client
-:camunda-bpmn-model
-:camunda-bpm-spring-boot-starter-4-rest
-:camunda-bpm-spring-boot-starter-4-webapp
+:unibpm-engine-bom
+:unibpm-engine-bom-spring-boot-4
+:unibpm-engine-spring-boot-4-parent
+:unibpm-engine-plugin-spin
+:unibpm-engine-spin-dataformat-json-jackson
+:unibpm-engine-spin-dataformat-xml-dom-jakarta
+:unibpm-engine-plugin-connect
+:unibpm-engine-connect-soap-http-client
+:unibpm-engine-bpmn-model
+:unibpm-engine-spring-boot-starter-4-rest
+:unibpm-engine-spring-boot-starter-4-webapp
 :camunda-bpm-run-4
-:camunda-platform-7-keycloak-spring-7
+:unibpm-engine-keycloak-spring-7
 :camunda-external-task-client

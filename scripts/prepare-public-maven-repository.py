@@ -28,12 +28,12 @@ from fork_release import (  # noqa: E402
     read_allowlist,
 )
 from public_maven_signing import sign_artifact  # noqa: E402
+from maven_release_repository import shared_coordinate  # noqa: E402
 
 
 PUBLIC_GROUP = "com.unibpm.engine"
 PUBLIC_PROJECT_URL = "https://github.com/UniBPM/unibpm-engine"
 PUBLIC_SCOPES = {"shared", "boot4"}
-CONSUMER_POMS = {"camunda-bom", "camunda-bom-spring-boot-4", "camunda-spring-boot-4-parent"}
 MAVEN_NS = NS["m"]
 ET.register_namespace("", MAVEN_NS)
 
@@ -54,6 +54,8 @@ def coordinate(element: ET.Element) -> tuple[str, str]:
 
 
 def public_group_id(source_group_id: str) -> str:
+    if source_group_id == PUBLIC_GROUP or source_group_id.startswith(PUBLIC_GROUP + "."):
+        return source_group_id
     if source_group_id == "org.camunda.bpm" or source_group_id.startswith("org.camunda.bpm."):
         return PUBLIC_GROUP + source_group_id.removeprefix("org.camunda.bpm")
     if source_group_id in {"org.camunda.commons", "org.camunda.connect", "org.camunda.spin"}:
@@ -72,9 +74,10 @@ def read_coordinate_map(rows: list[dict[str, str]]) -> dict[tuple[str, str], dic
         raise ValueError("public coordinate map must cover every allowlisted artifact exactly once")
     for key, row in source.items():
         name = row["target_artifact_id"]
-        engine = key == ("org.camunda.bpm", "camunda-engine")
+        engine = key == (PUBLIC_GROUP, "unibpm-engine")
         valid_name = name == "unibpm-engine" if engine else name.startswith("unibpm-engine-")
         if (row["target_group_id"] != public_group_id(key[0]) or not valid_name
+                or (key[0] == row["target_group_id"] and name != key[1])
                 or not all(part.isalnum() for part in name.split("-"))
                 or row["target_classifier"] != "-" or row["source_classifier"] != expected[key]
                 or row["scope"] not in PUBLIC_SCOPES):
@@ -117,8 +120,9 @@ def write_dependencies(
         exclusions = dependency.find(tag("exclusions"))
         if exclusions is not None:
             for exclusion in list(exclusions):
-                mapped = published.get(coordinate(exclusion))
-                if mapped is not None:
+                original_coordinate = coordinate(exclusion)
+                mapped = published.get(original_coordinate)
+                if mapped and (mapped["target_group_id"], mapped["target_artifact_id"]) != original_coordinate:
                     renamed = copy.deepcopy(exclusion)
                     set_value(renamed, "groupId", mapped["target_group_id"])
                     set_value(renamed, "artifactId", mapped["target_artifact_id"])
@@ -214,11 +218,13 @@ def stage_jar(
                 path.suffix.upper() in {".SF", ".RSA", ".DSA", ".EC"} or path.name.upper().startswith("SIG-")
             ):
                 raise ValueError(f"signed JAR must be rebuilt before staging: {source}")
-            if name.startswith(new_prefix):
+            if old_prefix != new_prefix and name.startswith(new_prefix):
                 raise ValueError(f"JAR already contains public metadata: {source}")
         with ZipFile(destination, "w") as output_jar:
             for entry in input_jar.infolist():
-                if entry.is_dir() and (entry.filename == old_prefix or entry.filename + row["artifact_id"] + "/" == old_prefix):
+                if old_prefix != new_prefix and entry.is_dir() and (
+                    entry.filename == old_prefix or entry.filename + row["artifact_id"] + "/" == old_prefix
+                ):
                     continue
                 name = entry.filename
                 content = metadata[name] if name in metadata else input_jar.read(entry)
@@ -272,7 +278,7 @@ def stage_attachments(
     source_artifact = row["artifact_id"]
     source_destination = Path(f"{stem}-sources.jar")
     javadoc_destination = Path(f"{stem}-javadoc.jar")
-    if source_artifact == "camunda-mybatis":
+    if source_artifact == "unibpm-engine-mybatis":
         docs = target / "public-docs"
         embedded = ("org/apache/ibatis/ognl/", "org/apache/ibatis/javassist/")
         embedded_sources = docs / "embedded-library-sources.jar"
@@ -292,7 +298,7 @@ def stage_attachments(
         # Retain the same attribution on the Javadoc attachment.
         write_attachment(javadoc_destination, row, public_coordinate, pom, [(docs / "mapper-javadoc.jar", "")],
                          "index.html", notices)
-    elif source_artifact in {"camunda-webapp-webjar", "camunda-bpm-spring-boot-starter-4-webapp"}:
+    elif source_artifact in {"unibpm-engine-webapp-webjar", "unibpm-engine-spring-boot-starter-4-webapp"}:
         readme = (
             f"# {public_coordinate[1]}\n\n"
             "This artifact packages resources or dependencies and contains no Java API.\n"
@@ -300,7 +306,7 @@ def stage_attachments(
         ).encode()
         notices = {name: (ROOT / name).read_bytes() for name in ("LICENSE", "NOTICE")}
         sources = {"README.md": readme, **notices}
-        if source_artifact == "camunda-webapp-webjar":
+        if source_artifact == "unibpm-engine-webapp-webjar":
             prefix = "webapps/frontend/"
             # Include versioned sources and the reviewed, locally added security backports.
             paths = subprocess.check_output(["git", "ls-files", "-z", "--", prefix], cwd=ROOT)
@@ -351,11 +357,7 @@ def prepare(
         raise ValueError("staging inputs span unexpected Maven versions")
     mapping = read_coordinate_map(rows)
     owned = internal_coordinates(pom_roots())
-    selected = [
-        row for row in rows
-        if mapping[(row["group_id"], row["artifact_id"])]["scope"] in PUBLIC_SCOPES
-        and (row["kind"] == "runtime" or row["artifact_id"] in CONSUMER_POMS)
-    ]
+    selected = [row for row in rows if shared_coordinate(row)]
     published = {(row["group_id"], row["artifact_id"]): mapping[(row["group_id"], row["artifact_id"])]
                  for row in selected}
     effective = ET.parse(effective_pom).getroot()
@@ -371,6 +373,8 @@ def prepare(
             mapped = published[key]
             group, artifact = mapped["target_group_id"], mapped["target_artifact_id"]
             public_coordinate = (group, artifact)
+            if public_coordinate != key:
+                raise ValueError(f"shared coordinate must use the same groupId and artifactId in both registries: {key}")
             directory = staging / Path(*group.split(".")) / artifact / FORK_VERSION
             directory.mkdir(parents=True)
             stem = directory / f"{artifact}-{FORK_VERSION}"

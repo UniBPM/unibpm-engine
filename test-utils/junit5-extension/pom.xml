@@ -13,7 +13,7 @@
     <groupId>org.camunda.bpm</groupId>
     <artifactId>camunda-database-settings</artifactId>
     <relativePath>../../database</relativePath>
-    <version>7.25.2</version>
+    <version>7.25.3</version>
   </parent>
 
   <properties>
@@ -57,8 +57,8 @@
       <scope>provided</scope>
     </dependency>
     <dependency>
-      <groupId>org.camunda.bpm</groupId>
-      <artifactId>camunda-engine</artifactId>
+      <groupId>com.unibpm.engine</groupId>
+      <artifactId>unibpm-engine</artifactId>
       <scope>provided</scope>
     </dependency>
     <dependency>

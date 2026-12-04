@@ -38,13 +38,13 @@ commit `ec49655ed70bfd21d75fdf66a2d1e563cd8fcc0b`, каталог `extension/src
 Отдельно проверить плагин и необходимые ему модули из исходников:
 
 ```bash
-./mvnw -B -ntp -pl :camunda-platform-7-keycloak-spring-7 -am clean verify
+./mvnw -B -ntp -pl :unibpm-engine-keycloak-spring-7 -am clean verify
 ```
 
 Для последующей автономной работы установить зависимости и BOM в локальный кеш:
 
 ```bash
-./mvnw -B -ntp -pl :camunda-bom,:camunda-bom-spring-boot-4,:camunda-platform-7-keycloak-spring-7 -am install
+./mvnw -B -ntp -pl :unibpm-engine-bom,:unibpm-engine-bom-spring-boot-4,:unibpm-engine-keycloak-spring-7 -am install
 ```
 
 После этого собирать только плагин:
@@ -73,9 +73,9 @@ SBOM/security jobs и `release:maven-publish` включают этот арте
 
 ```xml
 <dependency>
-  <groupId>org.camunda.bpm.extension</groupId>
-  <artifactId>camunda-platform-7-keycloak-spring-7</artifactId>
-  <version>7.25.2</version>
+  <groupId>com.unibpm.engine.extension</groupId>
+  <artifactId>unibpm-engine-keycloak-spring-7</artifactId>
+  <version>7.25.3</version>
 </dependency>
 ```
 
@@ -85,9 +85,9 @@ SBOM/security jobs и `release:maven-publish` включают этот арте
 <dependencyManagement>
   <dependencies>
     <dependency>
-      <groupId>org.camunda.bpm</groupId>
-      <artifactId>camunda-bom-spring-boot-4</artifactId>
-      <version>7.25.2</version>
+      <groupId>com.unibpm.engine</groupId>
+      <artifactId>unibpm-engine-bom-spring-boot-4</artifactId>
+      <version>7.25.3</version>
       <type>pom</type>
       <scope>import</scope>
     </dependency>
@@ -103,9 +103,9 @@ SBOM/security jobs и `release:maven-publish` включают этот арте
 
 ```xml
 <parent>
-  <groupId>org.camunda.bpm</groupId>
-  <artifactId>camunda-spring-boot-4-parent</artifactId>
-  <version>7.25.2</version>
+  <groupId>com.unibpm.engine</groupId>
+  <artifactId>unibpm-engine-spring-boot-4-parent</artifactId>
+  <version>7.25.3</version>
   <relativePath/>
 </parent>
 ```
@@ -114,7 +114,7 @@ SBOM/security jobs и `release:maven-publish` включают этот арте
 `dependencyManagement` имеет приоритет. Для собственного parent импортируйте
 наш BOM на том уровне, где выбирается Spring Boot, перед другими BOM; удалите
 конфликтующее управление версиями. Явные версии приложения всё ещё имеют
-приоритет. Boot 3 продолжает использовать прежний `camunda-bom`.
+приоритет.
 
 Не оставляйте оба плагина одновременно: Java-пакеты у них одинаковые.
 Существующий bean `KeycloakIdentityProviderPlugin` и его настройки сохраняются.

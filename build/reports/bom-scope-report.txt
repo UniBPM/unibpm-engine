@@ -1,5 +1,5 @@
 UniBPM supported BOM scope report
-Coordinate: org.camunda.bpm:camunda-bom:7.25.2
+Coordinate: com.unibpm.engine:unibpm-engine-bom:7.25.3
 Approved runtime entries: 31
 Unsupported entries: 0
 Enterprise entries: 0
@@ -7,34 +7,34 @@ All fork versions: ${project.version}
 Reviewed third-party upgrades and isolated Boot 4 dependency policy verified
 
 Managed coordinates:
-- org.camunda.bpm.springboot:camunda-bpm-spring-boot-starter-rest:jar:-
-- org.camunda.bpm.springboot:camunda-bpm-spring-boot-starter:jar:-
-- org.camunda.bpm:camunda-engine-spring-6:jar:-
-- org.camunda.bpm:camunda-engine:jar:-
-- org.camunda.bpm:camunda-mybatis:jar:-
-- org.camunda.bpm.model:camunda-bpmn-model:jar:-
-- org.camunda.bpm.model:camunda-xml-model:jar:-
-- org.camunda.bpm.model:camunda-cmmn-model:jar:-
-- org.camunda.bpm.juel:camunda-juel:jar:-
-- org.camunda.bpm.dmn:camunda-engine-dmn:jar:-
-- org.camunda.bpm.model:camunda-dmn-model:jar:-
-- org.camunda.bpm.dmn:camunda-engine-feel-api:jar:-
-- org.camunda.bpm.dmn:camunda-engine-feel-juel:jar:-
-- org.camunda.bpm.dmn:camunda-engine-feel-scala:jar:-
-- org.camunda.commons:camunda-commons-logging:jar:-
-- org.camunda.commons:camunda-commons-utils:jar:-
-- org.camunda.commons:camunda-commons-typed-values:jar:-
-- org.camunda.bpm:camunda-engine-rest-core-jakarta:jar:-
-- org.camunda.bpm.springboot:camunda-bpm-spring-boot-starter-webapp:jar:-
-- org.camunda.bpm.springboot:camunda-bpm-spring-boot-starter-webapp-core:jar:-
-- org.camunda.bpm.webapp:camunda-webapp-jakarta:jar:classes
-- org.camunda.bpm.webapp:camunda-webapp-webjar:jar:-
-- org.camunda.spin:camunda-spin-dataformat-json-jackson:jar:-
-- org.camunda.spin:camunda-spin-core:jar:-
-- org.camunda.bpm:camunda-engine-plugin-spin:jar:-
-- org.camunda.bpm:camunda-engine-spring-7:jar:-
-- org.camunda.bpm.springboot:camunda-bpm-spring-boot-starter-4:jar:-
-- org.camunda.bpm.springboot:camunda-bpm-spring-boot-starter-4-rest:jar:-
-- org.camunda.bpm.springboot:camunda-bpm-spring-boot-starter-4-webapp-core:jar:-
-- org.camunda.bpm.springboot:camunda-bpm-spring-boot-starter-4-webapp:jar:-
-- org.camunda.bpm.extension:camunda-platform-7-keycloak-spring-7:jar:-
+- com.unibpm.engine:unibpm-engine:jar:-
+- com.unibpm.engine:unibpm-engine-mybatis:jar:-
+- com.unibpm.engine.model:unibpm-engine-bpmn-model:jar:-
+- com.unibpm.engine.model:unibpm-engine-xml-model:jar:-
+- com.unibpm.engine.model:unibpm-engine-cmmn-model:jar:-
+- com.unibpm.engine.juel:unibpm-engine-juel:jar:-
+- com.unibpm.engine.dmn:unibpm-engine-dmn:jar:-
+- com.unibpm.engine.model:unibpm-engine-dmn-model:jar:-
+- com.unibpm.engine.dmn:unibpm-engine-feel-api:jar:-
+- com.unibpm.engine.dmn:unibpm-engine-feel-juel:jar:-
+- com.unibpm.engine.dmn:unibpm-engine-feel-scala:jar:-
+- com.unibpm.engine.commons:unibpm-engine-commons-logging:jar:-
+- com.unibpm.engine.commons:unibpm-engine-commons-utils:jar:-
+- com.unibpm.engine.commons:unibpm-engine-commons-typed-values:jar:-
+- com.unibpm.engine:unibpm-engine-rest-core-jakarta:jar:-
+- com.unibpm.engine.webapp:unibpm-engine-webapp-jakarta-classes:jar:classes
+- com.unibpm.engine.webapp:unibpm-engine-webapp-webjar:jar:-
+- com.unibpm.engine.spin:unibpm-engine-spin-dataformat-json-jackson:jar:-
+- com.unibpm.engine.spin:unibpm-engine-spin-core:jar:-
+- com.unibpm.engine:unibpm-engine-plugin-spin:jar:-
+- com.unibpm.engine.connect:unibpm-engine-connect-core:jar:-
+- com.unibpm.engine.connect:unibpm-engine-connect-http-client:jar:-
+- com.unibpm.engine.connect:unibpm-engine-connect-soap-http-client:jar:-
+- com.unibpm.engine:unibpm-engine-plugin-connect:jar:-
+- com.unibpm.engine.spin:unibpm-engine-spin-dataformat-xml-dom-jakarta:jar:-
+- com.unibpm.engine:unibpm-engine-spring-7:jar:-
+- com.unibpm.engine.springboot:unibpm-engine-spring-boot-starter-4:jar:-
+- com.unibpm.engine.springboot:unibpm-engine-spring-boot-starter-4-rest:jar:-
+- com.unibpm.engine.springboot:unibpm-engine-spring-boot-starter-4-webapp-core:jar:-
+- com.unibpm.engine.springboot:unibpm-engine-spring-boot-starter-4-webapp:jar:-
+- com.unibpm.engine.extension:unibpm-engine-keycloak-spring-7:jar:-

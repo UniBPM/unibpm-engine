@@ -15,13 +15,13 @@
   <parent>
     <groupId>org.camunda.bpm.qa</groupId>
     <artifactId>camunda-external-task-client-qa</artifactId>
-    <version>7.25.2</version>
+    <version>7.25.3</version>
   </parent>
 
   <dependencies>
     <dependency>
-      <groupId>org.camunda.bpm</groupId>
-      <artifactId>camunda-engine</artifactId>
+      <groupId>com.unibpm.engine</groupId>
+      <artifactId>unibpm-engine</artifactId>
       <scope>provided</scope>
     </dependency>
 

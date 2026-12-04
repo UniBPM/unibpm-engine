@@ -158,7 +158,7 @@ class PackagedRunTest(unittest.TestCase):
             core_names = [Path(n).name for n in core.namelist()
                           if n.startswith("BOOT-INF/lib/") and n.endswith(".jar")]
             mybatis = [entry for entry in core.namelist()
-                       if entry.startswith("BOOT-INF/lib/camunda-mybatis-") and entry.endswith(".jar")]
+                       if entry.startswith("BOOT-INF/lib/unibpm-engine-mybatis-") and entry.endswith(".jar")]
             self.assertEqual(1, len(mybatis), "Expected one patched MyBatis JAR")
             with zipfile.ZipFile(io.BytesIO(core.read(mybatis[0]))) as runtime:
                 ognl = runtime.read("META-INF/maven/ognl/ognl/pom.properties")

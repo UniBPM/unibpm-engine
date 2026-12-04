@@ -1,24 +1,22 @@
 # GitLab Maven Registry publication scope
 
-The internal GitLab Maven Registry uses the validated allowlist in `ci/maven-publication-allowlist.txt`. It defines 47 entries, including 31 runtime artifacts and 16 supporting POM artifacts. Public Maven Central coordinates are documented separately. [Public Maven integration](INTEGRATION.md).
+The GitLab Maven Registry publishes the 47 coordinates in `ci/maven-publication-allowlist.txt`. Maven Central and GitLab share the 31 runtime libraries, both BOMs, and the Spring Boot 4 application parent. Both registries use the same staged POMs, primary JARs, and Sources and Javadoc JARs for these coordinates. GitLab also publishes 13 build POMs. [Public Maven integration](INTEGRATION.md).
 
-Each entry records its module path, Maven coordinate, version, packaging, classifier, expected local output, publication reason, and consumer dependency path. `build/reports/publication-manifest.txt` and `.json` are generated from this file and must be current before any future release job can start.
+Each allowlist entry identifies the reactor output and its source classifier. The [coordinate map](../ci/public-maven-coordinate-map.txt) defines its published layout. The generated `build/reports/publication-manifest.txt` and `.json` must match the allowlist before release.
 
-The shared `camunda-bom` manages exactly the 31 runtime coordinates. It deliberately does not advertise retained source modules, build-only artifacts, test utilities, distributions, legacy Javax artifacts, or Enterprise Edition artifacts.
+The shared `unibpm-engine-bom` manages exactly the 31 runtime coordinates. It deliberately does not advertise retained source modules, build-only artifacts, test utilities, distributions, legacy Javax artifacts, or Enterprise Edition artifacts.
 
-The Jakarta Webapp is classifier-sensitive. The only approved coordinate is:
-
-```text
-org.camunda.bpm.webapp:camunda-webapp-jakarta:jar:classes:7.25.2
-```
-
-The module's main WAR is not approved and must not be uploaded. The Webjar produced from that WAR at build time is independently approved because it is a required compile dependency of `camunda-bpm-spring-boot-starter-4-webapp`:
+The release staging step publishes the Jakarta Webapp reactor's `classes` attachment as the primary JAR in both registries.
 
 ```text
-org.camunda.bpm.webapp:camunda-webapp-webjar:jar:7.25.2
+com.unibpm.engine.webapp:unibpm-engine-webapp-jakarta-classes:jar:7.25.3
 ```
 
-The original 23-coordinate model omitted this propagating edge and could not resolve in a fresh consumer cache. The corrected 24-coordinate runtime closure includes it without adding another parent or runtime dependency.
+The module's main WAR is not approved and must not be uploaded. The Webjar produced from that WAR at build time is independently approved because it is a required compile dependency of `unibpm-engine-spring-boot-starter-4-webapp`:
+
+```text
+com.unibpm.engine.webapp:unibpm-engine-webapp-webjar:jar:7.25.3
+```
 
 Building an artifact, installing it into a local Maven repository, or seeing it in the verification reactor does not authorize publication. Only exact allowlist membership does.
 

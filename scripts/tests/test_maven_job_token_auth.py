@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import stat
@@ -125,7 +126,7 @@ class MavenJobTokenAuthTest(unittest.TestCase):
                 "CI_JOB_TOKEN": SENTINEL,
                 "CI_COMMIT_REF_PROTECTED": "true",
                 "CI_COMMIT_BRANCH": "development",
-                "CI_COMMIT_TAG": "7.25.2",
+                "CI_COMMIT_TAG": "7.25.3",
             }
         )
         result = subprocess.run(
@@ -147,6 +148,8 @@ class MavenJobTokenAuthTest(unittest.TestCase):
             json_output = directory / "receipt.json"
             text_output = directory / "receipt.txt"
             manifest.write_text('{"totalArtifactCount": 47}\n', encoding="utf-8")
+            candidate = directory / "candidate.zip"
+            candidate.write_bytes(b"synthetic release candidate")
             environment = os.environ.copy()
             environment["CI_JOB_TOKEN"] = SENTINEL
             result = subprocess.run(
@@ -155,10 +158,12 @@ class MavenJobTokenAuthTest(unittest.TestCase):
                     str(RECEIPT),
                     "--manifest",
                     str(manifest),
+                    "--candidate-zip",
+                    str(candidate),
                     "--repository-url",
                     "https://gitlab.example/api/v4/projects/14/packages/maven",
                     "--fork-version",
-                    "7.25.2",
+                    "7.25.3",
                     "--git-commit-sha",
                     "a" * 40,
                     "--git-ref",
@@ -185,12 +190,14 @@ class MavenJobTokenAuthTest(unittest.TestCase):
                 encoding="utf-8"
             ) + text_output.read_text(encoding="utf-8")
 
-        self.assertEqual("7.25.2", receipt["forkVersion"])
+        self.assertEqual("7.25.3", receipt["forkVersion"])
         self.assertEqual("a" * 40, receipt["gitCommitSha"])
         self.assertEqual("development", receipt["gitRef"])
         self.assertEqual("8037", receipt["pipelineId"])
         self.assertEqual(47, receipt["publishedCoordinateCount"])
         self.assertRegex(receipt["publicationManifestSha256"], r"^[0-9a-f]{64}$")
+        self.assertEqual(hashlib.sha256(b"synthetic release candidate").hexdigest(),
+                         receipt["candidateZipSha256"])
         self.assertNotIn(SENTINEL, all_output)
 
     def test_legacy_maven_auth_variables_are_not_used(self) -> None:

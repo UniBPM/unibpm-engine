@@ -2,18 +2,17 @@
 <project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
   <modelVersion>4.0.0</modelVersion>
 
-  <description>
-    Note: 7.24.0 is the last community edition release published on Maven Central. This library will not receive any new versions or releases. However, if you are interested in extended maintenance you could look into our enterprise edition. Get in touch with us: https://camunda.com/contact/
-  </description>
+  <description>Runtime module of UniBPM Engine.</description>
 
   <parent>
     <groupId>org.camunda.bpm.dmn</groupId>
     <artifactId>camunda-engine-dmn-root</artifactId>
-    <version>7.25.2</version>
+    <version>7.25.3</version>
   </parent>
 
-  <artifactId>camunda-engine-dmn</artifactId>
-  <name>camunda DMN - engine</name>
+  <groupId>com.unibpm.engine.dmn</groupId>
+  <artifactId>unibpm-engine-dmn</artifactId>
+  <name>UniBPM Engine - DMN - engine</name>
   <properties>
     <camunda.artifact>org.camunda.bpm.dmn.engine</camunda.artifact>
     <camunda.osgi.import.additional>
@@ -22,33 +21,33 @@
   </properties>
   <dependencies>
     <dependency>
-      <groupId>org.camunda.commons</groupId>
-      <artifactId>camunda-commons-utils</artifactId>
+      <groupId>com.unibpm.engine.commons</groupId>
+      <artifactId>unibpm-engine-commons-utils</artifactId>
     </dependency>
 
     <dependency>
-      <groupId>org.camunda.commons</groupId>
-      <artifactId>camunda-commons-typed-values</artifactId>
+      <groupId>com.unibpm.engine.commons</groupId>
+      <artifactId>unibpm-engine-commons-typed-values</artifactId>
     </dependency>
 
     <dependency>
-      <groupId>org.camunda.bpm.model</groupId>
-      <artifactId>camunda-dmn-model</artifactId>
+      <groupId>com.unibpm.engine.model</groupId>
+      <artifactId>unibpm-engine-dmn-model</artifactId>
     </dependency>
 
     <dependency>
-      <groupId>org.camunda.bpm.dmn</groupId>
-      <artifactId>camunda-engine-feel-api</artifactId>
+      <groupId>com.unibpm.engine.dmn</groupId>
+      <artifactId>unibpm-engine-feel-api</artifactId>
     </dependency>
 
     <dependency>
-      <groupId>org.camunda.bpm.dmn</groupId>
-      <artifactId>camunda-engine-feel-juel</artifactId>
+      <groupId>com.unibpm.engine.dmn</groupId>
+      <artifactId>unibpm-engine-feel-juel</artifactId>
     </dependency>
 
     <dependency>
-      <groupId>org.camunda.bpm.dmn</groupId>
-      <artifactId>camunda-engine-feel-scala</artifactId>
+      <groupId>com.unibpm.engine.dmn</groupId>
+      <artifactId>unibpm-engine-feel-scala</artifactId>
     </dependency>
 
     <dependency>
@@ -58,8 +57,8 @@
     </dependency>
 
     <dependency>
-      <groupId>org.camunda.bpm.juel</groupId>
-      <artifactId>camunda-juel</artifactId>
+      <groupId>com.unibpm.engine.juel</groupId>
+      <artifactId>unibpm-engine-juel</artifactId>
     </dependency>
 
     <dependency>
@@ -158,7 +157,13 @@
             <groupId>org.codehaus.mojo</groupId>
             <artifactId>clirr-maven-plugin</artifactId>
             <configuration>
-              <comparisonVersion>${camunda.version.old}</comparisonVersion>
+              <comparisonArtifacts>
+                <comparisonArtifact>
+                  <groupId>org.camunda.bpm.dmn</groupId>
+                  <artifactId>camunda-engine-dmn</artifactId>
+                  <version>${camunda.version.old}</version>
+                </comparisonArtifact>
+              </comparisonArtifacts>
               <logResults>true</logResults>
               <excludes>
                 <exclude>org/camunda/bpm/dmn/engine/impl/**</exclude>
